@@ -1,0 +1,29 @@
+export interface AppPaths {
+  dataDir: string;
+  dbPath: string;
+}
+
+export interface RuntimeStatus {
+  globalShortcutRegistered: boolean;
+  globalShortcutError: string | null;
+}
+
+export interface TimerSyncPayload {
+  status: "idle" | "running" | "paused";
+  sessionId: string | null;
+  endMs: number | null;
+  remainingMs: number | null;
+  label: string;
+}
+
+export interface BackupResult {
+  path: string;
+  sizeBytes: number;
+  removed: string[];
+}
+
+/** Kontrak M3 — tipe saja, implementasi di M3. */
+export interface RestoreResult {
+  restoredFrom: string;
+  preRestoreBackup: string;
+}

@@ -1,12 +1,19 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AppShell } from "./app/AppShell";
+import { DbGate } from "./app/DbGate";
+import { queryClient } from "./app/queryClient";
+import { SettingsDialog } from "./features/settings/SettingsDialog";
 
 function App() {
   return (
-    <>
-      <AppShell />
-      <Toaster position="bottom-right" />
-    </>
+    <QueryClientProvider client={queryClient}>
+      <DbGate>
+        <AppShell />
+        <SettingsDialog />
+        <Toaster position="bottom-right" />
+      </DbGate>
+    </QueryClientProvider>
   );
 }
 

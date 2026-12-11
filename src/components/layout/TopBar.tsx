@@ -10,6 +10,7 @@ export function TopBar() {
   const focusMode = useUiStore((s) => s.focusMode);
   const toggleFocusMode = useUiStore((s) => s.toggleFocusMode);
   const activeTab = useUiStore((s) => s.activeTab);
+  const openSettings = useUiStore((s) => s.openSettings);
 
   return (
     <header className="sticky top-0 z-10 flex h-[56px] items-center justify-between border-b border-sand bg-cream px-4">
@@ -33,7 +34,7 @@ export function TopBar() {
         </IconButton>
         <NotificationBell />
         <SyncButton />
-        <IconButton aria-label="Settings" title="Settings">
+        <IconButton aria-label="Settings" title="Settings" onClick={() => openSettings()}>
           <Settings size={18} aria-hidden />
         </IconButton>
       </div>
