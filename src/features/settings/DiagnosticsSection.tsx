@@ -5,7 +5,7 @@ import { FolderOpen } from "lucide-react";
 import { qk, queryClient } from "../../app/queryClient";
 import { Button } from "../../components/ui/Button";
 import type { DbHealth } from "../../db/client";
-import type { AppPaths } from "../../types/ipc";
+import type { AppPaths, RuntimeStatus } from "../../types/ipc";
 
 async function loadHealth(): Promise<DbHealth> {
   const cached = queryClient.getQueryData<DbHealth>(qk.dbHealth);
@@ -15,6 +15,10 @@ async function loadHealth(): Promise<DbHealth> {
 
 export function DiagnosticsSection() {
   const { data: health } = useQuery({ queryKey: qk.dbHealth, queryFn: loadHealth });
+  const { data: runtime } = useQuery({
+    queryKey: ["runtime"],
+    queryFn: () => invoke<RuntimeStatus>("get_runtime_status"),
+  });
 
   const handleOpenFolder = async () => {
     const paths = await invoke<AppPaths>("get_app_paths");
@@ -31,6 +35,14 @@ export function DiagnosticsSection() {
     ["journal_mode", health.journalMode],
     ["foreign_keys", String(health.foreignKeys)],
     ["busy_timeout", String(health.busyTimeout)],
+    [
+      "Shortcut global",
+      runtime
+        ? runtime.globalShortcutRegistered
+          ? "Terdaftar"
+          : runtime.globalShortcutError ?? "Gagal didaftarkan"
+        : "Memuat…",
+    ],
   ];
 
   return (

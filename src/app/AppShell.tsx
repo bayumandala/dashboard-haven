@@ -2,6 +2,7 @@ import { Suspense, lazy, type ComponentType } from "react";
 import { TABS, type TabId } from "./tabs";
 import { TopBar } from "../components/layout/TopBar";
 import { useUiStore } from "../stores/uiStore";
+import { useCaptureShortcuts } from "../features/tasks/useCaptureShortcuts";
 
 const cache = new Map<TabId, ComponentType>();
 
@@ -16,6 +17,7 @@ function getTabComponent(id: TabId): ComponentType {
 }
 
 export function AppShell() {
+  useCaptureShortcuts();
   const activeTab = useUiStore((s) => s.activeTab);
   const Active = getTabComponent(activeTab);
   return (

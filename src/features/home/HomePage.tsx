@@ -9,6 +9,7 @@ import { EventDialog } from "../calendar/EventDialog";
 import { MiniCalendar } from "../calendar/MiniCalendar";
 import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
+import { QuickCaptureBar } from "../tasks/QuickCaptureBar";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -50,7 +51,12 @@ export function HomePage() {
           />
         </div>
       }
-      center={<Card>Area Fokus Utama</Card>}
+      center={
+        <div className="flex flex-col gap-4">
+          <QuickCaptureBar />
+          <Card>Area Fokus Utama</Card>
+        </div>
+      }
       right={<Card>Hub, Habit & Review</Card>}
     />
   );
