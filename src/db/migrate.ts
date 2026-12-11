@@ -1,5 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
 import type Database from "@tauri-apps/plugin-sql";
-import { nowIso } from "../lib/dates";
+import { nowIso, todayLocal } from "../lib/dates";
+import type { AppPaths } from "../types/ipc";
 import { MIGRATIONS } from "./migrations";
 
 export class MigrationError extends Error {
@@ -27,6 +29,15 @@ export async function runMigrations(db: Database): Promise<number> {
   const pending = MIGRATIONS.filter((m) => m.version > current).sort(
     (a, b) => a.version - b.version,
   );
+
+  if (current >= 1 && pending.length > 0) {
+    const paths = await invoke<AppPaths>("get_app_paths");
+    await invoke("backup_database", {
+      destDir: `${paths.dataDir}\\pre-migration`,
+      dateStamp: todayLocal(),
+      keep: 3,
+    });
+  }
 
   for (const migration of pending) {
     try {

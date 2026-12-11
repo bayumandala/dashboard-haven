@@ -4,6 +4,7 @@ import { TopBar } from "../components/layout/TopBar";
 import { useUiStore } from "../stores/uiStore";
 import { useCaptureShortcuts } from "../features/tasks/useCaptureShortcuts";
 import { useTimerBridge } from "../features/timer/useTimerBridge";
+import { useAutoBackup } from "../features/sync/useAutoBackup";
 
 const cache = new Map<TabId, ComponentType>();
 
@@ -20,6 +21,7 @@ function getTabComponent(id: TabId): ComponentType {
 export function AppShell() {
   useCaptureShortcuts();
   useTimerBridge();
+  useAutoBackup();
   const activeTab = useUiStore((s) => s.activeTab);
   const Active = getTabComponent(activeTab);
   return (

@@ -1,8 +1,9 @@
 import type { ComponentType } from "react";
+import { BackupSection } from "./BackupSection";
 import { DiagnosticsSection } from "./DiagnosticsSection";
 import { TimerSection } from "./TimerSection";
 
-export type SettingsSectionId = "diagnostics" | "timer";
+export type SettingsSectionId = "diagnostics" | "timer" | "backup";
 
 export interface SettingsSectionDef {
   id: SettingsSectionId;
@@ -13,4 +14,5 @@ export interface SettingsSectionDef {
 export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
   { id: "diagnostics", title: "Diagnostik", Component: DiagnosticsSection },
   { id: "timer", title: "Timer", Component: TimerSection },
+  { id: "backup", title: "Backup", Component: BackupSection },
 ];

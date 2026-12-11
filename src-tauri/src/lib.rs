@@ -1,3 +1,4 @@
+mod backup;
 mod paths;
 mod runtime;
 mod shortcut;
@@ -14,6 +15,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .plugin(shortcut::plugin())
         .manage(runtime::RuntimeStatus::default())
         .manage(timer::TimerState::default())
@@ -28,7 +31,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             paths::get_app_paths,
             runtime::get_runtime_status,
-            timer::timer_sync
+            timer::timer_sync,
+            backup::backup_database
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
