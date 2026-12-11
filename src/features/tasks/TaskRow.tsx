@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { MoreHorizontal, Play } from "lucide-react";
+import { MoreHorizontal, Play, Timer } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
+import { StartTimerPopover } from "../timer/StartTimerPopover";
 import { cn } from "../../lib/cn";
+import { useTimerStore } from "../../stores/timerStore";
 import type { LocalDate, TaskWithProject } from "../../types/domain";
 import {
   useDeleteTask,
@@ -29,6 +31,10 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
   const demote = useDemoteToSupporting();
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
+  const timerStatus = useTimerStore((s) => s.status);
+  const timerTaskId = useTimerStore((s) => s.taskId);
+  const isActiveTask = timerStatus !== "idle" && timerTaskId === task.id;
+  const timerBusy = timerStatus !== "idle" && !isActiveTask;
 
   const isDone = task.isDone;
   const isOverdue = !isDone && task.dueDate !== null && task.dueDate < today;
@@ -106,9 +112,25 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
       />
       {title}
       {badges}
-      <IconButton aria-label="Timer di Step 1.3" title="Timer di Step 1.3" disabled>
-        <Play size={16} aria-hidden />
-      </IconButton>
+      {isActiveTask ? (
+        <span title="Timer sedang berjalan" className="inline-flex">
+          <IconButton aria-label="Timer sedang berjalan" disabled>
+            <Timer size={16} aria-hidden className="motion-safe:animate-pulse" />
+          </IconButton>
+        </span>
+      ) : timerBusy ? (
+        <span title="Timer sedang berjalan" className="inline-flex">
+          <IconButton aria-label="Timer sedang berjalan" disabled>
+            <Play size={16} aria-hidden />
+          </IconButton>
+        </span>
+      ) : (
+        <StartTimerPopover taskId={task.id} label={task.title}>
+          <IconButton aria-label={`Mulai timer: ${task.title}`} title="Mulai timer fokus">
+            <Play size={16} aria-hidden />
+          </IconButton>
+        </StartTimerPopover>
+      )}
       <div className="relative shrink-0">
         <IconButton
           aria-label={`Aksi tugas: ${task.title}`}

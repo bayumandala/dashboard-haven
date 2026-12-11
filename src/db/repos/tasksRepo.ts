@@ -210,6 +210,14 @@ export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {
   );
 }
 
+export async function addActualMinutes(taskId: ID, minutes: number): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET actual_minutes = actual_minutes + $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
+    [taskId, minutes, nowIso()],
+  );
+}
+
 export async function softDeleteTask(id: ID): Promise<void> {
   const db = await getDb();
   const now = nowIso();
