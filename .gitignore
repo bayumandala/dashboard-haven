@@ -1,0 +1,14 @@
+# Local dispatcher temporary logs
+.tmp/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.local
