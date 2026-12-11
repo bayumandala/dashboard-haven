@@ -37,8 +37,35 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _windows_registry_path() -> str:
+    """Ambil gabungan PATH dari registry User & Machine di Windows."""
+    if os.name != "nt":
+        return ""
+    try:
+        import winreg
+
+        reg_paths: list[str] = []
+        for hive, subkey in (
+            (winreg.HKEY_CURRENT_USER, r"Environment"),
+            (
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+            ),
+        ):
+            try:
+                with winreg.OpenKey(hive, subkey) as key:
+                    val, _ = winreg.QueryValueEx(key, "Path")
+                    if isinstance(val, str) and val.strip():
+                        reg_paths.append(os.path.expandvars(val))
+            except OSError:
+                continue
+        return os.pathsep.join(reg_paths)
+    except Exception:
+        return ""
+
+
 def find_opencode_binary(explicit_bin: str | None) -> str | None:
-    """Resolve binary CLI OpenCode (prioritas: argumen -> env -> opencode-cli -> opencode)."""
+    """Resolve binary CLI OpenCode (prioritas: argumen -> env -> PATH -> registry PATH -> lokasi instalasi Windows)."""
     candidates: list[str] = []
     if explicit_bin:
         candidates.append(explicit_bin)
@@ -53,6 +80,40 @@ def find_opencode_binary(explicit_bin: str | None) -> str | None:
             return resolved
         if Path(candidate).is_file():
             return str(Path(candidate).resolve())
+
+    if os.name == "nt":
+        reg_path = _windows_registry_path()
+        if reg_path:
+            for candidate in candidates:
+                resolved = shutil.which(candidate, path=reg_path)
+                if resolved:
+                    return resolved
+
+        install_candidates: list[Path] = []
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            cli_root = Path(appdata) / "ai.opencode.desktop" / "cli"
+            if cli_root.is_dir():
+                install_candidates.extend(
+                    sorted(
+                        cli_root.glob("*/opencode-cli.exe"),
+                        key=lambda p: p.stat().st_mtime,
+                        reverse=True,
+                    )
+                )
+        localappdata = os.environ.get("LOCALAPPDATA")
+        if localappdata:
+            install_candidates.append(
+                Path(localappdata)
+                / "Programs"
+                / "ai.opencode.desktop"
+                / "resources"
+                / "opencode-cli.exe"
+            )
+        for path in install_candidates:
+            if path.is_file():
+                return str(path.resolve())
+
     return None
 
 
@@ -329,10 +390,18 @@ def main() -> int:
     timed_out = False
     exit_code: int | None = None
 
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    cli_dir = str(Path(opencode_bin).resolve().parent)
+    current_path = env.get("PATH", "")
+    if cli_dir.lower() not in current_path.lower():
+        env["PATH"] = f"{cli_dir}{os.pathsep}{current_path}" if current_path else cli_dir
+
     try:
         proc = subprocess.Popen(
             cmd,
             cwd=str(repo_root),
+            env=env,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
