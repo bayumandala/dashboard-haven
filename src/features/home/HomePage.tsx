@@ -10,6 +10,7 @@ import { MiniCalendar } from "../calendar/MiniCalendar";
 import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
 import { QuickCaptureBar } from "../tasks/QuickCaptureBar";
+import { TodayTasksPanel } from "../tasks/TodayTasksPanel";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -54,7 +55,7 @@ export function HomePage() {
       center={
         <div className="flex flex-col gap-4">
           <QuickCaptureBar />
-          <Card>Area Fokus Utama</Card>
+          <TodayTasksPanel today={today} />
         </div>
       }
       right={<Card>Hub, Habit & Review</Card>}

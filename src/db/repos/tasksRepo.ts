@@ -1,13 +1,15 @@
 import { getDb } from "../client";
 import { newId } from "../id";
-import { nowIso } from "../../lib/dates";
+import { localDayBoundsUtc, nowIso } from "../../lib/dates";
 import type {
   ID,
   Importance,
   IsoDateTime,
   LocalDate,
+  ProjectCategory,
   Task,
   TaskPriority,
+  TaskWithProject,
 } from "../../types/domain";
 
 export class ValidationError extends Error {
@@ -18,6 +20,22 @@ export class ValidationError extends Error {
     this.name = "ValidationError";
     this.field = field;
   }
+}
+
+export class MitSlotsFullError extends Error {
+  constructor() {
+    super("Slot MIT penuh (maks 3). Turunkan salah satu dulu.");
+    this.name = "MitSlotsFullError";
+  }
+}
+
+export interface TaskPatch {
+  title?: string;
+  priority?: TaskPriority;
+  importance?: Importance;
+  dueDate?: LocalDate | null;
+  estMinutes?: number;
+  projectId?: ID | null;
 }
 
 export interface NewTaskInput {
@@ -98,4 +116,105 @@ export async function createTask(i: NewTaskInput): Promise<Task> {
     ],
   );
   return getTaskById(id);
+}
+
+interface TaskWithProjectRow extends TaskRow {
+  project_name: string | null;
+  project_category: ProjectCategory | null;
+}
+
+export async function listTodayRows(today: LocalDate): Promise<TaskWithProject[]> {
+  const db = await getDb();
+  const { startUtc, endUtc } = localDayBoundsUtc(today);
+  const rows = await db.select<TaskWithProjectRow[]>(
+    `SELECT t.*, p.name AS project_name, p.category AS project_category
+     FROM tasks t LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+     WHERE t.deleted_at IS NULL AND (
+       (t.priority = 'Inbox' AND t.due_date IS NULL AND t.is_done = 0)
+       OR (t.due_date IS NOT NULL AND t.due_date <= $1 AND t.is_done = 0)
+       OR (t.is_done = 1 AND t.due_date <= $1 AND t.completed_at >= $2 AND t.completed_at < $3))
+     ORDER BY t.sort_order, t.created_at`,
+    [today, startUtc, endUtc],
+  );
+  return rows.map((row) => ({
+    ...rowToTask(row),
+    projectName: row.project_name,
+    projectCategory: row.project_category,
+  }));
+}
+
+export async function setTaskDone(id: ID, done: boolean): Promise<void> {
+  const db = await getDb();
+  const now = nowIso();
+  await db.execute(
+    "UPDATE tasks SET is_done = $2, completed_at = $3, updated_at = $4 WHERE id = $1 AND deleted_at IS NULL",
+    [id, done ? 1 : 0, done ? now : null, now],
+  );
+}
+
+export async function promoteToMit(id: ID, today: LocalDate): Promise<void> {
+  const db = await getDb();
+  const rows = await db.select<{ c: number }[]>(
+    "SELECT COUNT(*) AS c FROM tasks WHERE priority = 'MIT' AND due_date = $1 AND deleted_at IS NULL AND id <> $2",
+    [today, id],
+  );
+  if ((rows[0]?.c ?? 0) >= 3) throw new MitSlotsFullError();
+  await db.execute(
+    "UPDATE tasks SET priority = 'MIT', due_date = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
+    [id, today, nowIso()],
+  );
+}
+
+export async function demoteToSupporting(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET priority = 'Reguler', updated_at = $2 WHERE id = $1 AND deleted_at IS NULL",
+    [id, nowIso()],
+  );
+}
+
+export async function moveToToday(id: ID, today: LocalDate): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET priority = CASE WHEN priority = 'Inbox' THEN 'Reguler' ELSE priority END, due_date = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
+    [id, today, nowIso()],
+  );
+}
+
+const TASK_PATCH_COLUMNS = {
+  title: "title",
+  priority: "priority",
+  importance: "importance",
+  dueDate: "due_date",
+  estMinutes: "est_minutes",
+  projectId: "project_id",
+} as const;
+
+export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  for (const [key, column] of Object.entries(TASK_PATCH_COLUMNS)) {
+    const value = patch[key as keyof typeof TASK_PATCH_COLUMNS];
+    if (value === undefined) continue;
+    params.push(value);
+    sets.push(`${column} = $${params.length}`);
+  }
+  if (sets.length === 0) return;
+  params.push(nowIso());
+  sets.push(`updated_at = $${params.length}`);
+  params.push(id);
+  const db = await getDb();
+  await db.execute(
+    `UPDATE tasks SET ${sets.join(", ")} WHERE id = $${params.length} AND deleted_at IS NULL`,
+    params,
+  );
+}
+
+export async function softDeleteTask(id: ID): Promise<void> {
+  const db = await getDb();
+  const now = nowIso();
+  await db.execute(
+    "UPDATE tasks SET deleted_at = $2, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL",
+    [id, now],
+  );
 }

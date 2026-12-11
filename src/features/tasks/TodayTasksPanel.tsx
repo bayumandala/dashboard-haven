@@ -1,0 +1,54 @@
+import { useState } from "react";
+import type { LocalDate, TaskWithProject } from "../../types/domain";
+import { InboxTasks } from "./InboxTasks";
+import { MitList } from "./MitList";
+import { SupportingTasks } from "./SupportingTasks";
+import { TaskDialog } from "./TaskDialog";
+import { useTodayTasks } from "./useTasks";
+
+export interface TodayTasksPanelProps {
+  today: LocalDate;
+}
+
+export function TodayTasksPanel({ today }: TodayTasksPanelProps) {
+  const { data, isPending, isError } = useTodayTasks(today);
+  const [editingTask, setEditingTask] = useState<TaskWithProject | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  function openEdit(task: TaskWithProject): void {
+    setEditingTask(task);
+    setDialogOpen(true);
+  }
+
+  function handleDialogOpenChange(open: boolean): void {
+    setDialogOpen(open);
+    if (!open) setEditingTask(null);
+  }
+
+  if (isPending) {
+    return <p className="text-sm text-forest-muted">Memuat tugas hari ini…</p>;
+  }
+  if (isError || !data) {
+    return <p className="text-sm text-danger">Gagal memuat tugas hari ini.</p>;
+  }
+
+  const isCurrentMit = editingTask
+    ? data.mits.some((t) => t.id === editingTask.id)
+    : false;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <MitList tasks={data.mits} today={today} onEdit={openEdit} />
+      <SupportingTasks tasks={data.supporting} today={today} onEdit={openEdit} />
+      <InboxTasks tasks={data.inbox} today={today} onEdit={openEdit} />
+      <TaskDialog
+        open={dialogOpen}
+        onOpenChange={handleDialogOpenChange}
+        task={editingTask}
+        today={today}
+        mitCount={data.mits.length}
+        isCurrentMit={isCurrentMit}
+      />
+    </div>
+  );
+}
