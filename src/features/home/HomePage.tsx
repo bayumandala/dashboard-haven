@@ -1,19 +1,54 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import { HomeGrid } from "../../components/layout/HomeGrid";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import type { CalendarEvent } from "../../types/domain";
+import { AgendaList } from "../calendar/AgendaList";
+import { EventDialog } from "../calendar/EventDialog";
 import { MiniCalendar } from "../calendar/MiniCalendar";
 import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
+  const selectedDate = useUiStore((s) => s.selectedDate);
   const today = useToday();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+
+  function openAdd(): void {
+    setEditingEvent(null);
+    setDialogOpen(true);
+  }
+
+  function openEdit(event: CalendarEvent): void {
+    setEditingEvent(event);
+    setDialogOpen(true);
+  }
+
   return (
     <HomeGrid
       focus={focusMode}
       left={
-        <Card>
-          <MiniCalendar today={today} />
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card>
+            <MiniCalendar today={today} />
+          </Card>
+          <Card>
+            <AgendaList selectedDate={selectedDate} onAdd={openAdd} onEdit={openEdit} />
+          </Card>
+          <Button type="button" variant="primary" className="w-full" onClick={openAdd}>
+            <Plus size={16} aria-hidden />
+            + Tambah Event
+          </Button>
+          <EventDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            selectedDate={selectedDate}
+            event={editingEvent}
+          />
+        </div>
       }
       center={<Card>Area Fokus Utama</Card>}
       right={<Card>Hub, Habit & Review</Card>}
