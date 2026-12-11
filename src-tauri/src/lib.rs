@@ -2,11 +2,15 @@ mod paths;
 mod runtime;
 mod shortcut;
 mod timer;
+mod tray;
 mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            window::show_main(app, false)
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .plugin(tauri_plugin_notification::init())
@@ -15,10 +19,12 @@ pub fn run() {
         .manage(timer::TimerState::default())
         .setup(|app| {
             let _ = paths::db_path(app.handle())?;
+            tray::build(app.handle())?;
             shortcut::register(app.handle());
             timer::spawn_ticker(app.handle().clone());
             Ok(())
         })
+        .on_window_event(window::on_window_event)
         .invoke_handler(tauri::generate_handler![
             paths::get_app_paths,
             runtime::get_runtime_status,

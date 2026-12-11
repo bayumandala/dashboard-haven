@@ -14,4 +14,8 @@ export function useTimerBridge(): void {
     const sessionId = event.payload?.sessionId;
     if (sessionId) void onFinished(sessionId);
   });
+
+  useTauriEvent("tray://toggle-timer", () => {
+    void useTimerStore.getState().togglePause();
+  });
 }

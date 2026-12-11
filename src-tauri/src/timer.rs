@@ -95,33 +95,51 @@ fn now_ms() -> i64 {
 
 pub fn spawn_ticker(app: AppHandle) {
     std::thread::spawn(move || {
+        let mut last_tooltip: Option<(String, String)> = None;
         loop {
             std::thread::sleep(Duration::from_millis(500));
             let now = now_ms();
-            let fired = {
+            let (fired, tray_update) = {
                 let state = app.state::<TimerState>();
                 let mut inner = state
                     .0
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                let Some(payload) = &inner.payload else {
-                    continue;
+                let current = match &inner.payload {
+                    Some(payload) => {
+                        (tooltip_text(Some(payload), now), payload.status.clone())
+                    }
+                    None => (tooltip_text(None, now), "idle".to_string()),
                 };
-                if payload.status != "running" {
-                    continue;
-                }
-                let (Some(end_ms), Some(session_id)) = (payload.end_ms, &payload.session_id)
-                else {
-                    continue;
+                let tray_update = if last_tooltip.as_ref() == Some(&current) {
+                    None
+                } else {
+                    last_tooltip = Some(current.clone());
+                    Some(current)
                 };
-                if now < end_ms || inner.fired_for.as_deref() == Some(session_id.as_str()) {
-                    continue;
-                }
-                let session_id = session_id.clone();
-                let label = payload.label.clone();
-                inner.fired_for = Some(session_id.clone());
-                Some((session_id, label))
+                let fired = match &inner.payload {
+                    Some(payload) if payload.status == "running" => {
+                        match (payload.end_ms, &payload.session_id) {
+                            (Some(end_ms), Some(session_id))
+                                if now >= end_ms
+                                    && inner.fired_for.as_deref()
+                                        != Some(session_id.as_str()) =>
+                            {
+                                let session_id = session_id.clone();
+                                let label = payload.label.clone();
+                                inner.fired_for = Some(session_id.clone());
+                                Some((session_id, label))
+                            }
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                (fired, tray_update)
             };
+            if let Some((tooltip, status)) = tray_update {
+                crate::tray::update(&app, &tooltip, &status);
+            }
             if let Some((session_id, label)) = fired {
                 let _ = app
                     .notification()
