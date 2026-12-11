@@ -13,6 +13,7 @@ import { QuickCaptureBar } from "../tasks/QuickCaptureBar";
 import { TodayTasksPanel } from "../tasks/TodayTasksPanel";
 import { ProjectsPanel } from "../projects/ProjectsPanel";
 import { TodayNoteCard } from "../notes/TodayNoteCard";
+import { ReminderHub } from "../reminders/ReminderHub";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -65,6 +66,7 @@ export function HomePage() {
       right={
         <div className="flex flex-col gap-4">
           <TodayNoteCard today={today} />
+          <ReminderHub today={today} />
           <Card>Hub, Habit & Review</Card>
         </div>
       }
