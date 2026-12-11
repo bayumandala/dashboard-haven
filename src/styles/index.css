@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palet inti (blueprint §2.A) */
+  --color-cream: #f7f2e8;      /* kanvas + permukaan kartu */
+  --color-sand: #e1ddc8;       /* panel sekunder, divider, Catatan Hari Ini, tanggal non-aktif */
+  --color-sage-soft: #b1c9a3;  /* highlight lembut, lencana kategori, habit terisi, aksi sekunder */
+  --color-sage: #8fb28b;       /* Primary CTA, tab aktif, tanggal terpilih, progress bar */
+  --color-forest: #2C362E;     /* teks utama, judul, KPI, ikon aktif */
+
+  /* Turunan & semantik (TAMBAHAN — butuh persetujuan) */
+  --color-forest-muted: color-mix(in srgb, #2C362E 68%, #f7f2e8); /* metadata/sub-teks */
+  --color-sand-strong: color-mix(in srgb, #e1ddc8 70%, #2C362E 8%);
+  --color-warn: #c79a4e;        /* Berisiko, Deadline dekat */
+  --color-warn-soft: #efe0bf;
+  --color-danger: #b4644c;      /* Terhambat, Overdue (terakota redup) */
+  --color-danger-soft: #efd5c9;
+  --color-event-personal: #8c9a93; /* agenda Google: abu-zaitun redup */
+
+  --font-sans: "Inter Variable", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+
+  --text-xs: 12px; --text-sm: 13px; --text-base: 14px; --text-md: 16px;
+  --text-lg: 18px; --text-xl: 22px; --text-kpi: 28px;
+
+  --radius-control: 12px;  /* input, tombol, pill item */
+  --radius-card: 14px;     /* kartu & panel */
+  --shadow-card: 0 1px 2px rgb(44 54 46 / 0.04), 0 4px 14px rgb(44 54 46 / 0.05);
+  --ease-soft: cubic-bezier(.2,.8,.2,1);
+}
+
+:root { --topbar-h: 0px; color-scheme: light; }
+html, body, #root { height: 100%; }
+body { @apply bg-cream text-forest font-sans text-base antialiased; }
+h1,h2,h3,.font-display { font-family: var(--font-display); }
+:focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; border-radius: 6px; }
+
+.home-grid {
+  display: grid; height: calc(100vh - var(--topbar-h));
+  grid-template-columns: minmax(0,24fr) minmax(0,52fr) minmax(0,24fr);
+  transition: grid-template-columns 280ms var(--ease-soft);
+}
+.home-grid[data-focus="true"] { grid-template-columns: minmax(0,0fr) minmax(0,1fr) minmax(0,0fr); }
+.home-side   { overflow-y: auto; padding: 16px; transition: opacity 180ms, visibility 180ms; }
+.home-center { overflow-y: auto; padding: 16px 20px; border-inline: 1px solid var(--color-sand); }
+.home-grid[data-focus="true"] .home-side { opacity: 0; visibility: hidden; pointer-events: none; }
+.home-grid[data-focus="true"] .home-center { border-inline-color: transparent; }
+.home-center-inner { margin-inline: auto; max-width: 100%; }
+.home-grid[data-focus="true"] .home-center-inner { max-width: 880px; }
+@media (prefers-reduced-motion: reduce) { .home-grid, .home-side { transition: none; } }
