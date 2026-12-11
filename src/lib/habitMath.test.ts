@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
-import { consistency30, routineBlock, sortByRoutine } from "./habitMath";
+import { consistency30, habitStreaks, routineBlock, sortByRoutine } from "./habitMath";
 import type { LocalDate } from "../types/domain";
 
 const today: LocalDate = "2026-12-09";
@@ -83,5 +83,20 @@ describe("habitMath", () => {
   it("consistency30 caps done at expected per habit", () => {
     const habits = [{ id: "h1", targetPerWeek: 1, createdAt: "2026-10-01T00:00:00.000Z" }];
     expect(consistency30(habits, logsFor("h1", 30), today)).toBe(100);
+  });
+
+  it("habitStreaks counts consecutive days ending today or yesterday", () => {
+    const logs = [
+      ...logsFor("h1", 4, today),
+      ...logsFor("h2", 8, addDays(today, -1)),
+      ...logsFor("h3", 3, addDays(today, -2)),
+      { habitId: "h4", logDate: addDays(today, 1), completed: true },
+      { habitId: "h4", logDate: today, completed: false },
+    ];
+    expect(habitStreaks(logs, today)).toEqual({
+      h1: 4,
+      h2: 8,
+      h3: 0,
+    });
   });
 });

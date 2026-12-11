@@ -17,10 +17,10 @@ export function eventBarKind(source: EventSource, status: ResponseStatus): Event
 }
 
 export const EVENT_BAR_CLASS: Record<EventBarKind, string> = {
-  local: "bg-sage-soft",
-  "work-confirmed": "bg-sage",
+  local: "bg-control-border",
+  "work-confirmed": "bg-sage-strong",
   "work-tentative":
-    "[background:repeating-linear-gradient(135deg,var(--color-sage)_0_3px,transparent_3px_6px)]",
+    "[background:repeating-linear-gradient(135deg,var(--color-sage-strong)_0_3px,transparent_3px_6px)]",
   personal: "bg-event-personal",
-  declined: "bg-sand",
+  declined: "bg-control-border",
 };

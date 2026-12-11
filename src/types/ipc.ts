@@ -22,7 +22,7 @@ export interface BackupResult {
   removed: string[];
 }
 
-/** Kontrak M3 — tipe saja, implementasi di M3. */
+/** Kontrak M3: tipe saja, implementasi di M3. */
 export interface RestoreResult {
   restoredFrom: string;
   preRestoreBackup: string;

@@ -23,49 +23,58 @@ export function AgendaItem({
   const isLocal = event.source === "local";
   const isDeclined = event.responseStatus === "declined";
 
-  return (
-    <div
-      onClick={isLocal ? () => onEdit?.(event) : undefined}
-      className={cn(
-        "flex items-stretch gap-2 rounded-[var(--radius-control)] px-1 py-1.5",
-        isLocal ? "cursor-pointer hover:bg-sand/60" : "cursor-default",
-      )}
-    >
-      <span className="w-12 shrink-0 pt-0.5 text-sm tabular-nums text-forest-muted">
+  const content = (
+    <>
+      <span className="w-10 shrink-0 pt-0.5 text-xs tabular-nums text-forest-muted">
         {timeLabel(event)}
       </span>
       <span
         aria-hidden="true"
-        className={cn("w-[3px] shrink-0 rounded-full", EVENT_BAR_CLASS[kind])}
+        className={cn("w-[var(--size-agenda-bar)] shrink-0 rounded-full", EVENT_BAR_CLASS[kind])}
       />
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "text-sm text-forest",
+            "line-clamp-2 text-sm text-forest",
             isDeclined && "line-through text-forest-muted",
           )}
         >
           {event.title}
         </p>
-        <div className="flex items-center gap-1.5">
-          {event.location ? (
-            <span className="truncate text-xs text-forest-muted">{event.location}</span>
-          ) : null}
-          {event.meetingUrl ? (
-            <button
-              type="button"
-              aria-label="Buka link rapat"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (event.meetingUrl) void openUrl(event.meetingUrl);
-              }}
-              className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-forest-muted hover:bg-sand/60 hover:text-forest"
-            >
-              <Video size={16} aria-hidden />
-            </button>
-          ) : null}
-        </div>
+        {event.location ? (
+          <span className="block truncate text-xs text-forest-muted">{event.location}</span>
+        ) : null}
       </div>
+    </>
+  );
+
+  return (
+    <div className="flex items-stretch gap-1 rounded-[var(--radius-control)]">
+      {isLocal ? (
+        <button
+          type="button"
+          onClick={() => onEdit?.(event)}
+          className="flex min-w-0 flex-1 items-stretch gap-2 rounded-[var(--radius-control)] px-1 py-1.5 text-left transition-colors hover:bg-sand/60 active:bg-sand"
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-stretch gap-2 rounded-[var(--radius-control)] px-1 py-1.5">
+          {content}
+        </div>
+      )}
+      {event.meetingUrl ? (
+        <button
+          type="button"
+          aria-label={`Buka link rapat: ${event.title}`}
+          onClick={() => {
+            if (event.meetingUrl) void openUrl(event.meetingUrl);
+          }}
+          className="flex size-11 sm:size-8 shrink-0 self-center items-center justify-center rounded-[var(--radius-control)] text-forest-muted transition-colors hover:bg-sand/60 active:bg-sand hover:text-forest"
+        >
+          <Video size={16} aria-hidden />
+        </button>
+      ) : null}
     </div>
   );
 }

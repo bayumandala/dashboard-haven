@@ -86,6 +86,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
                   <Button
                     type="button"
                     variant="soft"
+                    aria-label={`Geser ke Besok: ${task.title}`}
                     disabled={busy}
                     onClick={() => defer.mutate({ id: task.id, today })}
                   >
@@ -94,6 +95,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
                   <Button
                     type="button"
                     variant="soft"
+                    aria-label={`${task.projectId === null ? "Kembalikan ke Inbox" : "Kembalikan ke Proyek"}: ${task.title}`}
                     disabled={busy}
                     onClick={() => returnToBacklog.mutate(task.id)}
                   >
@@ -102,6 +104,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
                   <Button
                     type="button"
                     variant="danger"
+                    aria-label={`Hapus: ${task.title}`}
                     disabled={busy}
                     onClick={() => softDelete.mutate(task.id)}
                   >
@@ -123,7 +126,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
             rows={3}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Catatan penyesuaian untuk besok (1 kalimat)"
-            className="w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 py-2 text-sm text-forest placeholder:text-forest-muted/60"
+            className="w-full rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 py-2 text-sm text-forest placeholder:text-forest-muted"
           />
         </label>
 
@@ -131,6 +134,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
           <Button
             type="button"
             variant="primary"
+            className="bg-[#646E7A] text-[#F7F5F0] hover:bg-[#646E7A]/90 active:bg-[#646E7A]/80"
             disabled={n > 0 || unfinished === undefined || upsert.isPending}
             onClick={() => void handleCloseDay()}
           >

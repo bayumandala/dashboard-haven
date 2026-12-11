@@ -1,4 +1,16 @@
-import type { LocalDate, TaskWithProject, TodayBuckets } from "../types/domain";
+import type { Importance, LocalDate, TaskWithProject, TodayBuckets } from "../types/domain";
+
+const IMPORTANCE_RANK: Record<Importance, number> = {
+  High: 0,
+  Med: 1,
+  Low: 2,
+};
+
+function compareByImportanceAndDuration(a: TaskWithProject, b: TaskWithProject): number {
+  const impDiff = IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance];
+  if (impDiff !== 0) return impDiff;
+  return a.estMinutes - b.estMinutes;
+}
 
 export function bucketTodayTasks(
   rows: TaskWithProject[],
@@ -23,11 +35,17 @@ export function bucketTodayTasks(
     });
   }
 
+  mits.sort(compareByImportanceAndDuration);
+
   supporting.sort((a, b) => {
     const rank = (t: (typeof supporting)[number]): number =>
       t.isDone ? 2 : t.isOverdue ? 0 : 1;
-    return rank(a) - rank(b);
+    const rankDiff = rank(a) - rank(b);
+    if (rankDiff !== 0) return rankDiff;
+    return compareByImportanceAndDuration(a, b);
   });
+
+  inbox.sort(compareByImportanceAndDuration);
 
   return { mits, supporting, inbox };
 }

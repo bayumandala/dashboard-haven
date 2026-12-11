@@ -65,7 +65,7 @@ export function TimerPill() {
         : "Timer fokus";
 
   const pillClass = cn(
-    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm text-forest",
+    "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm text-forest",
     status === "running" && "bg-sage hover:bg-sage/90",
     status === "paused" && "bg-sand hover:bg-sand/80",
     status === "idle" && "bg-sand/70 hover:bg-sand",

@@ -52,7 +52,11 @@ export function DbGate({ children }: { children: ReactNode }) {
 
   if (state === "loading") {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 bg-cream p-6 text-center">
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex h-full flex-col items-center justify-center gap-3 bg-cream p-6 text-center"
+      >
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sage">
           <Sprout size={24} className="text-forest" aria-hidden />
         </span>
@@ -63,8 +67,8 @@ export function DbGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex h-full items-center justify-center bg-cream p-6">
-      <Card className="w-full max-w-[560px]">
+    <div role="alert" className="flex h-full items-center justify-center bg-cream p-6">
+      <Card className="w-full max-w-[var(--width-gate)]">
         <h1 className="font-display text-lg font-semibold text-forest">
           Data lokal tidak dapat dibuka
         </h1>
@@ -76,7 +80,7 @@ export function DbGate({ children }: { children: ReactNode }) {
             {dbPath}
           </p>
         ) : null}
-        <pre className="mt-3 max-h-[240px] overflow-auto whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-sand/60 p-3 text-xs text-forest">
+        <pre className="mt-3 max-h-[var(--height-error-box)] overflow-auto whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-sand/60 p-3 text-xs text-forest">
           {errorDetail}
         </pre>
         <div className="mt-4 flex flex-wrap gap-2">

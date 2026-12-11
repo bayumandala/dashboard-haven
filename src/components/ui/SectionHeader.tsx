@@ -5,12 +5,13 @@ export interface SectionHeaderProps {
   title: ReactNode;
   right?: ReactNode;
   className?: string;
+  titleClassName?: string;
 }
 
-export function SectionHeader({ title, right, className }: SectionHeaderProps) {
+export function SectionHeader({ title, right, className, titleClassName }: SectionHeaderProps) {
   return (
     <div className={cn("flex items-center justify-between gap-2", className)}>
-      <h2 className="text-xs tracking-wider uppercase text-forest-muted">
+      <h2 className={cn("font-display font-semibold text-forest", titleClassName ?? "text-sm")}>
         {title}
       </h2>
       {right}

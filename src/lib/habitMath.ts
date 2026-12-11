@@ -46,3 +46,36 @@ export function consistency30(
   if (sumExpected === 0) return null;
   return Math.round((100 * sumSkor) / sumExpected);
 }
+
+export function habitStreaks(
+  logs: { habitId: string; logDate: LocalDate; completed: boolean }[],
+  today: LocalDate,
+): Record<string, number> {
+  const byHabit = new Map<string, Set<LocalDate>>();
+  for (const log of logs) {
+    if (!log.completed || log.logDate > today) continue;
+    let dates = byHabit.get(log.habitId);
+    if (!dates) {
+      dates = new Set<LocalDate>();
+      byHabit.set(log.habitId, dates);
+    }
+    dates.add(log.logDate);
+  }
+
+  const streaks: Record<string, number> = {};
+  const yesterday = addDays(today, -1);
+  for (const [habitId, dates] of byHabit) {
+    let cursor: LocalDate | null = dates.has(today)
+      ? today
+      : dates.has(yesterday)
+        ? yesterday
+        : null;
+    let count = 0;
+    while (cursor && dates.has(cursor)) {
+      count += 1;
+      cursor = addDays(cursor, -1);
+    }
+    streaks[habitId] = count;
+  }
+  return streaks;
+}

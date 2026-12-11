@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LocalDate, TaskWithProject } from "../../types/domain";
-import { InboxTasks } from "./InboxTasks";
+import { Card } from "../../components/ui/Card";
 import { MitList } from "./MitList";
 import { SupportingTasks } from "./SupportingTasks";
 import { TaskDialog } from "./TaskDialog";
@@ -14,6 +14,11 @@ export function TodayTasksPanel({ today }: TodayTasksPanelProps) {
   const { data, isPending, isError } = useTodayTasks(today);
   const [editingTask, setEditingTask] = useState<TaskWithProject | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  function openCreate(): void {
+    setEditingTask(null);
+    setDialogOpen(true);
+  }
 
   function openEdit(task: TaskWithProject): void {
     setEditingTask(task);
@@ -37,10 +42,11 @@ export function TodayTasksPanel({ today }: TodayTasksPanelProps) {
     : false;
 
   return (
-    <div className="flex flex-col gap-4">
-      <MitList tasks={data.mits} today={today} onEdit={openEdit} />
-      <SupportingTasks tasks={data.supporting} today={today} onEdit={openEdit} />
-      <InboxTasks tasks={data.inbox} today={today} onEdit={openEdit} />
+    <div className="flex flex-col gap-2">
+      <Card compact className="flex flex-col gap-2">
+        <MitList tasks={data.mits} today={today} onEdit={openEdit} />
+        <SupportingTasks tasks={data.supporting} today={today} onAdd={openCreate} onEdit={openEdit} />
+      </Card>
       <TaskDialog
         open={dialogOpen}
         onOpenChange={handleDialogOpenChange}

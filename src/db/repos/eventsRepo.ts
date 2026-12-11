@@ -103,6 +103,14 @@ export async function listEventsInRange(
   return rows.map(rowToEvent);
 }
 
+export async function listEventLocations(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.select<{ location: string }[]>(
+    "SELECT DISTINCT TRIM(location) AS location FROM calendar_events_cache WHERE deleted_at IS NULL AND location IS NOT NULL AND TRIM(location) != '' ORDER BY updated_at DESC LIMIT 30",
+  );
+  return rows.map((row) => row.location);
+}
+
 export async function createLocalEvent(i: LocalEventInput): Promise<CalendarEvent> {
   const db = await getDb();
   const id = newId();

@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { qk, invalidate } from "../../app/queryClient";
 import {
   createProject,
   listActiveProjectCards,
   listProjectsForSelect,
+  reorderProjects,
   softDeleteProject,
   updateProject,
   type ProjectFilter,
@@ -11,7 +12,7 @@ import {
   type ProjectPatch,
 } from "../../db/repos/projectsRepo";
 import { listProjectTasks } from "../../db/repos/tasksRepo";
-import type { ID } from "../../types/domain";
+import type { ID, ProjectCardData } from "../../types/domain";
 
 export function useProjectCards(filter: ProjectFilter) {
   return useQuery({
@@ -47,6 +48,37 @@ export function useUpdateProject() {
     mutationFn: ({ id, patch }: { id: ID; patch: ProjectPatch }) =>
       updateProject(id, patch),
     onSuccess: () => invalidate.projects(),
+  });
+}
+
+export function useReorderProjects() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderedIds: ID[]) => reorderProjects(orderedIds),
+    onMutate: async (orderedIds) => {
+      await qc.cancelQueries({ queryKey: ["projects", "cards"] });
+      const previous = qc.getQueriesData<ProjectCardData[]>({
+        queryKey: ["projects", "cards"],
+      });
+      const rank = new Map(orderedIds.map((id, idx) => [id, idx]));
+      for (const [key, list] of previous) {
+        if (!list) continue;
+        const sorted = [...list].sort((a, b) => {
+          const ra = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+          const rb = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+          return ra - rb;
+        });
+        qc.setQueryData(key, sorted);
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (!ctx?.previous) return;
+      for (const [key, list] of ctx.previous) {
+        qc.setQueryData(key, list);
+      }
+    },
+    onSettled: () => invalidate.projects(),
   });
 }
 

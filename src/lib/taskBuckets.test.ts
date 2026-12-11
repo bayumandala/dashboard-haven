@@ -96,4 +96,40 @@ describe("bucketTodayTasks", () => {
     expect(done?.isDone).toBe(true);
     expect(done?.isOverdue).toBe(false);
   });
+
+  it("sorts mits, supporting, and inbox by importance (High > Med > Low) then shortest duration", () => {
+    const rows = [
+      makeTask({ id: "mit-low-15", priority: "MIT", importance: "Low", estMinutes: 15 }),
+      makeTask({ id: "mit-high-45", priority: "MIT", importance: "High", estMinutes: 45 }),
+      makeTask({ id: "mit-high-10", priority: "MIT", importance: "High", estMinutes: 10 }),
+
+      makeTask({ id: "sup-med-60", importance: "Med", estMinutes: 60 }),
+      makeTask({ id: "sup-high-30", importance: "High", estMinutes: 30 }),
+      makeTask({ id: "sup-med-15", importance: "Med", estMinutes: 15 }),
+
+      makeTask({ id: "inb-low-5", priority: "Inbox", dueDate: null, importance: "Low", estMinutes: 5 }),
+      makeTask({ id: "inb-med-20", priority: "Inbox", dueDate: null, importance: "Med", estMinutes: 20 }),
+      makeTask({ id: "inb-high-25", priority: "Inbox", dueDate: null, importance: "High", estMinutes: 25 }),
+      makeTask({ id: "inb-high-10", priority: "Inbox", dueDate: null, importance: "High", estMinutes: 10 }),
+    ];
+
+    const buckets = bucketTodayTasks(rows, TODAY);
+
+    expect(buckets.mits.map((t) => t.id)).toEqual([
+      "mit-high-10",
+      "mit-high-45",
+      "mit-low-15",
+    ]);
+    expect(buckets.supporting.map((t) => t.id)).toEqual([
+      "sup-high-30",
+      "sup-med-15",
+      "sup-med-60",
+    ]);
+    expect(buckets.inbox.map((t) => t.id)).toEqual([
+      "inb-high-10",
+      "inb-high-25",
+      "inb-med-20",
+      "inb-low-5",
+    ]);
+  });
 });

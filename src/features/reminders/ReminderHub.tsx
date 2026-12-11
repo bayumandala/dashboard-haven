@@ -15,8 +15,11 @@ const EMPTY_COUNTS: ReminderCounts = {
 
 /** Scroll after tab/supporting state settles; immediate try covers already-mounted Home. */
 export function scrollToSupportingTasks(): void {
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
   const scroll = () =>
-    document.getElementById("supporting-tasks")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("supporting-tasks")?.scrollIntoView({ behavior });
   if (document.getElementById("supporting-tasks")) {
     scroll();
   } else {
@@ -51,11 +54,11 @@ export function ReminderRows({
   onOverdueClick: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-1">
       <button
         type="button"
         onClick={onOverdueClick}
-        className="flex w-full items-center gap-2 text-left"
+        className="flex min-h-7 w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
       >
         <ReminderRow
           icon={AlertCircle}
@@ -80,7 +83,7 @@ export function ReminderRows({
           icon={FolderKanban}
           label="Proyek Berisiko"
           value={counts.riskyProjects}
-          valueClassName={counts.riskyProjects > 0 ? "text-warn" : undefined}
+          valueClassName={counts.riskyProjects > 0 ? "text-warn-text" : undefined}
         />
       </div>
     </div>
@@ -94,7 +97,7 @@ export interface ReminderHubProps {
 export function ReminderHub({ today: todayProp }: ReminderHubProps) {
   const hookToday = useToday();
   const today = todayProp ?? hookToday;
-  const { data } = useReminders(today);
+  const { data, isPending, isError } = useReminders(today);
   const setTab = useUiStore((s) => s.setTab);
   const setSupportingOpen = useUiStore((s) => s.setSupportingOpen);
 
@@ -105,9 +108,15 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
   }
 
   return (
-    <Card>
-      <p className="mb-3 text-xs tracking-wider uppercase text-forest-muted">REMINDER HUB</p>
-      <ReminderRows counts={data ?? EMPTY_COUNTS} onOverdueClick={openSupporting} />
+    <Card compact className="h-[156px] shrink-0">
+      <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
+      {isPending ? (
+        <p className="text-sm text-forest-muted">Memuat ringkasan...</p>
+      ) : isError ? (
+        <p className="text-sm text-danger">Gagal memuat ringkasan pengingat.</p>
+      ) : (
+        <ReminderRows counts={data ?? EMPTY_COUNTS} onOverdueClick={openSupporting} />
+      )}
     </Card>
   );
 }

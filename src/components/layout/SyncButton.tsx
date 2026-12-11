@@ -47,10 +47,16 @@ export function SyncButton() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <IconButton
-          aria-label="Sinkronisasi dan keamanan data"
+          aria-label={
+            indicator === "warning"
+              ? "Sinkronisasi dan keamanan data (perlu perhatian)"
+              : indicator === "healthy"
+                ? "Sinkronisasi dan keamanan data (aman)"
+                : "Sinkronisasi dan keamanan data"
+          }
           title="Sinkronisasi dan keamanan data"
           className={cn(
-            indicator === "healthy" && "text-sage",
+            indicator === "healthy" && "text-sage-strong",
             indicator === "neutral" && "text-forest-muted",
           )}
         >
@@ -58,12 +64,12 @@ export function SyncButton() {
           {indicator === "warning" ? (
             <span
               aria-hidden
-              className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warn"
+              className="absolute top-1 right-1 h-2 w-2 rounded-full bg-warn-strong"
             />
           ) : null}
         </IconButton>
       </PopoverTrigger>
-      <PopoverContent className="w-[340px]">
+      <PopoverContent className="w-[var(--width-popover-sync)]">
         <SyncHubPopover />
       </PopoverContent>
     </Popover>

@@ -19,14 +19,14 @@ export function TextField({ label, error, id, className, ...props }: TextFieldPr
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
         className={cn(
-          "h-9 w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest placeholder:text-forest-muted/60",
+          "h-11 sm:h-9 w-full rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted",
           error && "border-danger",
           className,
         )}
         {...props}
       />
       {error ? (
-        <p id={`${inputId}-error`} className="text-xs text-danger">
+        <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">
           {error}
         </p>
       ) : null}

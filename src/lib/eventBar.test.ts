@@ -31,8 +31,8 @@ describe("eventBarKind", () => {
 
 describe("EVENT_BAR_CLASS", () => {
   it("provides a class for every kind", () => {
-    expect(EVENT_BAR_CLASS.local).toBe("bg-sage-soft");
-    expect(EVENT_BAR_CLASS["work-confirmed"]).toBe("bg-sage");
+    expect(EVENT_BAR_CLASS.local).toBe("bg-control-border");
+    expect(EVENT_BAR_CLASS["work-confirmed"]).toBe("bg-sage-strong");
     expect(EVENT_BAR_CLASS["work-tentative"]).toContain("repeating-linear-gradient");
     expect(EVENT_BAR_CLASS.personal).toBe("bg-event-personal");
     expect(EVENT_BAR_CLASS.declined).not.toBe("");

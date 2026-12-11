@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
-export function Card({ children, className }: { children?: ReactNode; className?: string }) {
+export function Card({ children, className, compact }: { children?: ReactNode; className?: string; compact?: boolean }) {
   return (
-    <div className={cn("bg-cream border border-sand rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4", className)}>
+    <div className={cn("bg-cream border border-sand rounded-[var(--radius-card)] shadow-[var(--shadow-card)]", compact ? "p-3" : "p-4", className)}>
       {children}
     </div>
   );

@@ -1,4 +1,5 @@
-import { ArrowUpToLine, Check } from "lucide-react";
+import type { MouseEventHandler, PointerEvent } from "react";
+import { ArrowUpToLine, Check, GripVertical } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { IconButton } from "../../components/ui/IconButton";
@@ -9,14 +10,14 @@ import type { HealthStatus, LocalDate, ProjectCardData } from "../../types/domai
 import { useMoveTaskToToday } from "../tasks/useTasks";
 
 const HEALTH_STYLES: Record<HealthStatus, { badge: string; dot: string }> = {
-  Aman: { badge: "bg-sage-soft", dot: "bg-sage" },
-  Berisiko: { badge: "bg-warn-soft", dot: "bg-warn" },
+  Aman: { badge: "bg-sage-soft", dot: "bg-sage-strong" },
+  Berisiko: { badge: "bg-warn-soft", dot: "bg-warn-strong" },
   Terhambat: { badge: "bg-danger-soft", dot: "bg-danger" },
 };
 
 const DEADLINE_TONE = {
   muted: "text-forest-muted",
-  warn: "text-warn",
+  warn: "text-warn-text",
   danger: "text-danger",
 } as const;
 
@@ -25,22 +26,48 @@ export interface ProjectCardProps {
   today: LocalDate;
   onEdit: (project: ProjectCardData) => void;
   onAddStep: (project: ProjectCardData) => void;
+  isDragging?: boolean;
+  isDragOver?: boolean;
+  onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
+  onClickCapture?: MouseEventHandler<HTMLDivElement>;
 }
 
-export function ProjectCard({ project, today, onEdit, onAddStep }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  today,
+  onEdit,
+  onAddStep,
+  isDragging,
+  isDragOver,
+  onPointerDown,
+  onClickCapture,
+}: ProjectCardProps) {
   const moveToToday = useMoveTaskToToday();
   const label = deadlineLabel(project.deadline, today);
   const health = HEALTH_STYLES[project.healthStatus];
   const next = project.nextAction;
 
   return (
-    <Card className="flex min-w-0 flex-col gap-2">
+    <div
+      data-project-id={project.id}
+      onPointerDown={onPointerDown}
+      onClickCapture={onClickCapture}
+      className={cn("shrink-0", isDragging && "select-none")}
+    >
+    <Card
+      className={cn(
+        "flex min-w-0 flex-col gap-2 cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
+        isDragging && "scale-[0.98] opacity-60",
+        isDragOver && "ring-2 ring-sage bg-sage-soft/20",
+      )}
+    >
       <button
         type="button"
         onClick={() => onEdit(project)}
         className="flex min-w-0 items-center gap-2 text-left"
         title={project.name}
       >
+        <GripVertical size={16} aria-hidden className="shrink-0 text-forest-muted" />
         <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest">
           {project.name}
         </span>
@@ -106,12 +133,13 @@ export function ProjectCard({ project, today, onEdit, onAddStep }: ProjectCardPr
           <button
             type="button"
             onClick={() => onAddStep(project)}
-            className="shrink-0 text-sm text-forest underline-offset-2 hover:underline"
+            className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-sm text-forest underline-offset-2 hover:underline"
           >
             + Tambah langkah
           </button>
         </div>
       )}
     </Card>
+    </div>
   );
 }

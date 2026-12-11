@@ -120,6 +120,23 @@ export async function listLogsInRange(from: LocalDate, to: LocalDate): Promise<H
   }));
 }
 
+export async function listCompletedHabitLogs(
+  upTo: LocalDate,
+): Promise<Pick<HabitLog, "habitId" | "logDate" | "completed">[]> {
+  const db = await getDb();
+  const rows = await db.select<Pick<HabitLogRow, "habit_id" | "log_date">[]>(
+    `SELECT habit_id, log_date FROM habit_logs
+     WHERE deleted_at IS NULL AND completed = 1 AND log_date <= $1
+     ORDER BY log_date DESC`,
+    [upTo],
+  );
+  return rows.map((row) => ({
+    habitId: row.habit_id,
+    logDate: row.log_date,
+    completed: true,
+  }));
+}
+
 export async function toggleHabit(
   habitId: ID,
   date: LocalDate,

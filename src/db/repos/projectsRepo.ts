@@ -86,7 +86,7 @@ export async function listActiveProjectCards(
     `SELECT p.*, COUNT(t.id) AS total_tasks, COALESCE(SUM(t.is_done),0) AS done_tasks
      FROM projects p LEFT JOIN tasks t ON t.project_id = p.id AND t.deleted_at IS NULL
      WHERE p.deleted_at IS NULL AND p.lifecycle_status = 'Aktif' AND ($1 = 'Semua' OR p.category = $1)
-     GROUP BY p.id ORDER BY (p.deadline IS NULL), p.deadline, p.sort_order, p.name`,
+     GROUP BY p.id ORDER BY p.sort_order, (p.deadline IS NULL), p.deadline, p.name`,
     [filter],
   );
   if (rows.length === 0) return [];
@@ -178,6 +178,17 @@ export async function updateProject(id: ID, patch: ProjectPatch): Promise<void> 
     `UPDATE projects SET ${sets.join(", ")} WHERE id = $${params.length} AND deleted_at IS NULL`,
     params,
   );
+}
+
+export async function reorderProjects(orderedIds: ID[]): Promise<void> {
+  const db = await getDb();
+  const now = nowIso();
+  for (const [index, id] of orderedIds.entries()) {
+    await db.execute(
+      "UPDATE projects SET sort_order = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
+      [id, index + 1, now],
+    );
+  }
 }
 
 export async function softDeleteProject(id: ID): Promise<void> {

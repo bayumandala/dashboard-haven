@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
+import { Listbox } from "../../components/ui/Select";
 import type { Habit, RoutineTime } from "../../types/domain";
 import {
   useAllHabits,
@@ -12,8 +13,13 @@ import {
 } from "./useHabits";
 
 const ROUTINES: readonly RoutineTime[] = ["Pagi", "Siang", "Malam"];
+const TARGET_OPTIONS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  value: String(n),
+  label: `${n}x`,
+}));
+const ROUTINE_OPTIONS = ROUTINES.map((r) => ({ value: r, label: r }));
 const inputClass =
-  "h-9 w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest placeholder:text-forest-muted/60";
+  "h-9 w-full rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted";
 
 function parseMetric(raw: string): number | null | undefined {
   const trimmed = raw.trim();
@@ -64,40 +70,29 @@ function HabitEditRow({ habit }: { habit: Habit }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           className={inputClass}
+          aria-required="true"
           aria-label={`Nama habit ${habit.name}`}
         />
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <span className="text-xs font-medium text-forest">Target/minggu</span>
-          <select
+          <Listbox
             value={targetPerWeek}
-            onChange={(e) => setTargetPerWeek(e.target.value)}
-            className={inputClass}
+            options={TARGET_OPTIONS}
+            onValueChange={setTargetPerWeek}
             aria-label={`Target per minggu ${habit.name}`}
-          >
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <option key={n} value={n}>
-                {n}x
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
+          />
+        </div>
+        <div className="flex flex-col gap-1">
           <span className="text-xs font-medium text-forest">Waktu rutinitas</span>
-          <select
+          <Listbox
             value={routineTime}
-            onChange={(e) => setRoutineTime(e.target.value as RoutineTime)}
-            className={inputClass}
+            options={ROUTINE_OPTIONS}
+            onValueChange={setRoutineTime}
             aria-label={`Waktu rutinitas ${habit.name}`}
-          >
-            {ROUTINES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-forest">Target metrik</span>
           <input
@@ -126,6 +121,7 @@ function HabitEditRow({ habit }: { habit: Habit }) {
         <Button
           type="button"
           variant="danger"
+          aria-label={`Arsipkan: ${habit.name}`}
           disabled={archive.isPending}
           onClick={() =>
             archive.mutate(habit.id, {
@@ -139,6 +135,7 @@ function HabitEditRow({ habit }: { habit: Habit }) {
         <Button
           type="button"
           variant="soft"
+          aria-label={`Simpan: ${habit.name}`}
           disabled={update.isPending || !name.trim()}
           onClick={() => void save()}
         >
@@ -227,40 +224,29 @@ export function HabitManagerDialog({ open, onOpenChange }: HabitManagerDialogPro
               onChange={(e) => setName(e.target.value)}
               className={inputClass}
               placeholder="Nama habit"
+              aria-required="true"
               aria-label="Nama habit baru"
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-forest">Target/minggu</span>
-              <select
+              <Listbox
                 value={targetPerWeek}
-                onChange={(e) => setTargetPerWeek(e.target.value)}
-                className={inputClass}
+                options={TARGET_OPTIONS}
+                onValueChange={setTargetPerWeek}
                 aria-label="Target per minggu habit baru"
-              >
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <option key={n} value={n}>
-                    {n}x
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
+              />
+            </div>
+            <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-forest">Waktu rutinitas</span>
-              <select
+              <Listbox
                 value={routineTime}
-                onChange={(e) => setRoutineTime(e.target.value as RoutineTime)}
-                className={inputClass}
+                options={ROUTINE_OPTIONS}
+                onValueChange={setRoutineTime}
                 aria-label="Waktu rutinitas habit baru"
-              >
-                {ROUTINES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
             <label className="flex flex-col gap-1">
               <span className="text-xs font-medium text-forest">Target metrik</span>
               <input
@@ -305,6 +291,7 @@ export function HabitManagerDialog({ open, onOpenChange }: HabitManagerDialogPro
                 <Button
                   type="button"
                   variant="soft"
+                  aria-label={`Aktifkan kembali: ${habit.name}`}
                   disabled={restore.isPending}
                   onClick={() =>
                     restore.mutate(habit.id, {

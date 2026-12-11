@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { invalidate, qk } from "../../app/queryClient";
 import {
   createLocalEvent,
+  listEventLocations,
   listEventStartsInRange,
   listEventsInRange,
   softDeleteLocalEvent,
@@ -15,7 +16,7 @@ import type { CalendarEvent, ID, LocalDate } from "../../types/domain";
 export function useMonthEventDays(ym: string) {
   return useQuery({
     queryKey: qk.eventsMonth(ym),
-    queryFn: async (): Promise<Set<LocalDate>> => {
+    queryFn: async (): Promise<Map<LocalDate, number>> => {
       const [yearText, monthText] = ym.split("-");
       const year = Number(yearText);
       const month0 = Number(monthText) - 1;
@@ -25,7 +26,12 @@ export function useMonthEventDays(ym: string) {
       const { startUtc } = localDayBoundsUtc(first);
       const { endUtc } = localDayBoundsUtc(addDays(last, 1));
       const starts = await listEventStartsInRange(startUtc, endUtc);
-      return new Set(starts.map((iso) => toLocalDate(new Date(iso))));
+      const counts = new Map<LocalDate, number>();
+      for (const iso of starts) {
+        const day = toLocalDate(new Date(iso));
+        counts.set(day, (counts.get(day) ?? 0) + 1);
+      }
+      return counts;
     },
   });
 }
@@ -46,6 +52,14 @@ export function useAgenda(selectedDate: LocalDate) {
       }
       return grouped;
     },
+  });
+}
+
+export function useEventLocations(enabled = true) {
+  return useQuery({
+    queryKey: qk.eventLocations,
+    queryFn: listEventLocations,
+    enabled,
   });
 }
 

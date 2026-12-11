@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
 
 export function NotificationBell() {
   const today = useToday();
-  const { data } = useReminders(today);
+  const { data, isPending, isError } = useReminders(today);
   const setTab = useUiStore((s) => s.setTab);
   const setSupportingOpen = useUiStore((s) => s.setSupportingOpen);
   const [open, setOpen] = useState(false);
@@ -27,18 +27,24 @@ export function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton aria-label="Notifikasi">
+        <IconButton aria-label={badge > 0 ? `Notifikasi, ${badge} perlu perhatian` : "Notifikasi"}>
           <Bell size={18} aria-hidden />
           {badge > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-xs text-cream tabular-nums">
+            <span aria-hidden className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-xs text-cream tabular-nums">
               {badge > 9 ? "9+" : badge}
             </span>
           ) : null}
         </IconButton>
       </PopoverTrigger>
       <PopoverContent className="w-56">
-        <p className="mb-3 text-xs tracking-wider uppercase text-forest-muted">REMINDER HUB</p>
-        <ReminderRows counts={counts} onOverdueClick={openSupporting} />
+        <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
+        {isPending ? (
+          <p className="text-sm text-forest-muted">Memuat notifikasi...</p>
+        ) : isError ? (
+          <p className="text-sm text-danger">Gagal memuat notifikasi.</p>
+        ) : (
+          <ReminderRows counts={counts} onOverdueClick={openSupporting} />
+        )}
       </PopoverContent>
     </Popover>
   );

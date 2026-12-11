@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 export interface CollapsibleProps {
@@ -21,12 +21,17 @@ export function Collapsible({
   className,
   id,
 }: CollapsibleProps) {
+  const panelId = useId();
   return (
-    <section id={id} className={cn("flex flex-col gap-2", className)}>
+    <section
+      id={id}
+      className={cn("flex scroll-mt-[calc(var(--topbar-h)+8px)] flex-col gap-1", className)}
+    >
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           aria-expanded={open}
+          aria-controls={panelId}
           onClick={() => onOpenChange(!open)}
           className="flex min-h-8 min-w-0 items-center gap-1 text-left"
         >
@@ -41,7 +46,7 @@ export function Collapsible({
         </button>
         {right}
       </div>
-      {open ? children : null}
+      {open ? <div id={panelId}>{children}</div> : null}
     </section>
   );
 }

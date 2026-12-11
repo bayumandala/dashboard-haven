@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
-export type BadgeVariant = "category" | "high" | "med" | "low" | "danger";
+export type BadgeVariant = "category" | "pribadi" | "kerja" | "high" | "med" | "low" | "danger";
 
 const VARIANTS: Record<BadgeVariant, string> = {
   category: "bg-sage-soft/70 text-forest",
-  high: "bg-sage text-forest",
+  pribadi: "bg-[#646E7A] text-white",
+  kerja: "bg-danger/50 text-forest",
+  high: "bg-danger text-white",
   med: "bg-sand text-forest",
   low: "border border-sand text-forest",
   danger: "bg-danger-soft text-danger",

@@ -23,7 +23,9 @@ export function ProgressDots({ value, className }: ProgressDotsProps) {
           aria-hidden
           className={cn(
             "size-2 rounded-full",
-            i < filled ? "bg-sage" : "bg-sand",
+            i < filled
+              ? "bg-sage-strong"
+              : "border border-[var(--color-control-border)] bg-sand",
           )}
         />
       ))}

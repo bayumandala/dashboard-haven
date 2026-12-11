@@ -24,10 +24,10 @@ export function Dialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 bg-forest/30 backdrop-blur-[2px]" />
+        <DialogPrimitive.Overlay className="fixed inset-0 bg-forest/30 backdrop-blur-[var(--blur-overlay)]" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-20 max-h-[90vh] w-[min(92vw,640px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[14px] border border-sand bg-cream p-5 shadow-[var(--shadow-card)]",
+            "fixed left-1/2 top-1/2 z-20 max-h-[90vh] w-[min(92vw,var(--width-dialog))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-5 shadow-[var(--shadow-overlay)]",
             contentClassName,
           )}
         >

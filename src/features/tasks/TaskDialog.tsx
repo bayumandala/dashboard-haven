@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
+import { Listbox } from "../../components/ui/Select";
 import { MitSlotsFullError, type TaskPatch } from "../../db/repos/tasksRepo";
 import { cn } from "../../lib/cn";
 import type {
@@ -11,7 +12,7 @@ import type {
   TaskPriority,
   TaskWithProject,
 } from "../../types/domain";
-import { useUpdateTask } from "./useTasks";
+import { useCreateTask, useUpdateTask } from "./useTasks";
 import { useProjectsForSelect } from "../projects/useProjects";
 
 const MIT_FULL_MESSAGE = "Slot MIT penuh (maks 3). Turunkan salah satu dulu.";
@@ -32,16 +33,19 @@ function Segmented<T extends string>({
   value,
   options,
   onChange,
+  describedBy,
 }: {
   label: string;
   value: T;
   options: readonly T[];
   onChange: (value: T) => void;
+  describedBy?: string;
 }) {
+  const labelId = useId();
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-forest">{label}</span>
-      <div className="flex gap-1">
+      <span id={labelId} className="text-sm font-medium text-forest">{label}</span>
+      <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="flex gap-1">
         {options.map((option) => (
           <button
             key={option}
@@ -51,8 +55,8 @@ function Segmented<T extends string>({
             className={cn(
               "h-9 min-w-8 rounded-[var(--radius-control)] border px-3 text-sm",
               value === option
-                ? "border-sage bg-sage text-forest"
-                : "border-sand bg-cream text-forest-muted hover:bg-sand/60",
+                ? "border-[var(--color-sage-strong)] bg-sage text-forest"
+                : "border-[var(--color-control-border)] bg-cream text-forest-muted hover:bg-sand/60",
             )}
           >
             {option}
@@ -71,7 +75,9 @@ export function TaskDialog({
   mitCount = 0,
   isCurrentMit = false,
 }: TaskDialogProps) {
+  const createTask = useCreateTask();
   const updateTask = useUpdateTask();
+  const isEdit = task !== null;
   const { data: projects } = useProjectsForSelect();
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("Reguler");
@@ -88,12 +94,9 @@ export function TaskDialog({
     setPriority(task?.priority ?? "Reguler");
     setImportance(task?.importance ?? "Med");
     setEstMinutes(String(task?.estMinutes ?? 30));
-    setDate(task?.dueDate ?? "");
+    setDate(task?.dueDate ?? today);
     setProjectId(task?.projectId ?? "");
-  }, [open, task]);
-
-  if (!task) return null;
-  const currentTask = task;
+  }, [open, task, today]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -121,8 +124,20 @@ export function TaskDialog({
       projectId: projectId || null,
     };
     try {
-      await updateTask.mutateAsync({ id: currentTask.id, patch });
-      toast.success("Tugas disimpan");
+      if (task) {
+        await updateTask.mutateAsync({ id: task.id, patch });
+        toast.success("Tugas disimpan");
+      } else {
+        await createTask.mutateAsync({
+          title: trimmedTitle,
+          priority,
+          importance,
+          estMinutes: est,
+          dueDate: patch.dueDate,
+          projectId: patch.projectId,
+        });
+        toast.success("Tugas dibuat");
+      }
       onOpenChange(false);
     } catch (error) {
       if (error instanceof MitSlotsFullError) {
@@ -137,12 +152,13 @@ export function TaskDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit Tugas"
-      description="Ubah detail tugas."
+      title={isEdit ? "Edit Tugas" : "Tambah Tugas"}
+      description={isEdit ? "Ubah detail tugas." : "Buat tugas baru."}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <TextField
           label="Judul*"
+          aria-required="true"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={errors.title}
@@ -154,9 +170,12 @@ export function TaskDialog({
           value={priority}
           options={["MIT", "Reguler", "Inbox"] as const}
           onChange={setPriority}
+          describedBy={errors.priority ? "task-priority-error" : undefined}
         />
         {errors.priority ? (
-          <p className="-mt-2 text-xs text-danger">{errors.priority}</p>
+          <p id="task-priority-error" role="alert" className="-mt-2 text-xs text-danger">
+            {errors.priority}
+          </p>
         ) : null}
         <Segmented
           label="Importance"
@@ -182,27 +201,27 @@ export function TaskDialog({
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-forest">Proyek</span>
-          <select
+          <Listbox
             value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}
-            className="h-9 w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest"
-          >
-            <option value="">— Tanpa proyek —</option>
-            {(projects ?? []).map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "", label: "Tanpa proyek" },
+              ...(projects ?? []).map((project) => ({
+                value: project.id,
+                label: project.name,
+              })),
+            ]}
+            onValueChange={setProjectId}
+            aria-label="Proyek"
+          />
+        </div>
         <div className="mt-1 flex items-center justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button type="submit" variant="primary" disabled={updateTask.isPending}>
-            Simpan Tugas
+          <Button type="submit" variant="primary" disabled={updateTask.isPending || createTask.isPending}>
+            {isEdit ? "Simpan Tugas" : "Tambah Tugas"}
           </Button>
         </div>
       </form>

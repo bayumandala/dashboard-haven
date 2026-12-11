@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { qk, invalidate } from "../../app/queryClient";
 import { addDays } from "../../lib/dates";
-import { consistency30 } from "../../lib/habitMath";
+import { consistency30, habitStreaks } from "../../lib/habitMath";
 import {
   archiveHabit,
   createHabit,
   listAllHabits,
+  listCompletedHabitLogs,
   listHabitsToday,
   listLogsInRange,
   restoreHabit,
@@ -37,6 +38,16 @@ export function useHabitConsistency(today: LocalDate) {
         logs,
         today,
       );
+    },
+  });
+}
+
+export function useHabitStreaks(today: LocalDate) {
+  return useQuery({
+    queryKey: qk.habitStreaks(today),
+    queryFn: async () => {
+      const logs = await listCompletedHabitLogs(today);
+      return habitStreaks(logs, today);
     },
   });
 }

@@ -45,7 +45,6 @@ export function StartTimerPopover({ taskId, label, children, disabled }: StartTi
               key={minutes}
               type="button"
               disabled={busy}
-              aria-pressed={defaultMinutes === minutes}
               onClick={() => void choose(minutes)}
               className={cn(
                 "h-9 flex-1 rounded-[var(--radius-control)] px-3 text-sm font-medium text-forest disabled:opacity-50",

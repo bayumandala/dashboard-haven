@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
+import { Listbox } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
 import { cn } from "../../lib/cn";
 import type {
@@ -35,20 +36,15 @@ function SelectField<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <span className="text-sm font-medium text-forest">{label}</span>
-      <select
+      <Listbox
         value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className="h-9 w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={options.map((option) => ({ value: option, label: option }))}
+        onValueChange={onChange}
+        aria-label={label}
+      />
+    </div>
   );
 }
 
@@ -182,6 +178,7 @@ export function ProjectDialog({
         >
           <TextField
             label="Nama*"
+            aria-required="true"
             value={name}
             onChange={(e) => setName(e.target.value)}
             error={showError && !name.trim() ? "Nama wajib diisi (1-200 karakter)." : undefined}
@@ -265,7 +262,7 @@ export function ProjectDialog({
                 onChange={(e) => setNewTaskTitle(e.target.value)}
                 placeholder="Tambah tugas proyek…"
                 aria-label="Tambah tugas proyek"
-                className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest placeholder:text-forest-muted/60"
+                className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted"
               />
               <Button type="submit" variant="soft" disabled={createTask.isPending || !newTaskTitle.trim()}>
                 Tambah

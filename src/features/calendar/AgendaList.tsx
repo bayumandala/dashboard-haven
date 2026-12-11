@@ -1,5 +1,3 @@
-import { Plus } from "lucide-react";
-import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { formatLongId } from "../../lib/dates";
 import { cn } from "../../lib/cn";
@@ -9,11 +7,9 @@ import { useAgenda } from "./useEvents";
 
 export function AgendaList({
   selectedDate,
-  onAdd,
   onEdit,
 }: {
   selectedDate: LocalDate;
-  onAdd?: () => void;
   onEdit?: (event: CalendarEvent) => void;
 }) {
   const { data, isLoading, isError } = useAgenda(selectedDate);
@@ -31,19 +27,7 @@ export function AgendaList({
     .sort(([a], [b]) => a.localeCompare(b));
 
   if (entries.length === 0) {
-    return (
-      <EmptyState
-        title="Tidak ada agenda 7 hari ke depan"
-        action={
-          onAdd ? (
-            <Button type="button" variant="primary" onClick={onAdd}>
-              <Plus size={16} aria-hidden />
-              + Tambah Event
-            </Button>
-          ) : undefined
-        }
-      />
-    );
+    return <EmptyState compact title="Tidak ada agenda dalam 7 hari" />;
   }
 
   return (

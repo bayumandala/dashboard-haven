@@ -165,7 +165,7 @@ export const useTimerStore = create<TimerStoreState>((set, get) => {
       const mute = await getSetting("timer.mute_chime").catch(() => "0");
       if (mute !== "1") playChime();
       toast.success(
-        current.label ? `Sesi fokus selesai — ${current.label}` : "Sesi fokus selesai",
+        current.label ? `Sesi fokus selesai: ${current.label}` : "Sesi fokus selesai",
       );
       await apply(idleSnapshot(current.plannedMinutes));
     },

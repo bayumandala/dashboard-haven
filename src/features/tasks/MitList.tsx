@@ -10,12 +10,17 @@ export interface MitListProps {
 
 export function MitList({ tasks, today, onEdit }: MitListProps) {
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-0">
       <SectionHeader
-        title="ZONA EKSEKUSI HARIAN — Top 3 MITs"
-        right={<span className="text-xs text-forest-muted">{tasks.length}/3</span>}
+        title="TOP 3 PRIORITAS"
+        titleClassName="text-lg leading-none pl-1.5"
+        right={
+          <span className="inline-flex h-5 w-11 items-center justify-center text-xs text-forest-muted sm:w-8">
+            {tasks.length}/3
+          </span>
+        }
       />
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0 divide-y divide-sand">
         {[0, 1, 2].map((i) => {
           const task = tasks[i];
           if (task) {
@@ -26,9 +31,9 @@ export function MitList({ tasks, today, onEdit }: MitListProps) {
           return (
             <div
               key={i}
-              className="flex h-12 items-center rounded-[var(--radius-control)] border border-dashed border-sand px-3 text-sm text-forest-muted"
+              className="flex h-9 items-center rounded-[var(--radius-control)] border border-dashed border-sand px-3 text-sm text-forest-muted"
             >
-              Slot MIT kosong — angkat dari Pendukung/Inbox
+              Slot MIT kosong. Angkat dari Pendukung/Inbox
             </div>
           );
         })}

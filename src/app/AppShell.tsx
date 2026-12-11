@@ -26,11 +26,23 @@ export function AppShell() {
   const Active = getTabComponent(activeTab);
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-cream focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-forest focus:shadow-[var(--shadow-overlay)]"
+      >
+        Lewati ke konten utama
+      </a>
       <TopBar />
-      <main>
-        <Suspense fallback={null}>
-          <Active key={activeTab} />
-        </Suspense>
+      <main id="main-content">
+        <div
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+        >
+          <Suspense fallback={<div role="status" className="p-6 text-sm text-forest-muted">Memuat tampilan...</div>}>
+            <Active key={activeTab} />
+          </Suspense>
+        </div>
       </main>
     </>
   );

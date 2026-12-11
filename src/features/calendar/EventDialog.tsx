@@ -12,8 +12,10 @@ import type { CalendarEvent, LocalDate } from "../../types/domain";
 import {
   useCreateLocalEvent,
   useDeleteLocalEvent,
+  useEventLocations,
   useUpdateLocalEvent,
 } from "./useEvents";
+import { DatePickerField, TimePickerField } from "./DateTimePickers";
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
@@ -54,8 +56,17 @@ export function EventDialog({
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
   const [location, setLocation] = useState("");
+  const [locationFocused, setLocationFocused] = useState(false);
   const [meetingUrl, setMeetingUrl] = useState("");
   const [errors, setErrors] = useState<EventErrors>({});
+  const { data: savedLocations = [] } = useEventLocations(open);
+
+  const locationQuery = location.trim().toLowerCase();
+  const locationSuggestions = savedLocations.filter(
+    (loc) =>
+      loc.toLowerCase() !== locationQuery &&
+      (locationQuery === "" || loc.toLowerCase().includes(locationQuery)),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -127,23 +138,23 @@ export function EventDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? "Edit Event" : "Tambah Event"}
+      title={isEdit ? "Edit Agenda" : "Tambah Agenda"}
       description={isEdit ? "Ubah detail event lokal." : "Buat event lokal baru."}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <TextField
           label="Judul*"
+          aria-required="true"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={errors.title}
           placeholder="Judul event"
           autoFocus
         />
-        <TextField
+        <DatePickerField
           label="Tanggal"
-          type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={setDate}
           error={errors.date}
         />
         <label className="flex items-center gap-2 text-sm text-forest">
@@ -157,29 +168,62 @@ export function EventDialog({
         </label>
         {!isAllDay ? (
           <div className="grid grid-cols-2 gap-3">
-            <TextField
+            <TimePickerField
               label="Mulai"
-              type="time"
               value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
+              onChange={setStartTime}
               error={errors.startTime}
             />
-            <TextField
+            <TimePickerField
               label="Selesai"
-              type="time"
               value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
+              onChange={setEndTime}
               error={errors.endTime}
             />
           </div>
         ) : null}
-        <TextField
-          label="Lokasi"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          error={errors.location}
-          placeholder="Lokasi"
-        />
+        <div className="relative">
+          <TextField
+            label="Lokasi"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            onFocus={() => setLocationFocused(true)}
+            onBlur={() => setLocationFocused(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && locationFocused) {
+                e.stopPropagation();
+                setLocationFocused(false);
+              }
+            }}
+            error={errors.location}
+            placeholder="Lokasi"
+            autoComplete="off"
+          />
+          {locationFocused && locationSuggestions.length > 0 ? (
+            <div
+              role="listbox"
+              aria-label="Saran lokasi"
+              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-40 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-1 shadow-[var(--shadow-overlay)]"
+            >
+              {locationSuggestions.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setLocation(loc);
+                    setLocationFocused(false);
+                  }}
+                  className="flex w-full truncate rounded-[var(--radius-control)] px-2.5 py-1.5 text-left text-sm text-forest hover:bg-sand/60"
+                >
+                  {loc}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <TextField
           label="Link rapat"
           value={meetingUrl}

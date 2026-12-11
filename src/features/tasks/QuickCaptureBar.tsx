@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Send } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "../../components/ui/Button";
+import { cn } from "../../lib/cn";
 import { todayLocal } from "../../lib/dates";
 import { useUiStore } from "../../stores/uiStore";
 import { useCreateTask } from "./useTasks";
@@ -13,6 +14,7 @@ export function QuickCaptureBar() {
   const summonedByHotkey = useUiStore((s) => s.summonedByHotkey);
   const clearSummon = useUiStore((s) => s.clearSummon);
   const createTask = useCreateTask();
+  const hasText = value.trim().length > 0;
 
   useEffect(() => {
     if (captureFocusNonce === 0) return;
@@ -43,15 +45,17 @@ export function QuickCaptureBar() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex h-11 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream pl-3 pr-3 shadow-[var(--shadow-card)] sm:h-9">
       <input
+        id="quick-capture-input"
         ref={inputRef}
         type="text"
+        aria-label="Tangkap cepat"
         value={value}
         maxLength={500}
         placeholder="Tangkap ide / tugas cepat… (Ctrl+K)"
-        aria-label="Tangkap ide / tugas cepat"
-        className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest placeholder:text-forest-muted/60"
+        style={{ outline: "none" }}
+        className="h-full min-w-0 flex-1 bg-transparent text-sm text-forest placeholder:text-forest-muted"
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -70,15 +74,20 @@ export function QuickCaptureBar() {
         }}
         onBlur={() => clearSummon()}
       />
-      <Button
-        type="button"
-        variant="primary"
-        className="shrink-0"
-        disabled={createTask.isPending}
-        onClick={() => void submit(true)}
-      >
-        + Tugas
-      </Button>
+      <span className="inline-flex w-11 shrink-0 items-center justify-center sm:w-8">
+        <button
+          type="button"
+          aria-label="Kirim tugas"
+          disabled={createTask.isPending}
+          onClick={() => void submit(true)}
+          className={cn(
+            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest active:bg-sand disabled:opacity-50",
+            hasText && "bg-sand/60 text-forest",
+          )}
+        >
+          <Send size={12} aria-hidden />
+        </button>
+      </span>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 mod backup;
 mod paths;
+mod quota;
 mod runtime;
 mod shortcut;
 mod timer;
@@ -32,7 +33,8 @@ pub fn run() {
             paths::get_app_paths,
             runtime::get_runtime_status,
             timer::timer_sync,
-            backup::backup_database
+            backup::backup_database,
+            quota::get_agy_quota
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

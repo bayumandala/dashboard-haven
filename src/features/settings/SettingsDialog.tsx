@@ -22,8 +22,11 @@ export function SettingsDialog() {
       title="Pengaturan"
       description="Pengaturan dan diagnostik aplikasi Haven."
     >
-      <div className="flex gap-4">
-        <nav aria-label="Seksi pengaturan" className="w-40 shrink-0 border-r border-sand pr-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <nav
+          aria-label="Seksi pengaturan"
+          className="shrink-0 border-b border-sand pb-3 sm:w-40 sm:border-r sm:border-b-0 sm:pr-4 sm:pb-0"
+        >
           <ul className="flex flex-col gap-1">
             {SETTINGS_SECTIONS.map((section) => (
               <li key={section.id}>

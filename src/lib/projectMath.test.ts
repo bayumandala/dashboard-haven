@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineLabel, progressPct } from "./projectMath";
+import { deadlineLabel, progressPct, swapProjectIds } from "./projectMath";
 
 const today = "2026-12-09";
 
@@ -27,6 +27,19 @@ describe("projectMath", () => {
 
   it("deadlineLabel marks today as warn", () => {
     expect(deadlineLabel("2026-12-09", today)).toEqual({ text: "Hari ini", tone: "warn" });
+  });
+
+  it("swapProjectIds swaps two items", () => {
+    expect(swapProjectIds(["a", "b", "c"], "a", "c")).toEqual(["c", "b", "a"]);
+  });
+
+  it("swapProjectIds returns identical array for same id", () => {
+    expect(swapProjectIds(["a", "b"], "a", "a")).toEqual(["a", "b"]);
+  });
+
+  it("swapProjectIds returns identical array when id not found", () => {
+    expect(swapProjectIds(["a", "b"], "a", "x")).toEqual(["a", "b"]);
+    expect(swapProjectIds(["a", "b"], "x", "b")).toEqual(["a", "b"]);
   });
 
   it("deadlineLabel marks past deadline as danger", () => {

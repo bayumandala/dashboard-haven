@@ -1,6 +1,16 @@
 import { parseLocalDate } from "./dates";
 import type { LocalDate } from "../types/domain";
 
+export function swapProjectIds(ids: readonly string[], fromId: string, toId: string): string[] {
+  const next = [...ids];
+  if (fromId === toId) return next;
+  const fromIndex = next.indexOf(fromId);
+  const toIndex = next.indexOf(toId);
+  if (fromIndex === -1 || toIndex === -1) return next;
+  [next[fromIndex], next[toIndex]] = [next[toIndex], next[fromIndex]];
+  return next;
+}
+
 export function progressPct(done: number, total: number): number {
   return total === 0 ? 0 : Math.round((done / total) * 100);
 }

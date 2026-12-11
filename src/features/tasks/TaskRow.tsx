@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { MoreHorizontal, Play, Timer } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { StartTimerPopover } from "../timer/StartTimerPopover";
 import { cn } from "../../lib/cn";
@@ -39,6 +40,12 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
   const isDone = task.isDone;
   const isOverdue = !isDone && task.dueDate !== null && task.dueDate < today;
   const category = task.projectCategory ?? task.projectName;
+  const categoryVariant =
+    task.projectCategory === "Pribadi"
+      ? "pribadi"
+      : task.projectCategory === "Kerja"
+        ? "kerja"
+        : "category";
   const importanceVariant =
     task.importance === "High" ? "high" : task.importance === "Med" ? "med" : "low";
 
@@ -57,65 +64,57 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
 
   const badges = (
     <>
-      {category ? <Badge variant="category">{category}</Badge> : null}
+      {category ? <Badge variant={categoryVariant}>{category}</Badge> : null}
       <Badge variant={importanceVariant}>{task.importance}</Badge>
       <span className="shrink-0 text-xs text-forest-muted">{task.estMinutes}m</span>
       {isOverdue ? <Badge variant="danger">Overdue</Badge> : null}
     </>
   );
 
-  if (variant === "inbox") {
-    return (
-      <div className="flex min-h-8 items-center gap-2 py-1">
-        {title}
-        {badges}
-        <button
-          type="button"
-          className="inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
-          disabled={moveToToday.isPending}
-          onClick={() => moveToToday.mutate({ id: task.id, today })}
-        >
-          → Hari Ini
-        </button>
-        <button
-          type="button"
-          className="inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
-          disabled={promote.isPending}
-          onClick={() => promote.mutate({ id: task.id, today })}
-        >
-          → MIT
-        </button>
-        <button
-          type="button"
-          className="inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-sm text-danger hover:bg-danger-soft/60 disabled:opacity-50"
-          disabled={deleteTask.isPending}
-          onClick={() => deleteTask.mutate(task.id)}
-        >
-          Hapus
-        </button>
-      </div>
+  function handleMenuKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") {
+      return;
+    }
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
     );
+    if (items.length === 0) return;
+    e.preventDefault();
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? items.length - 1
+          : e.key === "ArrowDown"
+            ? (index + 1) % items.length
+            : (index - 1 + items.length) % items.length;
+    items[next]?.focus();
   }
 
   return (
     <div
       className={cn(
         "relative flex items-center gap-2",
-        variant === "mit" ? "h-12" : "min-h-8 py-1",
+        variant === "mit" ? "h-9" : "min-h-8 py-0",
       )}
     >
-      <RoundCheckbox
-        checked={isDone}
-        disabled={setDone.isPending}
-        aria-label={`Tandai selesai: ${task.title}`}
-        onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
-      />
+      {variant !== "inbox" ? (
+        <RoundCheckbox
+          checked={isDone}
+          disabled={setDone.isPending}
+          aria-label={`Tandai selesai: ${task.title}`}
+          onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
+        />
+      ) : (
+        <span aria-hidden className="inline-block h-11 w-11 shrink-0 sm:h-8 sm:w-8" />
+      )}
       {title}
       {badges}
       {isActiveTask ? (
         <span title="Timer sedang berjalan" className="inline-flex">
           <IconButton aria-label="Timer sedang berjalan" disabled>
-            <Timer size={16} aria-hidden className="motion-safe:animate-pulse" />
+            <Timer size={16} aria-hidden className="text-sage-strong" />
           </IconButton>
         </span>
       ) : timerBusy ? (
@@ -131,20 +130,14 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
           </IconButton>
         </StartTimerPopover>
       )}
-      <div className="relative shrink-0">
-        <IconButton
-          aria-label={`Aksi tugas: ${task.title}`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <MoreHorizontal size={18} aria-hidden />
-        </IconButton>
-        {menuOpen ? (
-          <div
-            role="menu"
-            className="absolute right-0 top-full z-10 mt-1 flex min-w-36 flex-col rounded-[var(--radius-control)] border border-sand bg-cream p-1 shadow-[var(--shadow-card)]"
-          >
+      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+        <PopoverTrigger asChild>
+          <IconButton aria-label={`Aksi tugas: ${task.title}`} aria-haspopup="menu">
+            <MoreHorizontal size={18} aria-hidden />
+          </IconButton>
+        </PopoverTrigger>
+        <PopoverContent className="w-36 p-1" align="end">
+          <div role="menu" aria-label={`Aksi tugas: ${task.title}`} className="flex flex-col" onKeyDown={handleMenuKeyDown}>
             <button
               type="button"
               role="menuitem"
@@ -169,7 +162,7 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
               >
                 ↓ Pendukung
               </button>
-            ) : (
+            ) : variant === "supporting" ? (
               <button
                 type="button"
                 role="menuitem"
@@ -182,6 +175,33 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
               >
                 ↑ MIT
               </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                  disabled={moveToToday.isPending}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    moveToToday.mutate({ id: task.id, today });
+                  }}
+                >
+                  → Hari Ini
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                  disabled={promote.isPending}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    promote.mutate({ id: task.id, today });
+                  }}
+                >
+                  → MIT
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -196,8 +216,8 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
               Hapus
             </button>
           </div>
-        ) : null}
-      </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
