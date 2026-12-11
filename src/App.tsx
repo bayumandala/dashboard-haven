@@ -1,14 +1,12 @@
-import { HomeGrid } from "./components/layout/HomeGrid";
-import { Card } from "./components/ui/Card";
+import { Toaster } from "sonner";
+import { AppShell } from "./app/AppShell";
 
 function App() {
   return (
-    <HomeGrid
-      focus={false}
-      left={<Card>Kalender</Card>}
-      center={<Card>Area Fokus Utama</Card>}
-      right={<Card>Hub, Habit & Review</Card>}
-    />
+    <>
+      <AppShell />
+      <Toaster position="bottom-right" />
+    </>
   );
 }
 

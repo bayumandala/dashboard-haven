@@ -29,7 +29,7 @@
   --ease-soft: cubic-bezier(.2,.8,.2,1);
 }
 
-:root { --topbar-h: 0px; color-scheme: light; }
+:root { --topbar-h: 56px; color-scheme: light; }
 html, body, #root { height: 100%; }
 body { @apply bg-cream text-forest font-sans text-base antialiased; }
 h1,h2,h3,.font-display { font-family: var(--font-display); }
