@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LocalDate, TaskWithProject } from "../../types/domain";
 import { Card } from "../../components/ui/Card";
+import { InboxTasks } from "./InboxTasks";
 import { MitList } from "./MitList";
 import { SupportingTasks } from "./SupportingTasks";
 import { TaskDialog } from "./TaskDialog";
@@ -42,11 +43,12 @@ export function TodayTasksPanel({ today }: TodayTasksPanelProps) {
     : false;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
       <Card compact className="flex flex-col gap-2">
         <MitList tasks={data.mits} today={today} onEdit={openEdit} />
         <SupportingTasks tasks={data.supporting} today={today} onAdd={openCreate} onEdit={openEdit} />
       </Card>
+      <InboxTasks tasks={data.inbox} today={today} onEdit={openEdit} />
       <TaskDialog
         open={dialogOpen}
         onOpenChange={handleDialogOpenChange}

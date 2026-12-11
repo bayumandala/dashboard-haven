@@ -44,7 +44,7 @@ function Segmented<T extends string>({
   const labelId = useId();
   return (
     <div className="flex flex-col gap-1">
-      <span id={labelId} className="text-sm font-medium text-forest">{label}</span>
+      <span id={labelId} className="text-sm font-extrabold text-forest">{label}</span>
       <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="flex gap-1">
         {options.map((option) => (
           <button
@@ -158,6 +158,7 @@ export function TaskDialog({
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <TextField
           label="Judul*"
+          labelClassName="font-extrabold"
           aria-required="true"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -186,6 +187,7 @@ export function TaskDialog({
         <div className="grid grid-cols-2 gap-3">
           <TextField
             label="Estimasi (menit)"
+            labelClassName="font-extrabold"
             type="number"
             min={5}
             max={480}
@@ -196,13 +198,14 @@ export function TaskDialog({
           />
           <TextField
             label="Tanggal"
+            labelClassName="font-extrabold"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-forest">Proyek</span>
+          <span className="text-sm font-extrabold text-forest">Proyek</span>
           <Listbox
             value={projectId}
             options={[
@@ -217,10 +220,15 @@ export function TaskDialog({
           />
         </div>
         <div className="mt-1 flex items-center justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" className="font-sans font-extrabold" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button type="submit" variant="primary" disabled={updateTask.isPending || createTask.isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            className="font-sans font-extrabold"
+            disabled={updateTask.isPending || createTask.isPending}
+          >
             {isEdit ? "Simpan Tugas" : "Tambah Tugas"}
           </Button>
         </div>

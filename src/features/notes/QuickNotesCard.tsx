@@ -85,7 +85,7 @@ export function QuickNotesCard() {
               saveNoteDebounced.flush();
               dirtyRef.current = false;
             }}
-            placeholder="Tulis catatan singkat mendadak…"
+            placeholder="Mulai tulis..."
             style={{ outline: "none" }}
             className="min-h-0 w-full flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--color-control-border)]/50 bg-cream/70 px-3 py-2 text-sm leading-relaxed text-forest placeholder:text-forest-muted"
           />

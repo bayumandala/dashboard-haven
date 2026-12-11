@@ -1,18 +1,36 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Pause, Timer } from "lucide-react";
-import { qk } from "../../app/queryClient";
-import { Button } from "../../components/ui/Button";
+import { Pause, RotateCcw, Timer } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
-import { getSetting } from "../../db/repos/settingsRepo";
 import { formatMMSS, remainingMs } from "../../lib/timerMath";
 import { cn } from "../../lib/cn";
-import { useTimerStore } from "../../stores/timerStore";
-import { StartTimerPopover } from "./StartTimerPopover";
+import { useTimerStore, type PomodoroMode } from "../../stores/timerStore";
+import { primeAudio } from "./chime";
+import { usePomodoroSettings } from "./usePomodoroSettings";
 
 function truncateLabel(label: string, max = 18): string {
   return label.length > max ? `${label.slice(0, max)}…` : label;
 }
+
+const MODE_OPTIONS: readonly { id: PomodoroMode; line1: string; line2?: string }[] = [
+  { id: "pomodoro", line1: "Focus" },
+  { id: "short_break", line1: "Short", line2: "Break" },
+  { id: "long_break", line1: "Long", line2: "Break" },
+];
+
+const MODE_THEME: Record<PomodoroMode, { timer: string; button: string }> = {
+  pomodoro: {
+    timer: "text-[#e59883]",
+    button: "bg-[#c96a53] text-cream hover:bg-[#c96a53]/90 active:bg-[#c96a53]/80",
+  },
+  short_break: {
+    timer: "text-[#9bc0d9]",
+    button: "bg-[#6b9ac4] text-forest hover:bg-[#6b9ac4]/90 active:bg-[#6b9ac4]/80",
+  },
+  long_break: {
+    timer: "text-sage-soft",
+    button: "bg-sage text-forest hover:bg-sage/90 active:bg-sage/80",
+  },
+};
 
 export function TimerPill() {
   const status = useTimerStore((s) => s.status);
@@ -20,20 +38,23 @@ export function TimerPill() {
   const plannedMinutes = useTimerStore((s) => s.plannedMinutes);
   const endMs = useTimerStore((s) => s.endMs);
   const storedRemainingMs = useTimerStore((s) => s.remainingMs);
+  const mode = useTimerStore((s) => s.mode ?? "pomodoro");
+  const cycleCount = useTimerStore((s) => s.cycleCount ?? 0);
+  const start = useTimerStore((s) => s.start);
   const pause = useTimerStore((s) => s.pause);
   const resume = useTimerStore((s) => s.resume);
-  const stop = useTimerStore((s) => s.stop);
+  const reset = useTimerStore((s) => s.reset);
+  const setMode = useTimerStore((s) => s.setMode);
 
+  const settings = usePomodoroSettings();
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [controlsOpen, setControlsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  const { data: defaultRaw } = useQuery({
-    queryKey: qk.setting("timer.default_minutes"),
-    queryFn: () => getSetting("timer.default_minutes"),
-  });
-  const parsedDefault = defaultRaw ? Number.parseInt(defaultRaw, 10) : NaN;
-  const idleMinutes =
-    Number.isInteger(parsedDefault) && parsedDefault > 0 ? parsedDefault : plannedMinutes;
+  const minutesForMode = (m: PomodoroMode): number => {
+    if (m === "short_break") return settings.shortBreakMinutes;
+    if (m === "long_break") return settings.longBreakMinutes;
+    return settings.pomodoroMinutes;
+  };
 
   useEffect(() => {
     if (status !== "running") return;
@@ -44,18 +65,21 @@ export function TimerPill() {
     return () => clearInterval(id);
   }, [status]);
 
+  const activeMinutes = status === "idle" ? minutesForMode(mode) : plannedMinutes;
   const snapshot = {
     status,
     sessionId: null,
     taskId: null,
     label,
-    plannedMinutes,
+    plannedMinutes: activeMinutes,
     startedAt: null,
     endMs,
     remainingMs: storedRemainingMs,
+    mode,
+    cycleCount,
   };
   const remaining = remainingMs(snapshot, nowMs);
-  const displayMs = status === "idle" ? idleMinutes * 60000 : remaining;
+  const displayMs = status === "idle" ? activeMinutes * 60000 : remaining;
   const totalSeconds = Math.ceil(displayMs / 1000);
   const accessibleLabel =
     status === "running"
@@ -65,84 +89,129 @@ export function TimerPill() {
         : "Timer fokus";
 
   const pillClass = cn(
-    "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm text-forest",
-    status === "running" && "bg-sage hover:bg-sage/90",
-    status === "paused" && "bg-sand hover:bg-sand/80",
-    status === "idle" && "bg-sand/70 hover:bg-sand",
+    "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm transition-colors",
+    status === "running"
+      ? MODE_THEME[mode].button
+      : status === "paused"
+        ? "bg-sand text-forest hover:bg-sand/80"
+        : "bg-sand/70 text-forest hover:bg-sand",
   );
 
-  const inner = (
-    <>
-      {status === "paused" ? (
-        <Pause size={16} aria-hidden />
-      ) : (
-        <Timer size={16} aria-hidden />
-      )}
-      <span className="tabular-nums">{formatMMSS(displayMs)}</span>
-      {status !== "idle" && label ? (
-        <span className="max-w-32 truncate">{truncateLabel(label)}</span>
-      ) : null}
-    </>
-  );
+  const modeDefaultLabel =
+    mode === "short_break"
+      ? "Short Break"
+      : mode === "long_break"
+        ? "Long Break"
+        : "Sesi fokus";
 
-  if (status === "idle") {
-    return (
-      <span aria-live="off">
-        <StartTimerPopover taskId={null} label="Sesi fokus">
-          <button type="button" className={pillClass} aria-label={accessibleLabel} title="Mulai fokus">
-            {inner}
-          </button>
-        </StartTimerPopover>
-      </span>
-    );
+  function handlePrimaryAction(): void {
+    if (status === "idle") {
+      primeAudio();
+      void start({
+        taskId: null,
+        label: modeDefaultLabel,
+        minutes: activeMinutes,
+        mode,
+      });
+    } else if (status === "running") {
+      void pause();
+    } else {
+      void resume();
+    }
+  }
+
+  function handleReset(): void {
+    void reset(minutesForMode(mode));
+  }
+
+  function handleSelectMode(nextMode: PomodoroMode): void {
+    void setMode(nextMode, minutesForMode(nextMode));
   }
 
   return (
     <span aria-live="off">
-      <Popover open={controlsOpen} onOpenChange={setControlsOpen}>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className={pillClass} aria-label={accessibleLabel}>
-            {inner}
+          <button type="button" className={pillClass} aria-label={accessibleLabel} title="Pomodoro">
+            {status === "paused" ? (
+              <Pause size={16} aria-hidden />
+            ) : (
+              <Timer size={16} aria-hidden />
+            )}
+            <span className="tabular-nums">{formatMMSS(displayMs)}</span>
+            {status !== "idle" && label ? (
+              <span className="max-w-32 truncate">{truncateLabel(label)}</span>
+            ) : null}
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-56">
-          <p className="mb-3 truncate text-sm font-medium text-forest" title={label}>
-            {label || "Sesi fokus"}
-          </p>
-          <div className="flex gap-2">
-            {status === "running" ? (
-              <Button
-                variant="soft"
-                className="flex-1"
-                onClick={() => {
-                  setControlsOpen(false);
-                  void pause();
-                }}
-              >
-                Jeda
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                className="flex-1"
-                onClick={() => {
-                  setControlsOpen(false);
-                  void resume();
-                }}
-              >
-                Lanjutkan
-              </Button>
-            )}
-            <Button
-              variant="danger"
-              className="flex-1"
-              onClick={() => {
-                setControlsOpen(false);
-                void stop();
-              }}
+        <PopoverContent
+          className="aspect-square w-64 border-2 border-forest bg-forest p-4 text-cream"
+          align="end"
+        >
+          <div className="flex h-full flex-col items-center justify-between">
+            <div
+              role="tablist"
+              aria-label="Mode Focus"
+              className="grid w-full grid-cols-3 gap-1 rounded-full bg-cream/15 p-1"
             >
-              Hentikan
-            </Button>
+              {MODE_OPTIONS.map((option) => {
+                const active = mode === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleSelectMode(option.id)}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded-full px-2 py-1.5 text-center text-xs leading-tight transition-colors",
+                      active
+                        ? "bg-cream font-semibold text-forest shadow-xs"
+                        : "font-medium text-cream/80 hover:text-cream",
+                    )}
+                  >
+                    <span>{option.line1}</span>
+                    {option.line2 ? <span>{option.line2}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col items-center gap-0.5 py-1">
+              <span
+                className={cn(
+                  "font-display text-4xl font-bold tracking-tight tabular-nums",
+                  MODE_THEME[mode].timer,
+                )}
+              >
+                {formatMMSS(displayMs)}
+              </span>
+              <span className="text-xs text-cream/75">
+                {status !== "idle" && label ? label : `Siklus ${Math.min(cycleCount + 1, settings.cycles)}/${settings.cycles}`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className={cn(
+                  "inline-flex h-10 min-w-28 items-center justify-center rounded-full px-7 font-display text-sm font-bold tracking-wider uppercase shadow-xs transition-colors",
+                  MODE_THEME[mode].button,
+                )}
+              >
+                {status === "running" ? "Pause" : status === "paused" ? "Lanjut" : "Start"}
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                aria-label="Reset timer"
+                title="Reset"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cream/30 bg-cream/10 text-cream transition-colors hover:bg-cream/20 active:bg-cream/25"
+              >
+                <RotateCcw size={16} aria-hidden />
+              </button>
+            </div>
           </div>
         </PopoverContent>
       </Popover>

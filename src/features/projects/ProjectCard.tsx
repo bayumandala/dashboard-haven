@@ -3,7 +3,6 @@ import { ArrowUpToLine, Check, GripVertical } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { IconButton } from "../../components/ui/IconButton";
-import { ProgressDots } from "../../components/ui/ProgressDots";
 import { cn } from "../../lib/cn";
 import { deadlineLabel } from "../../lib/projectMath";
 import type { HealthStatus, LocalDate, ProjectCardData } from "../../types/domain";
@@ -46,6 +45,7 @@ export function ProjectCard({
   const label = deadlineLabel(project.deadline, today);
   const health = HEALTH_STYLES[project.healthStatus];
   const next = project.nextAction;
+  const clampedPct = Math.min(100, Math.max(0, project.progressPct));
 
   return (
     <div
@@ -56,7 +56,7 @@ export function ProjectCard({
     >
     <Card
       className={cn(
-        "flex min-w-0 flex-col gap-2 cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
+        "flex min-w-0 flex-col gap-2 pb-2.5 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
         isDragging && "scale-[0.98] opacity-60",
         isDragOver && "ring-2 ring-sage bg-sage-soft/20",
       )}
@@ -64,33 +64,55 @@ export function ProjectCard({
       <button
         type="button"
         onClick={() => onEdit(project)}
-        className="flex min-w-0 items-center gap-2 text-left"
+        className="flex min-w-0 flex-col gap-1.5 text-left"
         title={project.name}
       >
-        <GripVertical size={16} aria-hidden className="shrink-0 text-forest-muted" />
-        <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest">
-          {project.name}
-        </span>
-        <Badge variant="category">{project.category}</Badge>
+        <div className="flex min-w-0 w-full items-center gap-1.5">
+          <GripVertical size={15} aria-hidden className="shrink-0 text-forest-muted" />
+          <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest">
+            {project.name}
+          </span>
+        </div>
+        <div className="flex min-w-0 w-full items-center justify-between gap-1.5">
+          {label ? (
+            <span className={cn("shrink-0 text-xs font-medium tabular-nums", DEADLINE_TONE[label.tone])}>
+              {label.text}
+            </span>
+          ) : (
+            <span />
+          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Badge variant="category">{project.category}</Badge>
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs text-forest",
+                health.badge,
+              )}
+            >
+              <span aria-hidden className={cn("size-1.5 rounded-full", health.dot)} />
+              {project.healthStatus}
+            </span>
+          </div>
+        </div>
       </button>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <ProgressDots value={project.progressPct} />
-        <span className="text-sm tabular-nums text-forest">{project.progressPct}%</span>
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs text-forest",
-            health.badge,
-          )}
+      <div className="flex min-w-0 items-center gap-2">
+        <div
+          className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-sand"
+          role="progressbar"
+          aria-label="Progres proyek"
+          aria-valuenow={clampedPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
         >
-          <span aria-hidden className={cn("size-1.5 rounded-full", health.dot)} />
-          {project.healthStatus}
+          <div
+            className="h-full rounded-full bg-sage-strong transition-[width]"
+            style={{ width: `${clampedPct}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-forest">
+          {clampedPct}%
         </span>
-        {label ? (
-          <span className={cn("text-xs tabular-nums", DEADLINE_TONE[label.tone])}>
-            {label.text}
-          </span>
-        ) : null}
       </div>
 
       {project.healthStatus !== "Aman" && project.blockerNote ? (

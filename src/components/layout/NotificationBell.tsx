@@ -37,7 +37,7 @@ export function NotificationBell() {
         </IconButton>
       </PopoverTrigger>
       <PopoverContent className="w-56">
-        <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
+        <h2 className="mb-3 font-display text-sm font-semibold text-forest">Notifikasi</h2>
         {isPending ? (
           <p className="text-sm text-forest-muted">Memuat notifikasi...</p>
         ) : isError ? (

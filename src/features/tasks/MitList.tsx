@@ -10,7 +10,7 @@ export interface MitListProps {
 
 export function MitList({ tasks, today, onEdit }: MitListProps) {
   return (
-    <section className="flex flex-col gap-0">
+    <section className="flex flex-col gap-2">
       <SectionHeader
         title="TOP 3 PRIORITAS"
         titleClassName="text-lg leading-none pl-1.5"

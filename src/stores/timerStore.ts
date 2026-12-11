@@ -5,12 +5,14 @@ import { newId } from "../db/id";
 import { logSession } from "../db/repos/focusRepo";
 import { getJson, getSetting, setJson } from "../db/repos/settingsRepo";
 import { playChime } from "../features/timer/chime";
+import { readPomodoroSettings } from "../features/timer/usePomodoroSettings";
 import { nowIso } from "../lib/dates";
 import { elapsedMinutes, hydrateDecision, remainingMs } from "../lib/timerMath";
 import type { ID, IsoDateTime } from "../types/domain";
 import type { TimerSyncPayload } from "../types/ipc";
 
 export type TimerStatus = "idle" | "running" | "paused";
+export type PomodoroMode = "pomodoro" | "short_break" | "long_break";
 
 export interface TimerSnapshot {
   status: TimerStatus;
@@ -21,13 +23,17 @@ export interface TimerSnapshot {
   startedAt: IsoDateTime | null;
   endMs: number | null;
   remainingMs: number | null;
+  mode?: PomodoroMode;
+  cycleCount?: number;
 }
 
 export interface TimerActions {
-  start(o: { taskId: ID | null; label: string; minutes: number }): Promise<void>;
+  start(o: { taskId: ID | null; label: string; minutes: number; mode?: PomodoroMode }): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
   stop(): Promise<void>;
+  reset(minutes: number): Promise<void>;
+  setMode(mode: PomodoroMode, minutes: number): Promise<void>;
   togglePause(): Promise<void>;
   onFinished(sessionId: string): Promise<void>;
   hydrate(): Promise<void>;
@@ -35,7 +41,11 @@ export interface TimerActions {
 
 export type TimerStoreState = TimerSnapshot & TimerActions;
 
-export function idleSnapshot(plannedMinutes = 25): TimerSnapshot {
+export function idleSnapshot(
+  plannedMinutes = 25,
+  mode: PomodoroMode = "pomodoro",
+  cycleCount = 0,
+): TimerSnapshot {
   return {
     status: "idle",
     sessionId: null,
@@ -45,6 +55,8 @@ export function idleSnapshot(plannedMinutes = 25): TimerSnapshot {
     startedAt: null,
     endMs: null,
     remainingMs: null,
+    mode,
+    cycleCount,
   };
 }
 
@@ -101,6 +113,8 @@ export const useTimerStore = create<TimerStoreState>((set, get) => {
         startedAt: new Date(now).toISOString(),
         endMs: now + o.minutes * 60000,
         remainingMs: null,
+        mode: o.mode ?? get().mode ?? "pomodoro",
+        cycleCount: get().cycleCount ?? 0,
       };
       await apply(snapshot);
     },
@@ -130,19 +144,31 @@ export const useTimerStore = create<TimerStoreState>((set, get) => {
     stop: async () => {
       const current = snapshotOf(get());
       if (current.status === "idle" || !current.sessionId || !current.startedAt) return;
-      const elapsed = elapsedMinutes(current, Date.now());
-      if (elapsed >= 1) {
-        await logSession({
-          sessionId: current.sessionId,
-          taskId: current.taskId,
-          plannedMinutes: current.plannedMinutes,
-          actualMinutes: elapsed,
-          startedAt: current.startedAt,
-          endedAt: nowIso(),
-          completed: false,
-        });
+      const mode = current.mode ?? "pomodoro";
+      if (mode === "pomodoro") {
+        const elapsed = elapsedMinutes(current, Date.now());
+        if (elapsed >= 1) {
+          await logSession({
+            sessionId: current.sessionId,
+            taskId: current.taskId,
+            plannedMinutes: current.plannedMinutes,
+            actualMinutes: elapsed,
+            startedAt: current.startedAt,
+            endedAt: nowIso(),
+            completed: false,
+          });
+        }
       }
-      await apply(idleSnapshot(current.plannedMinutes));
+      await apply(idleSnapshot(current.plannedMinutes, mode, current.cycleCount ?? 0));
+    },
+    reset: async (minutes) => {
+      const current = snapshotOf(get());
+      const mode = current.mode ?? "pomodoro";
+      await apply(idleSnapshot(minutes, mode, current.cycleCount ?? 0));
+    },
+    setMode: async (mode, minutes) => {
+      const current = snapshotOf(get());
+      await apply(idleSnapshot(minutes, mode, current.cycleCount ?? 0));
     },
     togglePause: async () => {
       const status = get().status;
@@ -153,21 +179,35 @@ export const useTimerStore = create<TimerStoreState>((set, get) => {
       const current = snapshotOf(get());
       if (current.status === "idle" || current.sessionId !== sessionId) return;
       if (!current.sessionId || !current.startedAt) return;
-      await logSession({
-        sessionId: current.sessionId,
-        taskId: current.taskId,
-        plannedMinutes: current.plannedMinutes,
-        actualMinutes: current.plannedMinutes,
-        startedAt: current.startedAt,
-        endedAt: current.endMs ? new Date(current.endMs).toISOString() : nowIso(),
-        completed: true,
-      });
+      const mode = current.mode ?? "pomodoro";
+      if (mode === "pomodoro") {
+        await logSession({
+          sessionId: current.sessionId,
+          taskId: current.taskId,
+          plannedMinutes: current.plannedMinutes,
+          actualMinutes: current.plannedMinutes,
+          startedAt: current.startedAt,
+          endedAt: current.endMs ? new Date(current.endMs).toISOString() : nowIso(),
+          completed: true,
+        });
+      }
       const mute = await getSetting("timer.mute_chime").catch(() => "0");
       if (mute !== "1") playChime();
-      toast.success(
-        current.label ? `Sesi fokus selesai: ${current.label}` : "Sesi fokus selesai",
-      );
-      await apply(idleSnapshot(current.plannedMinutes));
+      const settings = await readPomodoroSettings();
+      const prevCycle = current.cycleCount ?? 0;
+      if (mode === "pomodoro") {
+        const nextCycle = prevCycle + 1;
+        const isLongBreak = nextCycle >= settings.cycles;
+        const nextMode: PomodoroMode = isLongBreak ? "long_break" : "short_break";
+        const nextMinutes = isLongBreak ? settings.longBreakMinutes : settings.shortBreakMinutes;
+        toast.success(
+          current.label ? `Sesi fokus selesai: ${current.label}` : "Sesi fokus selesai",
+        );
+        await apply(idleSnapshot(nextMinutes, nextMode, isLongBreak ? 0 : nextCycle));
+      } else {
+        toast.success(mode === "long_break" ? "Long break selesai" : "Short break selesai");
+        await apply(idleSnapshot(settings.pomodoroMinutes, "pomodoro", prevCycle));
+      }
     },
     hydrate: async () => {
       const saved = await getJson<TimerSnapshot | null>("timer.state", null);

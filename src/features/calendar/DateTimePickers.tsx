@@ -44,11 +44,13 @@ export function DatePickerField({
   value,
   onChange,
   error,
+  labelClassName,
 }: {
   label: string;
   value: LocalDate;
   onChange: (date: LocalDate) => void;
   error?: string;
+  labelClassName?: string;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -75,7 +77,7 @@ export function DatePickerField({
 
   return (
     <div ref={containerRef} className="relative flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-forest">
+      <label htmlFor={id} className={cn("text-sm text-forest", labelClassName ?? "font-medium")}>
         {label}
       </label>
       <button
@@ -161,11 +163,13 @@ export function TimePickerField({
   value,
   onChange,
   error,
+  labelClassName,
 }: {
   label: string;
   value: string;
   onChange: (time: string) => void;
   error?: string;
+  labelClassName?: string;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -178,7 +182,7 @@ export function TimePickerField({
 
   return (
     <div ref={containerRef} className="relative flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-forest">
+      <label htmlFor={id} className={cn("text-sm text-forest", labelClassName ?? "font-medium")}>
         {label}
       </label>
       <button

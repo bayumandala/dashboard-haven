@@ -25,7 +25,7 @@ export function HabitTodayCard({ today: todayProp }: HabitTodayCardProps) {
   const sorted = habits ? sortByRoutine(habits, current) : [];
 
   return (
-    <Card compact className="flex min-h-0 flex-1 flex-col">
+    <Card compact className="flex min-h-0 flex-initial flex-col">
       <div className="mb-3 flex shrink-0 items-center gap-2">
         <h2 className="flex-1 font-display text-sm font-semibold text-forest">Habit Hari Ini</h2>
         <span title="Konsistensi 30 hari vs target mingguan">

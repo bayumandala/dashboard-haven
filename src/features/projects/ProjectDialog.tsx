@@ -37,7 +37,7 @@ function SelectField<T extends string>({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-forest">{label}</span>
+      <span className="text-sm font-extrabold text-forest">{label}</span>
       <Listbox
         value={value}
         options={options.map((option) => ({ value: option, label: option }))}
@@ -178,6 +178,7 @@ export function ProjectDialog({
         >
           <TextField
             label="Nama*"
+            labelClassName="font-extrabold"
             aria-required="true"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -207,6 +208,7 @@ export function ProjectDialog({
           />
           <TextField
             label="Catatan kendala"
+            labelClassName="font-extrabold"
             value={blockerNote}
             onChange={(e) => setBlockerNote(e.target.value)}
             error={
@@ -219,6 +221,7 @@ export function ProjectDialog({
           />
           <TextField
             label="Deadline"
+            labelClassName="font-extrabold"
             type="date"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
@@ -227,7 +230,7 @@ export function ProjectDialog({
 
         {project ? (
           <section className="flex flex-col gap-2 border-t border-sand pt-3">
-            <h3 className="text-sm font-medium text-forest">Tugas Proyek</h3>
+            <h3 className="text-sm font-extrabold text-forest">Tugas Proyek</h3>
             {projectTasks && projectTasks.length > 0 ? (
               <div className="flex flex-col">
                 {projectTasks.map((task) => (
@@ -283,12 +286,18 @@ export function ProjectDialog({
               {confirmDelete ? "Yakin? Klik lagi" : "Hapus"}
             </Button>
           ) : null}
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="font-sans font-extrabold"
+            onClick={() => onOpenChange(false)}
+          >
             Batal
           </Button>
           <Button
             type="button"
             variant="primary"
+            className="font-sans font-extrabold"
             disabled={isPending}
             onClick={() => void handleSave()}
           >

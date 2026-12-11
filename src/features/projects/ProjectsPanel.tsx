@@ -151,7 +151,7 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
   }
 
   return (
-    <Card compact className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+    <Card compact className="flex flex-col gap-3 lg:min-h-0 lg:flex-initial">
       <div className="shrink-0 flex flex-col gap-1.5">
         <SectionHeader
           title="Proyek Aktif"

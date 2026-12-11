@@ -165,7 +165,7 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
                         : isSelected
                           ? "bg-sand/80 text-forest font-semibold hover:bg-sand active:bg-sand-strong"
                           : "hover:bg-sand/60 active:bg-sand",
-                      !isSelected && isToday && "font-bold text-sage-strong",
+                      !isSelected && isToday && "border-2 border-sage-strong bg-sage-soft/35 font-extrabold text-forest",
                       !cell.inMonth && !isSelected && !isToday && "text-forest-muted",
                     )}
                   >
@@ -194,7 +194,16 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
         ))}
       </div>
 
-      <p className="mt-2 text-xs text-forest-muted">{hijriLabel(selectedDate)}</p>
+      <div className="mt-2 flex items-center justify-between gap-2 pl-2.5 pr-1">
+        <p className="truncate text-xs text-forest-muted">{hijriLabel(selectedDate)}</p>
+        <button
+          type="button"
+          onClick={goToToday}
+          className="shrink-0 rounded-[var(--radius-control)] bg-sage px-2 py-0.5 text-xs font-semibold text-forest transition-colors hover:bg-sage/90 active:bg-sage/80"
+        >
+          Hari Ini
+        </button>
+      </div>
     </div>
   );
 }

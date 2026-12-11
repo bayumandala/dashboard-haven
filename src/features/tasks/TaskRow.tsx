@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { MoreHorizontal, Play, Timer } from "lucide-react";
+import { Check, MoreHorizontal, Play, Timer } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
@@ -23,9 +23,18 @@ export interface TaskRowProps {
   variant: TaskRowVariant;
   today: LocalDate;
   onEdit: (task: TaskWithProject) => void;
+  selected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
 }
 
-export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
+export function TaskRow({
+  task,
+  variant,
+  today,
+  onEdit,
+  selected = false,
+  onSelectedChange,
+}: TaskRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const setDone = useSetTaskDone();
   const promote = usePromoteToMit();
@@ -97,6 +106,7 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
       className={cn(
         "relative flex items-center gap-2",
         variant === "mit" ? "h-9" : "min-h-8 py-0",
+        variant === "inbox" && selected && "rounded-[var(--radius-control)] bg-sand/50",
       )}
     >
       {variant !== "inbox" ? (
@@ -106,6 +116,27 @@ export function TaskRow({ task, variant, today, onEdit }: TaskRowProps) {
           aria-label={`Tandai selesai: ${task.title}`}
           onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
         />
+      ) : onSelectedChange ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selected}
+          aria-label={`Pilih: ${task.title}`}
+          onClick={() => onSelectedChange(!selected)}
+          className="inline-flex h-11 w-11 min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "inline-flex size-4 items-center justify-center rounded-[4px] border transition-colors",
+              selected
+                ? "border-forest bg-forest text-cream"
+                : "border-[var(--color-control-border)] bg-cream hover:border-forest",
+            )}
+          >
+            {selected ? <Check size={12} strokeWidth={3} /> : null}
+          </span>
+        </button>
       ) : (
         <span aria-hidden className="inline-block h-11 w-11 shrink-0 sm:h-8 sm:w-8" />
       )}

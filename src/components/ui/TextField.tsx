@@ -4,14 +4,15 @@ import { cn } from "../../lib/cn";
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
+  labelClassName?: string;
 }
 
-export function TextField({ label, error, id, className, ...props }: TextFieldProps) {
+export function TextField({ label, error, id, className, labelClassName, ...props }: TextFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium text-forest">
+      <label htmlFor={inputId} className={cn("text-sm text-forest", labelClassName ?? "font-medium")}>
         {label}
       </label>
       <input

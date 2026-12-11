@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Eye, EyeOff, Maximize2, Minimize2, Settings } from "lucide-react";
+import { format } from "date-fns";
+import { id as idLocale } from "date-fns/locale";
+import { Maximize2, Minimize2, Settings } from "lucide-react";
 import headerHaven from "../../../assets/header_haven.png";
-import { cn } from "../../lib/cn";
 import { IconButton } from "../ui/IconButton";
 import { TimerPill } from "../../features/timer/TimerPill";
 import { useUiStore } from "../../stores/uiStore";
@@ -15,11 +16,14 @@ function isTauriEnv(): boolean {
 }
 
 export function TopBar() {
-  const focusMode = useUiStore((s) => s.focusMode);
-  const toggleFocusMode = useUiStore((s) => s.toggleFocusMode);
-  const activeTab = useUiStore((s) => s.activeTab);
   const openSettings = useUiStore((s) => s.openSettings);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -93,26 +97,6 @@ export function TopBar() {
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <TimerPill />
-          <button
-            type="button"
-            aria-label="Focus Mode"
-            title="Focus Mode"
-            aria-pressed={focusMode}
-            disabled={activeTab !== "home"}
-            onClick={toggleFocusMode}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-2.5 text-sm font-medium text-forest transition-colors hover:bg-sand/60 active:bg-sand disabled:opacity-50",
-              focusMode && "bg-sand/80",
-            )}
-          >
-            {focusMode ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
-            <span className="hidden sm:inline">Focus Mode</span>
-          </button>
-          <NotificationBell />
-          <SyncButton />
-          <IconButton aria-label="Settings" title="Settings" onClick={() => openSettings()}>
-            <Settings size={18} aria-hidden />
-          </IconButton>
           <IconButton
             aria-label={isFullscreen ? "Keluar dari layar penuh" : "Mode layar penuh"}
             title={isFullscreen ? "Keluar Full Screen" : "Full Screen"}
@@ -121,6 +105,22 @@ export function TopBar() {
           >
             {isFullscreen ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
           </IconButton>
+          <NotificationBell />
+          <SyncButton />
+          <IconButton aria-label="Settings" title="Settings" onClick={() => openSettings()}>
+            <Settings size={18} aria-hidden />
+          </IconButton>
+          <div
+            aria-label="Tanggal dan jam saat ini"
+            className="hidden sm:flex flex-col items-end justify-center pl-1 leading-tight"
+          >
+            <span className="text-[11px] font-medium text-forest-muted">
+              {format(now, "EEE, d MMM yyyy", { locale: idLocale })}
+            </span>
+            <span className="text-xs font-bold text-forest tabular-nums">
+              {format(now, "HH:mm:ss")}
+            </span>
+          </div>
         </div>
       </header>
     </div>

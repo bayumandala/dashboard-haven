@@ -30,7 +30,7 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
   return (
     <Card compact className="flex flex-col gap-3.5">
       <SectionHeader
-        title="Kuota Antigravity"
+        title="Batas Penggunaan"
         right={
           <div className="flex items-center gap-1.5">
             <Badge variant="category">{intervalLabel}</Badge>

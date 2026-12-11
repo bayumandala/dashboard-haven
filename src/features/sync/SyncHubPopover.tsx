@@ -87,7 +87,7 @@ export function SyncHubPopover() {
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="External Sync">
-        <h3 className="mb-2 text-xs font-semibold tracking-wide text-forest-muted uppercase">
+        <h3 className="mb-2 font-display text-sm font-semibold text-forest">
           External Sync
         </h3>
         <ul className="flex flex-col gap-1">
@@ -111,7 +111,7 @@ export function SyncHubPopover() {
       </section>
 
       <section aria-label="Data Safety">
-        <h3 className="mb-2 text-xs font-semibold tracking-wide text-forest-muted uppercase">
+        <h3 className="mb-2 font-display text-sm font-semibold text-forest">
           Data Safety
         </h3>
         {backupDir ? (

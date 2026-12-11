@@ -139,25 +139,27 @@ export function EventDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={isEdit ? "Edit Agenda" : "Tambah Agenda"}
-      description={isEdit ? "Ubah detail event lokal." : "Buat event lokal baru."}
+      description={isEdit ? "Ubah detail event lokal." : "Buat agenda lokal baru."}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <TextField
           label="Judul*"
+          labelClassName="font-extrabold"
           aria-required="true"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={errors.title}
-          placeholder="Judul event"
+          placeholder="Judul agenda"
           autoFocus
         />
         <DatePickerField
           label="Tanggal"
+          labelClassName="font-extrabold"
           value={date}
           onChange={setDate}
           error={errors.date}
         />
-        <label className="flex items-center gap-2 text-sm text-forest">
+        <label className="flex items-center gap-2 text-sm font-extrabold text-forest">
           <input
             type="checkbox"
             checked={isAllDay}
@@ -170,12 +172,14 @@ export function EventDialog({
           <div className="grid grid-cols-2 gap-3">
             <TimePickerField
               label="Mulai"
+              labelClassName="font-extrabold"
               value={startTime}
               onChange={setStartTime}
               error={errors.startTime}
             />
             <TimePickerField
               label="Selesai"
+              labelClassName="font-extrabold"
               value={endTime}
               onChange={setEndTime}
               error={errors.endTime}
@@ -185,6 +189,7 @@ export function EventDialog({
         <div className="relative">
           <TextField
             label="Lokasi"
+            labelClassName="font-extrabold"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             onFocus={() => setLocationFocused(true)}
@@ -226,6 +231,7 @@ export function EventDialog({
         </div>
         <TextField
           label="Link rapat"
+          labelClassName="font-extrabold"
           value={meetingUrl}
           onChange={(e) => setMeetingUrl(e.target.value)}
           error={errors.meetingUrl}
@@ -248,12 +254,13 @@ export function EventDialog({
             <Button
               type="button"
               variant="ghost"
+              className="font-sans font-extrabold"
               onClick={() => onOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit" variant="primary" disabled={isSaving}>
-              Simpan Event
+            <Button type="submit" variant="primary" className="font-sans font-extrabold" disabled={isSaving}>
+              Simpan Agenda
             </Button>
           </div>
         </div>
