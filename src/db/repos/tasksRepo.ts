@@ -143,6 +143,15 @@ export async function listTodayRows(today: LocalDate): Promise<TaskWithProject[]
   }));
 }
 
+export async function listProjectTasks(projectId: ID): Promise<Task[]> {
+  const db = await getDb();
+  const rows = await db.select<TaskRow[]>(
+    "SELECT id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, is_done, completed_at, sort_order, created_at, updated_at FROM tasks WHERE deleted_at IS NULL AND project_id = $1 ORDER BY is_done, (due_date IS NULL), due_date, sort_order, created_at",
+    [projectId],
+  );
+  return rows.map(rowToTask);
+}
+
 export async function setTaskDone(id: ID, done: boolean): Promise<void> {
   const db = await getDb();
   const now = nowIso();

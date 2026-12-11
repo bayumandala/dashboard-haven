@@ -1,0 +1,117 @@
+import { ArrowUpToLine, Check } from "lucide-react";
+import { Badge } from "../../components/ui/Badge";
+import { Card } from "../../components/ui/Card";
+import { IconButton } from "../../components/ui/IconButton";
+import { ProgressDots } from "../../components/ui/ProgressDots";
+import { cn } from "../../lib/cn";
+import { deadlineLabel } from "../../lib/projectMath";
+import type { HealthStatus, LocalDate, ProjectCardData } from "../../types/domain";
+import { useMoveTaskToToday } from "../tasks/useTasks";
+
+const HEALTH_STYLES: Record<HealthStatus, { badge: string; dot: string }> = {
+  Aman: { badge: "bg-sage-soft", dot: "bg-sage" },
+  Berisiko: { badge: "bg-warn-soft", dot: "bg-warn" },
+  Terhambat: { badge: "bg-danger-soft", dot: "bg-danger" },
+};
+
+const DEADLINE_TONE = {
+  muted: "text-forest-muted",
+  warn: "text-warn",
+  danger: "text-danger",
+} as const;
+
+export interface ProjectCardProps {
+  project: ProjectCardData;
+  today: LocalDate;
+  onEdit: (project: ProjectCardData) => void;
+  onAddStep: (project: ProjectCardData) => void;
+}
+
+export function ProjectCard({ project, today, onEdit, onAddStep }: ProjectCardProps) {
+  const moveToToday = useMoveTaskToToday();
+  const label = deadlineLabel(project.deadline, today);
+  const health = HEALTH_STYLES[project.healthStatus];
+  const next = project.nextAction;
+
+  return (
+    <Card className="flex min-w-0 flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => onEdit(project)}
+        className="flex min-w-0 items-center gap-2 text-left"
+        title={project.name}
+      >
+        <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest">
+          {project.name}
+        </span>
+        <Badge variant="category">{project.category}</Badge>
+      </button>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <ProgressDots value={project.progressPct} />
+        <span className="text-sm tabular-nums text-forest">{project.progressPct}%</span>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs text-forest",
+            health.badge,
+          )}
+        >
+          <span aria-hidden className={cn("size-1.5 rounded-full", health.dot)} />
+          {project.healthStatus}
+        </span>
+        {label ? (
+          <span className={cn("text-xs tabular-nums", DEADLINE_TONE[label.tone])}>
+            {label.text}
+          </span>
+        ) : null}
+      </div>
+
+      {project.healthStatus !== "Aman" && project.blockerNote ? (
+        <p className="truncate text-sm italic text-forest-muted">{project.blockerNote}</p>
+      ) : null}
+
+      <div className="-mx-4 border-t border-sand" />
+
+      {next ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm text-forest" title={next.title}>
+            Next: {next.title}
+          </span>
+          {next.dueDate === today ? (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2 text-sm text-forest-muted"
+            >
+              <Check size={16} aria-hidden />
+              Hari ini
+            </button>
+          ) : (
+            <IconButton
+              aria-label="Angkat ke tugas hari ini"
+              title="Angkat ke tugas hari ini"
+              disabled={moveToToday.isPending}
+              onClick={() => moveToToday.mutate({ id: next.id, today })}
+            >
+              <ArrowUpToLine size={16} aria-hidden />
+            </IconButton>
+          )}
+        </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm text-forest-muted">
+            Belum ada langkah berikutnya
+          </span>
+          <button
+            type="button"
+            onClick={() => onAddStep(project)}
+            className="shrink-0 text-sm text-forest underline-offset-2 hover:underline"
+          >
+            + Tambah langkah
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}

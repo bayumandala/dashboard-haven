@@ -12,6 +12,7 @@ import type {
   TaskWithProject,
 } from "../../types/domain";
 import { useUpdateTask } from "./useTasks";
+import { useProjectsForSelect } from "../projects/useProjects";
 
 const MIT_FULL_MESSAGE = "Slot MIT penuh (maks 3). Turunkan salah satu dulu.";
 
@@ -71,11 +72,13 @@ export function TaskDialog({
   isCurrentMit = false,
 }: TaskDialogProps) {
   const updateTask = useUpdateTask();
+  const { data: projects } = useProjectsForSelect();
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("Reguler");
   const [importance, setImportance] = useState<Importance>("Med");
   const [estMinutes, setEstMinutes] = useState("30");
   const [date, setDate] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [errors, setErrors] = useState<TaskErrors>({});
 
   useEffect(() => {
@@ -86,6 +89,7 @@ export function TaskDialog({
     setImportance(task?.importance ?? "Med");
     setEstMinutes(String(task?.estMinutes ?? 30));
     setDate(task?.dueDate ?? "");
+    setProjectId(task?.projectId ?? "");
   }, [open, task]);
 
   if (!task) return null;
@@ -114,6 +118,7 @@ export function TaskDialog({
       importance,
       estMinutes: est,
       dueDate: date ? date : priority === "MIT" ? today : null,
+      projectId: projectId || null,
     };
     try {
       await updateTask.mutateAsync({ id: currentTask.id, patch });
@@ -177,6 +182,21 @@ export function TaskDialog({
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-forest">Proyek</span>
+          <select
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+            className="h-9 w-full rounded-[var(--radius-control)] border border-sand bg-cream px-3 text-sm text-forest"
+          >
+            <option value="">— Tanpa proyek —</option>
+            {(projects ?? []).map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="mt-1 flex items-center justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Batal

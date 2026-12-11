@@ -11,6 +11,7 @@ import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
 import { QuickCaptureBar } from "../tasks/QuickCaptureBar";
 import { TodayTasksPanel } from "../tasks/TodayTasksPanel";
+import { ProjectsPanel } from "../projects/ProjectsPanel";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -56,6 +57,8 @@ export function HomePage() {
         <div className="flex flex-col gap-4">
           <QuickCaptureBar />
           <TodayTasksPanel today={today} />
+          {/* Slot M2.2: EmailDigestPanel */}
+          <ProjectsPanel today={today} />
         </div>
       }
       right={<Card>Hub, Habit & Review</Card>}
