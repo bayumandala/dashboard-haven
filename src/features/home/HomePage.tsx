@@ -15,6 +15,7 @@ import { ProjectsPanel } from "../projects/ProjectsPanel";
 import { TodayNoteCard } from "../notes/TodayNoteCard";
 import { ReminderHub } from "../reminders/ReminderHub";
 import { HabitTodayCard } from "../habits/HabitTodayCard";
+import { EveningCalibrationCard } from "../review/EveningCalibrationCard";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -69,6 +70,7 @@ export function HomePage() {
           <TodayNoteCard today={today} />
           <ReminderHub today={today} />
           <HabitTodayCard today={today} />
+          <EveningCalibrationCard today={today} />
         </div>
       }
     />

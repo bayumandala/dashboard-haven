@@ -1,6 +1,6 @@
 import { getDb } from "../client";
 import { newId } from "../id";
-import { localDayBoundsUtc, nowIso } from "../../lib/dates";
+import { addDays, localDayBoundsUtc, nowIso } from "../../lib/dates";
 import type {
   ID,
   Importance,
@@ -224,6 +224,39 @@ export async function addActualMinutes(taskId: ID, minutes: number): Promise<voi
   await db.execute(
     "UPDATE tasks SET actual_minutes = actual_minutes + $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
     [taskId, minutes, nowIso()],
+  );
+}
+
+export async function listUnfinishedForClose(today: LocalDate): Promise<TaskWithProject[]> {
+  const db = await getDb();
+  const rows = await db.select<TaskWithProjectRow[]>(
+    `SELECT t.*, p.name AS project_name, p.category AS project_category
+     FROM tasks t LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+     WHERE t.deleted_at IS NULL AND t.is_done = 0 AND t.due_date IS NOT NULL
+       AND t.due_date <= $1 AND t.priority IN ('MIT', 'Reguler')
+     ORDER BY t.due_date, t.sort_order, t.created_at`,
+    [today],
+  );
+  return rows.map((row) => ({
+    ...rowToTask(row),
+    projectName: row.project_name,
+    projectCategory: row.project_category,
+  }));
+}
+
+export async function deferToTomorrow(id: ID, today: LocalDate): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET due_date = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
+    [id, addDays(today, 1), nowIso()],
+  );
+}
+
+export async function returnToBacklog(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET due_date = NULL, priority = CASE WHEN project_id IS NULL THEN 'Inbox' ELSE 'Reguler' END, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL",
+    [id, nowIso()],
   );
 }
 
