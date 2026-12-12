@@ -1,4 +1,5 @@
 mod backup;
+mod outlook;
 mod paths;
 mod quota;
 mod runtime;
@@ -35,7 +36,9 @@ pub fn run() {
             runtime::get_runtime_status,
             timer::timer_sync,
             backup::backup_database,
-            quota::get_agy_quota
+            quota::get_agy_quota,
+            outlook::fetch_outlook_emails,
+            outlook::open_outlook_email
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

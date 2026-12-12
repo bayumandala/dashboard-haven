@@ -1,3 +1,11 @@
+import type { RawEmail } from "./integrations";
+
+export interface OutlookFetchResult {
+  status: "ok" | "outlook_not_running" | "error";
+  emails: RawEmail[];
+  message: string | null;
+}
+
 export interface AppPaths {
   dataDir: string;
   dbPath: string;
