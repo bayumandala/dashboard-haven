@@ -5,6 +5,7 @@ import { id as idLocale } from "date-fns/locale";
 import { Maximize2, Minimize2, Settings } from "lucide-react";
 import headerHaven from "../../../assets/header_haven.png";
 import { IconButton } from "../ui/IconButton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/Tooltip";
 import { TimerPill } from "../../features/timer/TimerPill";
 import { useUiStore } from "../../stores/uiStore";
 import { TabNav } from "./TabNav";
@@ -97,19 +98,30 @@ export function TopBar() {
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <TimerPill />
-          <IconButton
-            aria-label={isFullscreen ? "Keluar dari layar penuh" : "Mode layar penuh"}
-            title={isFullscreen ? "Keluar Full Screen" : "Full Screen"}
-            aria-pressed={isFullscreen}
-            onClick={() => void toggleFullscreen()}
-          >
-            {isFullscreen ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
-          </IconButton>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                aria-label={isFullscreen ? "Keluar dari layar penuh" : "Mode layar penuh"}
+                aria-pressed={isFullscreen}
+                onClick={() => void toggleFullscreen()}
+              >
+                {isFullscreen ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {isFullscreen ? "Keluar Full Screen" : "Full Screen"}
+            </TooltipContent>
+          </Tooltip>
           <NotificationBell />
           <SyncButton />
-          <IconButton aria-label="Settings" title="Settings" onClick={() => openSettings()}>
-            <Settings size={18} aria-hidden />
-          </IconButton>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton aria-label="Settings" onClick={() => openSettings()}>
+                <Settings size={18} aria-hidden />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Pengaturan</TooltipContent>
+          </Tooltip>
           <div
             aria-label="Tanggal dan jam saat ini"
             className="hidden sm:flex flex-col items-end justify-center pl-1 leading-tight"

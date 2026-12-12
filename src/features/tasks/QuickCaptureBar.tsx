@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { todayLocal } from "../../lib/dates";
 import { useUiStore } from "../../stores/uiStore";
 import { useCreateTask } from "./useTasks";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 export function QuickCaptureBar() {
   const [value, setValue] = useState("");
@@ -75,18 +76,26 @@ export function QuickCaptureBar() {
         onBlur={() => clearSummon()}
       />
       <span className="inline-flex w-11 shrink-0 items-center justify-center sm:w-8">
-        <button
-          type="button"
-          aria-label="Kirim tugas"
-          disabled={createTask.isPending}
-          onClick={() => void submit(false)}
-          className={cn(
-            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest active:bg-sand disabled:opacity-50",
-            hasText && "bg-sand/60 text-forest",
-          )}
-        >
-          <Send size={12} aria-hidden />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label="Kirim tugas"
+              disabled={createTask.isPending}
+              onClick={() => void submit(false)}
+              className={cn(
+                "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest active:bg-sand disabled:opacity-50",
+                hasText && "bg-sand/60 text-forest",
+              )}
+            >
+              <Send size={12} aria-hidden />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top">
+            Kirim ke Inbox
+            <span data-slot="kbd">↵</span>
+          </TooltipContent>
+        </Tooltip>
       </span>
     </div>
   );

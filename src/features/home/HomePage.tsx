@@ -17,6 +17,7 @@ import { QuickNotesCard } from "../notes/QuickNotesCard";
 import { ReminderHub } from "../reminders/ReminderHub";
 import { HabitTodayCard } from "../habits/HabitTodayCard";
 import { QuotaCard } from "../quota/QuotaCard";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -48,15 +49,19 @@ export function HomePage() {
               className="shrink-0"
               title="Agenda Kedepan"
               right={
-                <button
-                  type="button"
-                  onClick={openAdd}
-                  aria-label="Tambah agenda"
-                  title="Tambah agenda"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
-                >
-                  <Plus size={11} aria-hidden />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={openAdd}
+                      aria-label="Tambah agenda"
+                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+                    >
+                      <Plus size={11} aria-hidden />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Tambah agenda</TooltipContent>
+                </Tooltip>
               }
             />
             <div className="min-h-0 flex-1 overflow-y-auto">

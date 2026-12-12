@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Cloud } from "lucide-react";
 import { qk } from "../../app/queryClient";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/Tooltip";
 import { IconButton } from "../ui/IconButton";
 import { SyncHubPopover } from "../../features/sync/SyncHubPopover";
 import { getSetting } from "../../db/repos/settingsRepo";
@@ -44,8 +45,10 @@ export function SyncButton() {
   );
 
   return (
+    <Tooltip>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
+        <TooltipTrigger asChild>
         <IconButton
           aria-label={
             indicator === "warning"
@@ -54,7 +57,6 @@ export function SyncButton() {
                 ? "Sinkronisasi dan keamanan data (aman)"
                 : "Sinkronisasi dan keamanan data"
           }
-          title="Sinkronisasi dan keamanan data"
           className={cn(
             indicator === "healthy" && "text-sage-strong",
             indicator === "neutral" && "text-forest-muted",
@@ -68,10 +70,13 @@ export function SyncButton() {
             />
           ) : null}
         </IconButton>
+        </TooltipTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--width-popover-sync)]">
         <SyncHubPopover />
       </PopoverContent>
     </Popover>
+    <TooltipContent side="bottom">Sinkronisasi dan keamanan data</TooltipContent>
+    </Tooltip>
   );
 }

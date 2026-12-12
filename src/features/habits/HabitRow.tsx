@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { Check, Flame } from "lucide-react";
+import { Flame } from "lucide-react";
 import { cn } from "../../lib/cn";
 import type { HabitToday, LocalDate } from "../../types/domain";
 import { useSetHabitMetric, useToggleHabit } from "./useHabits";
@@ -66,6 +66,7 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
       <button
         type="button"
         aria-pressed={habit.completedToday}
+        data-checked={habit.completedToday}
         aria-label={`Tandai selesai: ${habit.name}`}
         disabled={toggle.isPending || setMetric.isPending}
         onClick={() =>
@@ -73,26 +74,32 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
         }
         className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:opacity-50"
       >
-        <Check
-          size={14}
-          strokeWidth={habit.completedToday ? 2.5 : 1.75}
-          aria-hidden
-          className={cn(
-            "shrink-0 transition-colors",
-            habit.completedToday
-              ? "text-[var(--color-sage-strong)]"
-              : "text-forest-muted/40",
-          )}
-        />
         <span
           title={habit.name}
           className={cn(
-            "min-w-0 flex-1 truncate text-sm",
+            "min-w-0 truncate text-sm",
             habit.completedToday ? "font-medium text-forest" : "text-forest",
           )}
         >
           {habit.name}
         </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className={cn(
+            "size-[14px] shrink-0 transition-colors",
+            habit.completedToday
+              ? "text-[var(--color-sage-strong)]"
+              : "text-forest-muted/40",
+          )}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path className="task-check-path" d="M20 6 9 17l-5-5" />
+        </svg>
       </button>
       {editing ? (
         <input

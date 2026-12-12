@@ -22,7 +22,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 text-sm transition-colors disabled:opacity-50",
+        "pressable inline-flex items-center justify-center gap-1.5 text-sm disabled:opacity-50",
         !(className && FONT_WEIGHT_RE.test(className)) && "font-medium",
         VARIANTS[variant],
         className,

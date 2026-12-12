@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { cn } from "../../lib/cn";
 
 export interface RoundCheckboxProps {
@@ -21,8 +20,9 @@ export function RoundCheckbox({
       aria-checked={checked}
       aria-label={ariaLabel}
       disabled={disabled}
+      data-checked={checked}
       onClick={() => onCheckedChange?.(!checked)}
-      className="inline-flex h-11 w-11 min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+      className="pressable inline-flex h-11 w-11 min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
     >
       <span
         aria-hidden
@@ -33,7 +33,18 @@ export function RoundCheckbox({
             : "border-[var(--color-control-border)] bg-cream hover:border-[var(--color-sage-strong)]",
         )}
       >
-        {checked ? <Check size={14} strokeWidth={3} /> : null}
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-[14px]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path className="task-check-path" d="M20 6 9 17l-5-5" />
+        </svg>
       </span>
     </button>
   );

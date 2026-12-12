@@ -1,9 +1,10 @@
 import { useState, type KeyboardEvent } from "react";
-import { Check, MoreHorizontal, Play, Timer } from "lucide-react";
+import { MoreHorizontal, Play, Timer } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { StartTimerPopover } from "../timer/StartTimerPopover";
 import { cn } from "../../lib/cn";
 import { useTimerStore } from "../../stores/timerStore";
@@ -122,8 +123,9 @@ export function TaskRow({
           role="checkbox"
           aria-checked={selected}
           aria-label={`Pilih: ${task.title}`}
+          data-checked={selected}
           onClick={() => onSelectedChange(!selected)}
-          className="inline-flex h-11 w-11 min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+          className="pressable inline-flex h-11 w-11 min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
         >
           <span
             aria-hidden
@@ -134,7 +136,18 @@ export function TaskRow({
                 : "border-[var(--color-control-border)] bg-cream hover:border-forest",
             )}
           >
-            {selected ? <Check size={12} strokeWidth={3} /> : null}
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="size-3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path className="task-check-path" d="M20 6 9 17l-5-5" />
+            </svg>
           </span>
         </button>
       ) : (
@@ -155,11 +168,16 @@ export function TaskRow({
           </IconButton>
         </span>
       ) : (
-        <StartTimerPopover taskId={task.id} label={task.title}>
-          <IconButton aria-label={`Mulai timer: ${task.title}`} title="Mulai timer fokus">
-            <Play size={16} aria-hidden />
-          </IconButton>
-        </StartTimerPopover>
+        <Tooltip>
+          <StartTimerPopover taskId={task.id} label={task.title}>
+            <TooltipTrigger asChild>
+              <IconButton aria-label={`Mulai timer: ${task.title}`}>
+                <Play size={16} aria-hidden />
+              </IconButton>
+            </TooltipTrigger>
+          </StartTimerPopover>
+          <TooltipContent>Mulai timer</TooltipContent>
+        </Tooltip>
       )}
       <Popover open={menuOpen} onOpenChange={setMenuOpen}>
         <PopoverTrigger asChild>

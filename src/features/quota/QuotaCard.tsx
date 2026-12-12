@@ -7,6 +7,7 @@ import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { cn } from "../../lib/cn";
 import { parseAgyQuota, type QuotaItem } from "./quotaParser";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 async function fetchAgyQuota(): Promise<QuotaItem[]> {
   const raw = await invoke<unknown>("get_agy_quota");
@@ -35,20 +36,24 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
         right={
           <div className="flex items-center gap-1.5">
             <Badge variant="category">{intervalLabel}</Badge>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              disabled={isFetching}
-              aria-label="Refresh kuota"
-              title="Refresh kuota"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
-            >
-              <RefreshCw
-                size={11}
-                aria-hidden
-                className={isFetching ? "animate-spin" : undefined}
-              />
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  disabled={isFetching}
+                  aria-label="Refresh kuota"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
+                >
+                  <RefreshCw
+                    size={11}
+                    aria-hidden
+                    className={isFetching ? "animate-spin" : undefined}
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Refresh kuota</TooltipContent>
+            </Tooltip>
           </div>
         }
       />
@@ -80,17 +85,15 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
-                  {pct > 0 && (
-                    <div
-                      className={cn("progress-fill h-full w-full rounded-full", barColorClass(pct))}
-                      style={
-                        {
-                          transform: `scaleX(${pct / 100})`,
-                          "--progress": pct / 100,
-                        } as CSSProperties
-                      }
-                    />
-                  )}
+                  <div
+                    className={cn("progress-fill h-full w-full rounded-full", barColorClass(pct))}
+                    style={
+                      {
+                        transform: `scaleX(${pct / 100})`,
+                        "--progress": pct / 100,
+                      } as CSSProperties
+                    }
+                  />
                 </div>
 
                 <p className="text-[11px] text-forest-muted leading-snug">

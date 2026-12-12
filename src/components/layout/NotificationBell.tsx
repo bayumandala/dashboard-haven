@@ -6,6 +6,7 @@ import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
 import { IconButton } from "../ui/IconButton";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/Tooltip";
 
 export function NotificationBell() {
   const today = useToday();
@@ -25,8 +26,10 @@ export function NotificationBell() {
   }
 
   return (
+    <Tooltip>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
+        <TooltipTrigger asChild>
         <IconButton aria-label={badge > 0 ? `Notifikasi, ${badge} perlu perhatian` : "Notifikasi"}>
           <Bell size={18} aria-hidden />
           {badge > 0 ? (
@@ -35,6 +38,7 @@ export function NotificationBell() {
             </span>
           ) : null}
         </IconButton>
+        </TooltipTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-56">
         <h2 className="mb-3 font-display text-sm font-semibold text-forest">Notifikasi</h2>
@@ -47,5 +51,7 @@ export function NotificationBell() {
         )}
       </PopoverContent>
     </Popover>
+    <TooltipContent side="bottom">Notifikasi</TooltipContent>
+    </Tooltip>
   );
 }

@@ -4,15 +4,18 @@ import { AppShell } from "./app/AppShell";
 import { DbGate } from "./app/DbGate";
 import { queryClient } from "./app/queryClient";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
+import { TooltipProvider } from "./components/ui/Tooltip";
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <DbGate>
-        <AppShell />
-        <SettingsDialog />
-        <Toaster position="bottom-right" />
-      </DbGate>
+      <TooltipProvider>
+        <DbGate>
+          <AppShell />
+          <SettingsDialog />
+          <Toaster position="bottom-right" />
+        </DbGate>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

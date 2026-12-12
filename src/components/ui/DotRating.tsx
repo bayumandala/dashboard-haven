@@ -51,7 +51,7 @@ export function DotRating({ label, value, onChange, disabled }: DotRatingProps) 
             aria-label={`${label} ${v} dari 5`}
             disabled={disabled}
             onClick={() => onChange(v)}
-            className="inline-flex h-10 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full hover:bg-sand/50 active:bg-sand disabled:opacity-50"
+            className="pressable inline-flex h-10 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full hover:bg-sand/50 active:bg-sand disabled:opacity-50"
           >
             <span
               aria-hidden

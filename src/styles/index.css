@@ -54,6 +54,7 @@
   --shadow-card: 0 4px 12px rgb(44 54 46 / 0.12), 0 2px 4px rgb(44 54 46 / 0.08);
   --shadow-overlay: 0 4px 16px rgb(44 54 46 / 0.10), 0 12px 32px rgb(44 54 46 / 0.08);
   --ease-soft: cubic-bezier(.2,.8,.2,1);
+  --ease-haven: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root { --topbar-h: 56px; color-scheme: light; }
@@ -187,7 +188,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 .drift-fade { animation: drift-fade 120ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .progress-fill {
   transform-origin: left;
-  animation: progress-fill 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: progress-fill 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
 }
 .today-pop { animation: today-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both; }
 .month-wave-next, .month-wave-prev {
@@ -240,6 +242,80 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 }
 .reminder-reveal { animation: reminder-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
 
+/* Haven motion primitives: tactile press, proportional pop, zero-JS expand, SVG check draw */
+.pressable {
+  transition: transform 120ms var(--ease-haven), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.pressable:active:not(:disabled) { transform: scale(0.97); }
+@keyframes haven-pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes haven-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(2px) scale(0.98); }
+}
+[data-slot="dialog-content"][data-state="open"],
+[data-slot="popover-content"][data-state="open"] {
+  animation: haven-pop-in 180ms var(--ease-haven) forwards;
+}
+[data-slot="dialog-content"][data-state="closed"],
+[data-slot="popover-content"][data-state="closed"] {
+  animation: haven-pop-out 130ms ease-in forwards;
+}
+.expand-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 220ms var(--ease-haven), visibility 220ms var(--ease-haven);
+}
+.expand-grid[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+.expand-grid > div { overflow: hidden; min-height: 0; }
+.task-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 220ms var(--ease-haven);
+}
+[data-checked="true"] .task-check-path { stroke-dashoffset: 0; }
+
+/* Tooltip Haven: spring pop-in dari titik pemicu, menyusut balik ke arah pemicu */
+@keyframes haven-tooltip-in {
+  0% { opacity: 0; transform: translate(var(--tt-x, 0px), var(--tt-y, 0px)) scale(0.65); }
+  65% { opacity: 1; transform: translate(0, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes haven-tooltip-out {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--tt-x, 0px), var(--tt-y, 0px)) scale(0.65); }
+}
+[data-slot="tooltip-content"][data-side="top"] { --tt-x: 0px; --tt-y: 6px; }
+[data-slot="tooltip-content"][data-side="bottom"] { --tt-x: 0px; --tt-y: -6px; }
+[data-slot="tooltip-content"][data-side="left"] { --tt-x: 6px; --tt-y: 0px; }
+[data-slot="tooltip-content"][data-side="right"] { --tt-x: -6px; --tt-y: 0px; }
+[data-slot="tooltip-content"][data-state="delayed-open"],
+[data-slot="tooltip-content"][data-state="instant-open"] {
+  animation: haven-tooltip-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+[data-slot="tooltip-content"][data-state="closed"] {
+  animation: haven-tooltip-out 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+[data-slot="tooltip-content"]:has(> [data-slot="kbd"]) { padding-right: 6px; }
+/* Panah segitiga 14x7: alas rata di bibir kotak, ujung menghadap tombol (sisi lain diputar wrapper Radix) */
+[data-slot="tooltip-arrow"] { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+[data-slot="tooltip-content"] [data-slot="kbd"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-cream) 14%, transparent);
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-cream);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-cream) 25%, transparent);
+}
+
 @media (max-width: 1023px) {
   .drift-from-right { animation-name: drift-from-right-sm; }
   .drift-from-left { animation-name: drift-from-left-sm; }
@@ -269,4 +345,16 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   .cal-indicator { transition: opacity 100ms ease !important; }
   .cal-today-icon { transition: none; }
   .cal-today-dot, .cal-today-ghost { animation-name: drift-fade; animation-duration: 100ms !important; }
+  @keyframes haven-pop-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes haven-pop-out { from { opacity: 1; } to { opacity: 0; } }
+  [data-slot="dialog-content"][data-state="open"],
+  [data-slot="dialog-content"][data-state="closed"],
+  [data-slot="popover-content"][data-state="open"],
+  [data-slot="popover-content"][data-state="closed"] { animation-duration: 100ms !important; }
+  .pressable:active:not(:disabled) { transform: none; }
+  @keyframes haven-tooltip-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes haven-tooltip-out { from { opacity: 1; } to { opacity: 0; } }
+  [data-slot="tooltip-content"][data-state="delayed-open"],
+  [data-slot="tooltip-content"][data-state="instant-open"],
+  [data-slot="tooltip-content"][data-state="closed"] { animation-duration: 100ms !important; }
 }

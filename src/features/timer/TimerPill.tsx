@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { useTimerStore, type PomodoroMode } from "../../stores/timerStore";
 import { primeAudio } from "./chime";
 import { usePomodoroSettings } from "./usePomodoroSettings";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 function truncateLabel(label: string, max = 18): string {
   return label.length > max ? `${label.slice(0, max)}…` : label;
@@ -130,9 +131,11 @@ export function TimerPill() {
 
   return (
     <span aria-live="off">
+      <Tooltip>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className={pillClass} aria-label={accessibleLabel} title="Pomodoro">
+          <TooltipTrigger asChild>
+          <button type="button" className={pillClass} aria-label={accessibleLabel}>
             {status === "paused" ? (
               <Pause size={16} aria-hidden />
             ) : (
@@ -143,6 +146,7 @@ export function TimerPill() {
               <span className="max-w-32 truncate">{truncateLabel(label)}</span>
             ) : null}
           </button>
+          </TooltipTrigger>
         </PopoverTrigger>
         <PopoverContent
           className="aspect-square w-64 border-2 border-forest bg-forest p-4 text-cream"
@@ -215,6 +219,8 @@ export function TimerPill() {
           </div>
         </PopoverContent>
       </Popover>
+      <TooltipContent side="bottom">Pomodoro</TooltipContent>
+      </Tooltip>
     </span>
   );
 }

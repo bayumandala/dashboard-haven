@@ -12,6 +12,7 @@ export function PopoverContent({ className, align = "end", sideOffset = 6, ...pr
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
         className={cn(

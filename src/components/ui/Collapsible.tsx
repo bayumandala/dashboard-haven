@@ -33,7 +33,7 @@ export function Collapsible({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => onOpenChange(!open)}
-          className="flex min-h-8 min-w-0 items-center gap-1 text-left"
+          className="pressable flex min-h-8 min-w-0 items-center gap-1 text-left"
         >
           {open ? (
             <ChevronDown size={16} aria-hidden className="shrink-0 text-forest-muted" />
@@ -46,7 +46,9 @@ export function Collapsible({
         </button>
         {right}
       </div>
-      {open ? <div id={panelId}>{children}</div> : null}
+      <div id={panelId} className="expand-grid" data-open={open} inert={!open}>
+        <div>{children}</div>
+      </div>
     </section>
   );
 }

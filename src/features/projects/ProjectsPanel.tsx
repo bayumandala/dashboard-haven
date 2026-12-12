@@ -11,6 +11,7 @@ import type { ProjectFilter } from "../../db/repos/projectsRepo";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectDialog } from "./ProjectDialog";
 import { useProjectCards, useReorderProjects } from "./useProjects";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 const FILTERS: readonly ProjectFilter[] = ["Kerja", "Pribadi", "Semua"];
 
@@ -156,15 +157,19 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
         <SectionHeader
           title="Proyek Aktif"
           right={
-            <button
-              type="button"
-              onClick={openCreate}
-              aria-label="Tambah proyek"
-              title="Tambah proyek"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
-            >
-              <Plus size={11} aria-hidden />
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={openCreate}
+                  aria-label="Tambah proyek"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+                >
+                  <Plus size={11} aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>Tambah proyek</TooltipContent>
+            </Tooltip>
           }
         />
         <div

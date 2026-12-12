@@ -3,6 +3,7 @@ import { Collapsible } from "../../components/ui/Collapsible";
 import { useUiStore } from "../../stores/uiStore";
 import type { LocalDate, TaskWithProject } from "../../types/domain";
 import { TaskRow } from "./TaskRow";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 export interface SupportingTasksProps {
   tasks: (TaskWithProject & { isOverdue: boolean })[];
@@ -25,15 +26,19 @@ export function SupportingTasks({ tasks, today, onAdd, onEdit }: SupportingTasks
       title={`Tugas Pendukung Hari Ini (${openCount} belum selesai)`}
       right={
         <span className="inline-flex w-11 shrink-0 items-center justify-center sm:w-8">
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label="Tambah tugas pendukung"
-            title="Tambah tugas pendukung"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
-          >
-            <Plus size={11} aria-hidden />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onAdd}
+                aria-label="Tambah tugas pendukung"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+              >
+                <Plus size={11} aria-hidden />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Tambah tugas pendukung</TooltipContent>
+          </Tooltip>
         </span>
       }
     >
