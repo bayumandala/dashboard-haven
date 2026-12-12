@@ -112,6 +112,7 @@ export function HabitsPage() {
                   const group = habits
                     .filter((habit) => habit.routineTime === routine)
                     .sort((a, b) => a.sortOrder - b.sortOrder);
+                  if (group.length === 0) return null;
                   return (
                     <Fragment key={routine}>
                       <tr className="border-b border-sand">
@@ -180,8 +181,8 @@ export function HabitsPage() {
                                 aria-valuemax={100}
                               >
                                 <div
-                                  className="h-full rounded-full"
-                                  style={{ width: `${pct}%`, backgroundColor: "#4e6f4c" }}
+                                  className="h-full rounded-full bg-sage-strong"
+                                  style={{ width: `${pct}%` }}
                                 />
                               </div>
                             </td>

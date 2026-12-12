@@ -37,11 +37,11 @@ function inv(...keys: readonly (readonly unknown[])[]): void {
 }
 
 export const invalidate = {
-  tasks: () => inv(["tasks"], ["projects"], ["reminders"]),
+  tasks: () => inv(["tasks"], ["projects"], ["reminders"], ["analytics"]),
   projects: () => inv(["projects"], ["tasks"], ["reminders"]),
   events: () => inv(["events"]),
-  habits: () => inv(["habits"]),
-  reviews: () => inv(["reviews"]),
+  habits: () => inv(["habits"], ["analytics"]),
+  reviews: () => inv(["reviews"], ["analytics"]),
   settings: () => inv(["settings"]),
   sync: () => inv(["sync-sources"], ["settings"]),
   emails: () => inv(["emails"], ["reminders"]),

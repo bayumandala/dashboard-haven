@@ -286,8 +286,7 @@ export function CalendarPage() {
         ) : (
           <div className="overflow-x-auto">
             <div role="grid" aria-label={periodLabel} className="grid min-w-[42rem] grid-cols-7 gap-1">
-              {WEEKDAY_LABELS_ID.map((label, i) => {
-                const date = weekDays[i] ?? rangeStart;
+              {weekDays.map((date) => {
                 const dayEvents = eventsByDay.get(date) ?? [];
                 const allDayEvents = dayEvents.filter((e) => e.isAllDay);
                 const timedEvents = dayEvents.filter((e) => !e.isAllDay);
@@ -313,7 +312,6 @@ export function CalendarPage() {
                       >
                         {parseLocalDate(date).getDate()}
                       </span>
-                      <span className="sr-only">{label}</span>
                     </div>
                     {allDayEvents.map((event) => (
                       <WeekEventBlock key={event.id} event={event} onOpen={openEdit} allDay />

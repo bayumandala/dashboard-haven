@@ -56,6 +56,7 @@ export function TasksPage() {
     search: search.trim() || undefined,
   };
   const { data: tasks = [], isPending, isError } = useAllTasks(filters);
+  const { data: inboxTasks = [] } = useAllTasks({ status: "open", priority: "Inbox" });
   const { data: projects } = useProjectsForSelect();
   const { data: todayData } = useTodayTasks(today);
   const setDone = useSetTaskDone();
@@ -63,8 +64,6 @@ export function TasksPage() {
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
   const restoreTask = useRestoreTask();
-
-  const inboxTasks = tasks.filter((task) => task.priority === "Inbox" && !task.isDone);
 
   function openCreate(): void {
     setEditingTask(null);

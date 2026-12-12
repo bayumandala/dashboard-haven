@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { invalidate } from "../../app/queryClient";
+import { closeDb, initDb } from "../../db/client";
 import { getSetting, setSetting } from "../../db/repos/settingsRepo";
 import { nowIso, todayLocal } from "../../lib/dates";
 import type { AppPaths, BackupResult } from "../../types/ipc";
@@ -98,5 +99,11 @@ export async function chooseBackupDir(): Promise<string | null> {
 export async function restoreDatabase(
   sourcePath: string,
 ): Promise<string> {
-  return invoke<string>("restore_database", { sourcePath });
+  await closeDb();
+  try {
+    return await invoke<string>("restore_database", { sourcePath });
+  } catch (err) {
+    await initDb();
+    throw err;
+  }
 }

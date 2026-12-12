@@ -46,7 +46,7 @@ export function AppShell() {
             {activeTab === "home" ? (
               <Active key={activeTab} />
             ) : (
-              <DriftColumn key={activeTab}>
+              <DriftColumn key={activeTab} className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
                 <Active />
               </DriftColumn>
             )}

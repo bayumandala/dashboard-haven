@@ -117,3 +117,9 @@ export async function getDb(): Promise<Database> {
   if (!dbInstance) throw new Error("DB belum diinisialisasi. Panggil initDb() terlebih dahulu.");
   return dbInstance;
 }
+
+export async function closeDb(): Promise<void> {
+  if (!dbInstance) return;
+  await dbInstance.close();
+  dbInstance = null;
+}
