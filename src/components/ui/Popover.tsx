@@ -1,6 +1,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/cn";
+import { useAnimatedHeight } from "../../hooks/useAnimatedHeight";
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -8,10 +9,16 @@ export const PopoverAnchor = PopoverPrimitive.Anchor;
 
 export type PopoverContentProps = ComponentProps<typeof PopoverPrimitive.Content>;
 
-export function PopoverContent({ className, align = "end", sideOffset = 6, ...props }: PopoverContentProps) {
+export function PopoverContent({ className, align = "end", sideOffset = 6, ref: forwardedRef, ...props }: PopoverContentProps) {
+  const animatedRef = useAnimatedHeight<HTMLDivElement>();
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={(node) => {
+          animatedRef(node);
+          if (typeof forwardedRef === "function") forwardedRef(node);
+          else if (forwardedRef && typeof forwardedRef === "object") forwardedRef.current = node;
+        }}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}

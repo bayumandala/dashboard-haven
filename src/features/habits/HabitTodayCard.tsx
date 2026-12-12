@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { cn } from "../../lib/cn";
 import { useToday } from "../../hooks/useToday";
 import { routineBlock, sortByRoutine } from "../../lib/habitMath";
 import type { LocalDate } from "../../types/domain";
@@ -11,9 +12,11 @@ import { useHabitConsistency, useHabitsToday, useHabitStreaks } from "./useHabit
 
 export interface HabitTodayCardProps {
   today?: LocalDate;
+  /** True saat catatan sedang diedit: di lg kartu ini ikut flex-1 agar tingginya 1:1 dengan kartu catatan. */
+  shrunk?: boolean;
 }
 
-export function HabitTodayCard({ today: todayProp }: HabitTodayCardProps) {
+export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayCardProps) {
   const hookToday = useToday();
   const today = todayProp ?? hookToday;
   const { data: habits, isError: habitsError } = useHabitsToday(today);
@@ -25,7 +28,13 @@ export function HabitTodayCard({ today: todayProp }: HabitTodayCardProps) {
   const sorted = habits ? sortByRoutine(habits, current) : [];
 
   return (
-    <Card compact className="flex min-h-0 flex-initial flex-col">
+    <Card
+      compact
+      className={cn(
+        "flex max-h-[calc(50%-0.5rem)] min-h-32 flex-initial flex-col",
+        shrunk && "lg:max-h-none lg:flex-1",
+      )}
+    >
       <div className="mb-3 flex shrink-0 items-center gap-2">
         <h2 className="flex-1 font-display text-sm font-semibold text-forest">Habit Hari Ini</h2>
         <span title="Konsistensi 30 hari vs target mingguan">

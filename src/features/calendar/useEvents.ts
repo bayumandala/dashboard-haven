@@ -5,6 +5,7 @@ import {
   listEventLocations,
   listEventStartsInRange,
   listEventsInRange,
+  restoreLocalEvent,
   softDeleteLocalEvent,
   updateLocalEvent,
 } from "../../db/repos/eventsRepo";
@@ -83,6 +84,13 @@ export function useUpdateLocalEvent() {
 export function useDeleteLocalEvent() {
   return useMutation({
     mutationFn: (id: ID) => softDeleteLocalEvent(id),
+    onSuccess: () => invalidate.events(),
+  });
+}
+
+export function useRestoreLocalEvent() {
+  return useMutation({
+    mutationFn: (id: ID) => restoreLocalEvent(id),
     onSuccess: () => invalidate.events(),
   });
 }

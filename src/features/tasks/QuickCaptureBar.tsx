@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { cn } from "../../lib/cn";
 import { todayLocal } from "../../lib/dates";
 import { useUiStore } from "../../stores/uiStore";
-import { useCreateTask } from "./useTasks";
+import { toastCreated } from "../../components/ui/createdToast";
+import { useCreateTask, useDeleteTask } from "./useTasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 export function QuickCaptureBar() {
@@ -15,6 +16,7 @@ export function QuickCaptureBar() {
   const summonedByHotkey = useUiStore((s) => s.summonedByHotkey);
   const clearSummon = useUiStore((s) => s.clearSummon);
   const createTask = useCreateTask();
+  const deleteTask = useDeleteTask();
   const hasText = value.trim().length > 0;
 
   useEffect(() => {
@@ -28,15 +30,15 @@ export function QuickCaptureBar() {
     if (!title || createTask.isPending) return;
     try {
       if (toToday) {
-        await createTask.mutateAsync({
+        const created = await createTask.mutateAsync({
           title,
           priority: "Reguler",
           dueDate: todayLocal(),
         });
-        toast.success("Ditambahkan ke hari ini");
+        toastCreated("Ditambahkan ke hari ini", title, () => deleteTask.mutateAsync(created.id));
       } else {
-        await createTask.mutateAsync({ title });
-        toast.success("Masuk Inbox");
+        const created = await createTask.mutateAsync({ title });
+        toastCreated("Masuk Inbox", title, () => deleteTask.mutateAsync(created.id));
       }
       setValue("");
       inputRef.current?.focus();

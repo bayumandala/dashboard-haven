@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { MoreHorizontal, Play, Timer } from "lucide-react";
+import { toastWithUndo } from "../../components/ui/createdToast";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
@@ -14,6 +15,7 @@ import {
   useDemoteToSupporting,
   useMoveTaskToToday,
   usePromoteToMit,
+  useRestoreTask,
   useSetTaskDone,
 } from "./useTasks";
 
@@ -42,6 +44,7 @@ export function TaskRow({
   const demote = useDemoteToSupporting();
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
+  const restoreTask = useRestoreTask();
   const timerStatus = useTimerStore((s) => s.status);
   const timerTaskId = useTimerStore((s) => s.taskId);
   const isActiveTask = timerStatus !== "idle" && timerTaskId === task.id;
@@ -259,7 +262,14 @@ export function TaskRow({
               disabled={deleteTask.isPending}
               onClick={() => {
                 setMenuOpen(false);
-                deleteTask.mutate(task.id);
+                deleteTask.mutate(task.id, {
+                  onSuccess: () =>
+                    toastWithUndo(
+                      variant === "inbox" ? "Item inbox dihapus" : "Tugas dihapus",
+                      task.title,
+                      () => restoreTask.mutateAsync(task.id),
+                    ),
+                });
               }}
             >
               Hapus

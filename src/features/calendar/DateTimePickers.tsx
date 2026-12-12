@@ -92,7 +92,7 @@ export function DatePickerField({
         <Calendar size={16} className="shrink-0 text-forest-muted" aria-hidden />
       </button>
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-[var(--radius-card)] border border-sand bg-cream p-3 shadow-[var(--shadow-overlay)]">
+        <div className="grow-down absolute right-0 top-full z-30 mt-1 w-64 rounded-[var(--radius-card)] border border-sand bg-cream p-3 shadow-[var(--shadow-overlay)]">
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
@@ -200,7 +200,7 @@ export function TimePickerField({
         <div
           role="listbox"
           aria-label={label}
-          className="absolute right-0 top-full z-30 mt-1 max-h-52 w-32 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-1 shadow-[var(--shadow-overlay)]"
+          className="grow-down absolute right-0 top-full z-30 mt-1 max-h-52 w-32 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-1 shadow-[var(--shadow-overlay)]"
         >
           {TIME_OPTIONS.map((t) => {
             const isSelected = t === value;

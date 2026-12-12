@@ -12,7 +12,8 @@ import type {
   TaskPriority,
   TaskWithProject,
 } from "../../types/domain";
-import { useCreateTask, useUpdateTask } from "./useTasks";
+import { toastCreated } from "../../components/ui/createdToast";
+import { useCreateTask, useDeleteTask, useUpdateTask } from "./useTasks";
 import { useProjectsForSelect } from "../projects/useProjects";
 
 const MIT_FULL_MESSAGE = "Slot MIT penuh (maks 3). Turunkan salah satu dulu.";
@@ -77,6 +78,7 @@ export function TaskDialog({
 }: TaskDialogProps) {
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
   const isEdit = task !== null;
   const { data: projects } = useProjectsForSelect();
   const [title, setTitle] = useState("");
@@ -128,7 +130,7 @@ export function TaskDialog({
         await updateTask.mutateAsync({ id: task.id, patch });
         toast.success("Tugas disimpan");
       } else {
-        await createTask.mutateAsync({
+        const created = await createTask.mutateAsync({
           title: trimmedTitle,
           priority,
           importance,
@@ -136,7 +138,7 @@ export function TaskDialog({
           dueDate: patch.dueDate,
           projectId: patch.projectId,
         });
-        toast.success("Tugas dibuat");
+        toastCreated("Tugas dibuat", trimmedTitle, () => deleteTask.mutateAsync(created.id));
       }
       onOpenChange(false);
     } catch (error) {

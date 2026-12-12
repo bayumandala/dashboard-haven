@@ -5,6 +5,7 @@ import {
   listActiveProjectCards,
   listProjectsForSelect,
   reorderProjects,
+  restoreProject,
   softDeleteProject,
   updateProject,
   type ProjectFilter,
@@ -85,6 +86,13 @@ export function useReorderProjects() {
 export function useDeleteProject() {
   return useMutation({
     mutationFn: (id: ID) => softDeleteProject(id),
+    onSuccess: () => invalidate.projects(),
+  });
+}
+
+export function useRestoreProject() {
+  return useMutation({
+    mutationFn: (id: ID) => restoreProject(id),
     onSuccess: () => invalidate.projects(),
   });
 }

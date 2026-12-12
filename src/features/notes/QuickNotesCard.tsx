@@ -1,100 +1,240 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { invalidate, qk } from "../../app/queryClient";
+import { Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { qk } from "../../app/queryClient";
 import { Card } from "../../components/ui/Card";
-import { getSetting, setSetting } from "../../db/repos/settingsRepo";
+import { toastWithUndo } from "../../components/ui/createdToast";
+import { getJson, getSetting, setJson, setSetting } from "../../db/repos/settingsRepo";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
+import { useNearFullFill } from "../../hooks/useNearFullFill";
+import { cn } from "../../lib/cn";
+import { nowIso } from "../../lib/dates";
+import { formatEdited, formatNoteDate, noteTitle, upsertQuickNote, type QuickNote } from "./quickNotes";
 
-const QUICK_NOTES_KEY = "quick_notes";
+const LIST_KEY = "quick_notes_list";
+const LEGACY_KEY = "quick_notes";
 
-export function QuickNotesCard() {
-  const { data: savedNote, isPending, isError } = useQuery({
-    queryKey: qk.setting(QUICK_NOTES_KEY),
-    queryFn: () => getSetting(QUICK_NOTES_KEY),
+function newId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function isQuickNote(value: unknown): value is QuickNote {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" &&
+    typeof v.body === "string" &&
+    typeof v.createdAt === "string" &&
+    typeof v.updatedAt === "string"
+  );
+}
+
+async function loadNotes(): Promise<QuickNote[]> {
+  const raw = await getJson<unknown>(LIST_KEY, []);
+  const list = (Array.isArray(raw) ? raw.filter(isQuickNote) : []).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+  if (list.length > 0) return list;
+
+  // Migrasi sekali dari catatan tunggal lama; kunci lama dikosongkan agar tidak bangkit lagi.
+  const legacy = await getSetting(LEGACY_KEY);
+  if (!legacy?.trim()) return [];
+  const now = nowIso();
+  const migrated: QuickNote[] = [{ id: newId(), body: legacy, createdAt: now, updatedAt: now }];
+  await setJson(LIST_KEY, migrated);
+  await setSetting(LEGACY_KEY, "");
+  return migrated;
+}
+
+export interface QuickNotesCardProps {
+  /** Kabar aktif/tutup editor agar kartu saudara bisa mengalah/berbagi tinggi 1:1 di lg. */
+  onEditingChange?: (editing: boolean) => void;
+}
+
+export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
+  const { data: savedNotes, isPending, isError } = useQuery({
+    queryKey: qk.setting(LIST_KEY),
+    queryFn: loadNotes,
   });
 
-  const saveMutation = useMutation({
-    mutationFn: (value: string) => setSetting(QUICK_NOTES_KEY, value),
-    onSuccess: () => invalidate.settings(),
-  });
-
-  const [note, setNote] = useState("");
-  const [showSaved, setShowSaved] = useState(false);
+  const [notes, setNotes] = useState<QuickNote[]>([]);
+  const [editing, setEditing] = useState<QuickNote | null>(null);
+  const [editingSaved, setEditingSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const dirtyRef = useRef(false);
-  const noteRef = useRef("");
+  const notesRef = useRef<QuickNote[]>([]);
+  const editingRef = useRef<QuickNote | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!dirtyRef.current && savedNote !== undefined) {
-      const next = savedNote ?? "";
-      setNote(next);
-      noteRef.current = next;
+    if (savedNotes !== undefined && editingRef.current === null) {
+      notesRef.current = savedNotes;
+      setNotes(savedNotes);
     }
-  }, [savedNote]);
+  }, [savedNotes]);
 
-  async function saveNote(value: string): Promise<void> {
+  async function persist(list: QuickNote[]): Promise<void> {
     try {
-      await saveMutation.mutateAsync(value);
-      if (noteRef.current === value) {
-        setShowSaved(true);
-        setSaveError(false);
-      }
+      await setJson(LIST_KEY, list);
+      if (notesRef.current === list) setSaveError(false);
     } catch {
-      if (noteRef.current === value) {
-        setShowSaved(false);
-        setSaveError(true);
-      }
+      if (notesRef.current === list) setSaveError(true);
     }
   }
 
-  const saveNoteDebounced = useDebouncedCallback((value: string) => {
-    void saveNote(value);
+  const saveDebounced = useDebouncedCallback((list: QuickNote[]) => {
+    void persist(list);
   }, 600);
 
+  function applyDraft(draft: QuickNote): void {
+    const next = upsertQuickNote(notesRef.current, draft);
+    notesRef.current = next;
+    setNotes(next);
+    setSaveError(false);
+    saveDebounced(next);
+  }
+
+  function openNote(note: QuickNote | null): void {
+    const now = nowIso();
+    const draft: QuickNote = note ?? { id: newId(), body: "", createdAt: now, updatedAt: now };
+    editingRef.current = draft;
+    setEditing(draft);
+    setEditingSaved(note !== null);
+    setSaveError(false);
+    onEditingChange?.(true);
+  }
+
+  function closeEditor(): void {
+    saveDebounced.flush();
+    editingRef.current = null;
+    setEditing(null);
+    setEditingSaved(false);
+    onEditingChange?.(false);
+  }
+
+  function deleteEditing(): void {
+    if (!editing) return;
+    const deleted = editing;
+    applyDraft({ ...deleted, body: "" });
+    closeEditor();
+    toastWithUndo("Catatan dihapus", noteTitle(deleted.body), async () => {
+      saveDebounced.cancel();
+      const next = upsertQuickNote(notesRef.current, deleted);
+      notesRef.current = next;
+      setNotes(next);
+      await setJson(LIST_KEY, next);
+      setSaveError(false);
+    });
+  }
+
+  const fillLeftover = useNearFullFill(rootRef, {
+    enabled: !editing,
+    resetKey: notes.length,
+  });
+
   return (
-    <Card compact className="flex aspect-[3/2] shrink-0 flex-col gap-2">
+    <Card
+      ref={rootRef}
+      compact
+      className={cn(
+        "flex min-h-42 flex-col gap-2",
+        editing ? "flex-1" : fillLeftover && "lg:flex-1",
+      )}
+    >
       <div className="flex shrink-0 items-center justify-between gap-2">
         <h2 className="font-display text-sm font-semibold text-forest">Catatan Kecil</h2>
-        {showSaved ? (
-          <span role="status" aria-live="polite" className="text-xs text-forest-muted">
-            Tersimpan
-          </span>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-2">
+          {saveError ? (
+            <p role="alert" className="text-xs text-danger">
+              Gagal menyimpan
+            </p>
+          ) : null}
+          {editing && editingSaved ? (
+            <button
+              type="button"
+              onClick={deleteEditing}
+              aria-label="Hapus catatan"
+              title="Hapus catatan"
+              className="pressable inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-danger transition-colors hover:bg-danger-soft"
+            >
+              <Trash2 size={15} aria-hidden />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {isPending ? (
         <p className="text-sm text-forest-muted">Memuat catatan…</p>
       ) : isError ? (
         <p className="text-sm text-danger">Gagal memuat catatan kecil.</p>
-      ) : (
-        <label className="flex min-h-0 flex-1 flex-col gap-1">
-          <span className="sr-only">Catatan singkat mendadak</span>
-          <textarea
-            value={note}
-            maxLength={1000}
-            onChange={(e) => {
-              const value = e.target.value;
-              setNote(value);
-              noteRef.current = value;
-              dirtyRef.current = true;
-              setShowSaved(false);
-              setSaveError(false);
-              saveNoteDebounced(value);
-            }}
-            onBlur={() => {
-              saveNoteDebounced.flush();
-              dirtyRef.current = false;
-            }}
-            placeholder="Mulai tulis..."
-            style={{ outline: "none" }}
-            className="min-h-0 w-full flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--color-control-border)]/50 bg-cream/70 px-3 py-2 text-sm leading-relaxed text-forest placeholder:text-forest-muted"
-          />
-          {saveError ? (
-            <p role="alert" className="shrink-0 text-xs text-danger">
-              Gagal menyimpan catatan.
+      ) : editing ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <label className="flex min-h-0 flex-1 flex-col">
+            <span className="sr-only">Catatan singkat mendadak</span>
+            <textarea
+              autoFocus
+              value={editing.body}
+              maxLength={1000}
+              onChange={(e) => {
+                const draft: QuickNote = { ...editing, body: e.target.value, updatedAt: nowIso() };
+                editingRef.current = draft;
+                setEditing(draft);
+                applyDraft(draft);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") closeEditor();
+              }}
+              placeholder="Mulai tulis... Baris pertama menjadi judul."
+              style={{ outline: "none" }}
+              className="min-h-0 w-full flex-1 resize-none bg-transparent px-1 py-1 text-sm leading-relaxed text-forest placeholder:text-forest-muted"
+            />
+          </label>
+          <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
+            <p className="min-w-0 truncate text-xs text-forest-muted">
+              Diedit {formatEdited(editing.updatedAt)}
             </p>
-          ) : null}
-        </label>
+            <button
+              type="button"
+              onClick={closeEditor}
+              className="pressable shrink-0 rounded-[var(--radius-control)] bg-sage px-3 py-1.5 text-sm font-semibold text-cream hover:bg-sage-strong"
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => openNote(null)}
+            className="w-full shrink-0 truncate rounded-[var(--radius-control)] border border-[var(--color-control-border)]/50 bg-cream/70 px-3 py-2 text-left text-sm text-forest-muted transition-colors hover:bg-sand/50"
+          >
+            Mulai tulis...
+          </button>
+          <ul className="min-h-0 flex-1 overflow-y-auto lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable]">
+            {notes.length === 0 ? (
+              <li className="px-1 py-2 text-sm text-forest-muted">Belum ada catatan.</li>
+            ) : (
+              notes.map((note) => (
+                <li key={note.id} className="border-b border-sand last:border-b-0">
+                  <button
+                    type="button"
+                    onClick={() => openNote(note)}
+                    className="flex w-full items-baseline gap-2 px-1 py-2 text-left transition-colors hover:bg-sand/50"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm text-forest">
+                      {noteTitle(note.body)}
+                    </span>
+                    <span className="shrink-0 text-xs text-forest-muted">
+                      {formatNoteDate(note.updatedAt)}
+                    </span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </>
       )}
     </Card>
   );
