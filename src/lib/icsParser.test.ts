@@ -43,6 +43,7 @@ describe("parseIcsFeed dasar", () => {
       title: "Standup pagi",
       location: "Ruang A",
       meetingUrl: null,
+      body: null,
       startTime: "2026-12-12T09:00:00.000Z",
       endTime: "2026-12-12T10:00:00.000Z",
       isAllDay: false,
@@ -68,6 +69,7 @@ describe("parseIcsFeed dasar", () => {
     expect(events).toHaveLength(1);
     expect(events[0]?.title).toBe("Meeting, mingguan; ruang \\ utamaproduction");
     expect(events[0]?.meetingUrl).toBe("https://meet.google.com/abc-defg-hij");
+    expect(events[0]?.body).toBe("Baris pertama\nBaris kedua https://meet.google.com/abc-defg-hij");
   });
 
   it("unfold tab setelah CRLF", () => {

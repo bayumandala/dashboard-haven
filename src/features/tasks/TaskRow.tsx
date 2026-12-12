@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { MoreHorizontal, Play, Timer } from "lucide-react";
 import { toastWithUndo } from "../../components/ui/createdToast";
 import { Badge } from "../../components/ui/Badge";
@@ -21,6 +21,9 @@ import {
 
 export type TaskRowVariant = "mit" | "supporting" | "inbox";
 
+// Jeda sebelum baris pendukung berpindah posisi, dua arah: centang 220ms (.task-check-path) + strike/badge 300-340ms.
+const TOGGLE_DELAY_MS = 450;
+
 export interface TaskRowProps {
   task: TaskWithProject;
   variant: TaskRowVariant;
@@ -28,6 +31,8 @@ export interface TaskRowProps {
   onEdit: (task: TaskWithProject) => void;
   selected?: boolean;
   onSelectedChange?: (selected: boolean) => void;
+  className?: string;
+  style?: CSSProperties;
 }
 
 export function TaskRow({
@@ -37,6 +42,8 @@ export function TaskRow({
   onEdit,
   selected = false,
   onSelectedChange,
+  className,
+  style,
 }: TaskRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const setDone = useSetTaskDone();
@@ -49,9 +56,27 @@ export function TaskRow({
   const timerTaskId = useTimerStore((s) => s.taskId);
   const isActiveTask = timerStatus !== "idle" && timerTaskId === task.id;
   const timerBusy = timerStatus !== "idle" && !isActiveTask;
+  const [pendingDone, setPendingDone] = useState<boolean | null>(null);
+  const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (completeTimer.current) clearTimeout(completeTimer.current);
+  }, []);
+  // Data segar dari invalidate sudah mencapai target toggle: lepas override lokal.
+  useEffect(() => {
+    if (pendingDone !== null && task.isDone === pendingDone) setPendingDone(null);
+  }, [pendingDone, task.isDone]);
 
   const isDone = task.isDone;
-  const isOverdue = !isDone && task.dueDate !== null && task.dueDate < today;
+  const effectiveDone = pendingDone ?? isDone;
+  const completing = pendingDone === true;
+  const uncompleting = pendingDone === false;
+  const duePast = task.dueDate !== null && task.dueDate < today;
+  const isOverdue = !effectiveDone && duePast;
+  // Badge Overdue tetap ter-mount selama animasi keluar, lepas saat pendingDone berhenti (data done tiba).
+  const showOverdue = isOverdue || (completing && duePast);
+  const overdueExiting = completing && duePast;
+  const overdueEntering = uncompleting && duePast;
   const category = task.projectCategory ?? task.projectName;
   const categoryVariant =
     task.projectCategory === "Pribadi"
@@ -68,10 +93,12 @@ export function TaskRow({
       className={cn(
         "min-w-0 flex-1 truncate",
         variant === "mit" ? "text-md" : "text-sm",
-        isDone && "text-forest-muted line-through",
+        effectiveDone && "text-forest-muted",
       )}
     >
-      {task.title}
+      <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
+        {task.title}
+      </span>
     </span>
   );
 
@@ -80,9 +107,36 @@ export function TaskRow({
       {category ? <Badge variant={categoryVariant}>{category}</Badge> : null}
       <Badge variant={importanceVariant}>{task.importance}</Badge>
       <span className="shrink-0 text-xs text-forest-muted">{task.estMinutes}m</span>
-      {isOverdue ? <Badge variant="danger">Overdue</Badge> : null}
+      {showOverdue ? (
+        <span
+          className={cn("badge-exit", overdueExiting && "badge-exit-out", overdueEntering && "badge-enter")}
+          aria-hidden={overdueExiting || undefined}
+        >
+          <Badge variant="danger" className="badge-exit-inner">
+            Overdue
+          </Badge>
+        </span>
+      ) : null}
     </>
   );
+
+  function handleCheckedChange(done: boolean): void {
+    if (variant !== "supporting" || pendingDone !== null || done === isDone) {
+      if (pendingDone === null && done !== isDone) setDone.mutate({ id: task.id, done });
+      return;
+    }
+    setPendingDone(done);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    completeTimer.current = setTimeout(
+      () => {
+        setDone.mutate(
+          { id: task.id, done },
+          { onError: () => setPendingDone(null) },
+        );
+      },
+      reduced ? 0 : TOGGLE_DELAY_MS,
+    );
+  }
 
   function handleMenuKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") {
@@ -111,14 +165,16 @@ export function TaskRow({
         "relative flex items-center gap-2",
         variant === "mit" ? "h-9" : "min-h-8 py-0",
         variant === "inbox" && selected && "rounded-[var(--radius-control)] bg-sand/50",
+        className,
       )}
+      style={style}
     >
       {variant !== "inbox" ? (
         <RoundCheckbox
-          checked={isDone}
-          disabled={setDone.isPending}
+          checked={effectiveDone}
+          disabled={setDone.isPending || pendingDone !== null}
           aria-label={`Tandai selesai: ${task.title}`}
-          onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
+          onCheckedChange={handleCheckedChange}
         />
       ) : onSelectedChange ? (
         <button

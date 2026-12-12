@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatEdited,
   formatNoteDate,
+  noteEditorMinHeight,
   noteTitle,
   upsertQuickNote,
   type QuickNote,
@@ -31,6 +32,12 @@ describe("quickNotes", () => {
   it("formatEdited menghasilkan tanggal panjang singkat", () => {
     expect(formatEdited(at(17, 33))).toBe("12 Des 2026, 17:33");
     expect(formatEdited("")).toBe("");
+  });
+
+  it("noteEditorMinHeight minimal 1:1 dan tidak mengecilkan kartu yang sudah lebih tinggi", () => {
+    expect(noteEditorMinHeight(320, 180)).toBe(320);
+    expect(noteEditorMinHeight(320, 420)).toBe(420);
+    expect(noteEditorMinHeight(320, 320)).toBe(320);
   });
 
   it("upsertQuickNote menyisipkan dan mengganti berdasarkan id", () => {

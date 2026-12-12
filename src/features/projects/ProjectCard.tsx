@@ -1,8 +1,8 @@
 import type { CSSProperties, MouseEventHandler, PointerEvent } from "react";
 import { ArrowUpToLine, Check, GripVertical } from "lucide-react";
-import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { IconButton } from "../../components/ui/IconButton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { cn } from "../../lib/cn";
 import { deadlineLabel } from "../../lib/projectMath";
 import type { HealthStatus, LocalDate, ProjectCardData } from "../../types/domain";
@@ -29,6 +29,7 @@ export interface ProjectCardProps {
   isDragOver?: boolean;
   onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
   onClickCapture?: MouseEventHandler<HTMLDivElement>;
+  style?: CSSProperties;
 }
 
 export function ProjectCard({
@@ -40,6 +41,7 @@ export function ProjectCard({
   isDragOver,
   onPointerDown,
   onClickCapture,
+  style,
 }: ProjectCardProps) {
   const moveToToday = useMoveTaskToToday();
   const label = deadlineLabel(project.deadline, today);
@@ -52,12 +54,13 @@ export function ProjectCard({
       data-project-id={project.id}
       onPointerDown={onPointerDown}
       onClickCapture={onClickCapture}
-      className={cn("shrink-0", isDragging && "select-none")}
+      style={style}
+      className={cn("email-row-in shrink-0", isDragging && "select-none")}
     >
     {/* Ring inset: ring luar biasa terpotong tepi scrollport daftar proyek. */}
     <Card
       className={cn(
-        "flex min-w-0 flex-col gap-2 pb-2.5 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
+        "flex min-w-0 flex-col gap-2 pt-3 pb-1.5 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
         isDragging && "scale-[0.98] opacity-60",
         isDragOver && "inset-ring-[3px] inset-ring-sage bg-sage-soft/20",
       )}
@@ -83,10 +86,12 @@ export function ProjectCard({
             <span />
           )}
           <div className="flex shrink-0 items-center gap-1.5">
-            <Badge variant="category">{project.category}</Badge>
+            <span className="inline-flex shrink-0 items-center rounded-full bg-sage-soft/70 px-2 text-xs text-forest">
+              {project.category}
+            </span>
             <span
               className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs text-forest",
+                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 text-xs text-forest",
                 health.badge,
               )}
             >
@@ -127,9 +132,10 @@ export function ProjectCard({
 
       <div className="-mx-4 border-t border-sand" />
 
+      {/* -mt-1: teks ter-center di baris setinggi tombol 32px, jarak visualnya ke garis disamakan dengan progress bar ke garis. */}
       {next ? (
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm text-forest" title={next.title}>
+        <div className="-mt-1 flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-xs text-forest" title={next.title}>
             Next: {next.title}
           </span>
           {next.dueDate === today ? (
@@ -143,27 +149,31 @@ export function ProjectCard({
               Hari ini
             </button>
           ) : (
-            <IconButton
-              aria-label="Angkat ke tugas hari ini"
-              title="Angkat ke tugas hari ini"
-              disabled={moveToToday.isPending}
-              onClick={() => moveToToday.mutate({ id: next.id, today })}
-            >
-              <ArrowUpToLine size={16} aria-hidden />
-            </IconButton>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <IconButton
+                  aria-label="Angkat ke tugas hari ini"
+                  disabled={moveToToday.isPending}
+                  onClick={() => moveToToday.mutate({ id: next.id, today })}
+                >
+                  <ArrowUpToLine size={16} aria-hidden />
+                </IconButton>
+              </TooltipTrigger>
+              <TooltipContent>Angkat ke tugas hari ini</TooltipContent>
+            </Tooltip>
           )}
         </div>
       ) : (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm text-forest-muted">
+          <span className="min-w-0 flex-1 truncate text-xs text-forest-muted">
             Belum ada langkah berikutnya
           </span>
           <button
             type="button"
             onClick={() => onAddStep(project)}
-            className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-sm text-forest underline-offset-2 hover:underline"
+            className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius-control)] px-2 text-xs text-forest underline underline-offset-2"
           >
-            + Tambah langkah
+            Langkah baru
           </button>
         </div>
       )}

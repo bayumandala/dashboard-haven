@@ -9,7 +9,14 @@ import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
 import { useNearFullFill } from "../../hooks/useNearFullFill";
 import { cn } from "../../lib/cn";
 import { nowIso } from "../../lib/dates";
-import { formatEdited, formatNoteDate, noteTitle, upsertQuickNote, type QuickNote } from "./quickNotes";
+import {
+  formatEdited,
+  formatNoteDate,
+  noteEditorMinHeight,
+  noteTitle,
+  upsertQuickNote,
+  type QuickNote,
+} from "./quickNotes";
 
 const LIST_KEY = "quick_notes_list";
 const LEGACY_KEY = "quick_notes";
@@ -62,6 +69,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
   const [notes, setNotes] = useState<QuickNote[]>([]);
   const [editing, setEditing] = useState<QuickNote | null>(null);
   const [editingSaved, setEditingSaved] = useState(false);
+  const [editorMinHeight, setEditorMinHeight] = useState<number | null>(null);
   const [saveError, setSaveError] = useState(false);
   const notesRef = useRef<QuickNote[]>([]);
   const editingRef = useRef<QuickNote | null>(null);
@@ -98,6 +106,8 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
   function openNote(note: QuickNote | null): void {
     const now = nowIso();
     const draft: QuickNote = note ?? { id: newId(), body: "", createdAt: now, updatedAt: now };
+    const root = rootRef.current;
+    setEditorMinHeight(root ? noteEditorMinHeight(root.offsetWidth, root.offsetHeight) : null);
     editingRef.current = draft;
     setEditing(draft);
     setEditingSaved(note !== null);
@@ -110,6 +120,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
     editingRef.current = null;
     setEditing(null);
     setEditingSaved(false);
+    setEditorMinHeight(null);
     onEditingChange?.(false);
   }
 
@@ -137,6 +148,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
     <Card
       ref={rootRef}
       compact
+      style={editing ? { minHeight: editorMinHeight ?? undefined } : undefined}
       className={cn(
         "flex min-h-42 flex-col gap-2",
         editing ? "flex-1" : fillLeftover && "lg:flex-1",
@@ -216,12 +228,16 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
             {notes.length === 0 ? (
               <li className="px-1 py-2 text-sm text-forest-muted">Belum ada catatan.</li>
             ) : (
-              notes.map((note) => (
+              notes.map((note, i) => (
                 <li key={note.id} className="border-b border-sand last:border-b-0">
                   <button
                     type="button"
                     onClick={() => openNote(note)}
-                    className="flex w-full items-baseline gap-2 px-1 py-2 text-left transition-colors hover:bg-sand/50"
+                    className={cn(
+                      "flex w-full items-baseline gap-2 px-1 py-2 text-left transition-colors hover:bg-sand/50",
+                      i === 0 && "rounded-t-[var(--radius-control)]",
+                      i === notes.length - 1 && "rounded-b-[var(--radius-control)]",
+                    )}
                   >
                     <span className="min-w-0 flex-1 truncate text-sm text-forest">
                       {noteTitle(note.body)}

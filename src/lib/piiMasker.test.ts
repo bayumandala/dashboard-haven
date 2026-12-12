@@ -123,13 +123,43 @@ describe("buildMaskedSummaryPrompt", () => {
     expect(prompt).not.toContain("Budi Santoso");
     expect(prompt).not.toContain("PT Maju");
     expect(prompt).toContain("[EMAIL_1]");
+    expect(prompt).toContain("seluruh riwayat thread");
+    expect(prompt).toContain("email terakhir");
+    expect(prompt).toContain("[Email Terakhir]");
     expect(prompt).toContain("Inti");
-    expect(prompt).toContain("Aksi/Keputusan");
-    expect(prompt).toContain("Tenggat");
-    expect(prompt).toContain("Pertahankan");
+    expect(prompt).toContain("Aksi:");
+    expect(prompt).toContain("Baris 1");
+    expect(prompt).toContain("Tenggat:");
+    expect(prompt).toContain("Pertahankan persis token samaran yang sudah ada di teks");
+    expect(prompt).toContain("jangan pernah membuat placeholder baru sendiri");
+    // Instruksi tidak boleh memancing placeholder dengan contoh token kurung siku.
+    const instruction = prompt.slice(0, prompt.indexOf(mask.maskedText));
+    expect(instruction).not.toContain("[ENTITAS_1]");
+    expect(instruction).not.toContain("[EMAIL_1]");
+    expect(prompt).toContain("Contoh output ideal:");
+    expect(prompt).toContain(
+      "Rapat koordinasi proyek dijadwalkan ulang ke Kamis karena ruangan belum tersedia, tanpa perubahan agenda.\n" +
+        "Aksi: Budi mengonfirmasi kehadiran peserta sebelum rapat.\n" +
+        "Tenggat: Kamis pukul 10.00.",
+    );
     // Round-trip pada teks ter-samarkan (bukan instruksi prompt) tetap akurat.
     expect(unmaskSensitiveText(mask.maskedText, mask.replacements)).toContain(
       "budi@kantor.example",
     );
+  });
+
+  it("tanpa token samaran: nama ditulis apa adanya tanpa contoh placeholder", () => {
+    const { prompt, mask } = buildMaskedSummaryPrompt({
+      senderName: "Sari",
+      subject: "Catatan rapat",
+      body: "Rapat di Semarang membahas jadwal liputan lapangan minggu depan.",
+      customKeywords: [],
+    });
+
+    expect(Object.keys(mask.replacements)).toHaveLength(0);
+    expect(prompt).toContain("apa adanya tanpa menyamarkan");
+    expect(prompt).not.toContain("[ENTITAS_1]");
+    expect(prompt).not.toContain("placeholder baru sendiri");
+    expect(prompt).toContain("Contoh output ideal:");
   });
 });

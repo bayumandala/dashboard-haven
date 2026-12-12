@@ -88,7 +88,7 @@ export function TopBar() {
   }
 
   return (
-    <div className="sticky top-0 z-10 bg-cream px-3 pt-2">
+    <div className="sticky top-0 z-10 bg-cream px-3 pt-3">
       <header className="relative flex min-h-12 items-center justify-between gap-2 rounded-[var(--radius-card)] border border-sand bg-cream px-3 shadow-[var(--shadow-card)] sm:px-4">
         <div className="flex shrink-0 items-center">
           <img src={headerHaven} alt="Haven" className="h-8 w-auto object-contain" />

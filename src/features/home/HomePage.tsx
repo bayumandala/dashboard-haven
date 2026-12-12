@@ -5,6 +5,7 @@ import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import type { CalendarEvent } from "../../types/domain";
 import { AgendaList } from "../calendar/AgendaList";
+import { EventDetailDialog } from "../calendar/EventDetailDialog";
 import { EventDialog } from "../calendar/EventDialog";
 import { MiniCalendar } from "../calendar/MiniCalendar";
 import { useNearFullFill } from "../../hooks/useNearFullFill";
@@ -29,6 +30,7 @@ export function HomePage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [noteEditing, setNoteEditing] = useState(false);
+  const [viewingEvent, setViewingEvent] = useState<CalendarEvent | null>(null);
 
   function openAdd(): void {
     setEditingEvent(null);
@@ -79,10 +81,10 @@ export function HomePage() {
                 </Tooltip>
               }
             />
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto [overflow-x:clip]">
               <AgendaList
                 selectedDate={selectedDate}
-                onEdit={openEdit}
+                onOpenExternal={setViewingEvent}
                 onSignatureChange={setAgendaSignature}
               />
             </div>
@@ -93,10 +95,17 @@ export function HomePage() {
             selectedDate={selectedDate}
             event={editingEvent}
           />
+          <EventDetailDialog
+            event={viewingEvent}
+            onOpenChange={(open) => {
+              if (!open) setViewingEvent(null);
+            }}
+            onEdit={openEdit}
+          />
         </div>
       }
       center={
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
           <h1 className="sr-only">Beranda Haven</h1>
           <QuickCaptureBar />
           <TodayTasksPanel today={today} />

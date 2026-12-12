@@ -2,8 +2,8 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { invalidate, qk } from "../../app/queryClient";
 import {
   createLocalEvent,
+  listEventDotsInRange,
   listEventLocations,
-  listEventStartsInRange,
   listEventsInRange,
   restoreLocalEvent,
   softDeleteLocalEvent,
@@ -12,12 +12,12 @@ import {
 import { addDays, localDayBoundsUtc, toLocalDate } from "../../lib/dates";
 import type { LocalEventInput } from "../../lib/validation";
 import { buildMonthGrid } from "../../lib/monthGrid";
-import type { CalendarEvent, ID, LocalDate } from "../../types/domain";
+import type { CalendarEvent, EventSource, ID, LocalDate } from "../../types/domain";
 
 export function useMonthEventDays(ym: string) {
   return useQuery({
     queryKey: qk.eventsMonth(ym),
-    queryFn: async (): Promise<Map<LocalDate, number>> => {
+    queryFn: async (): Promise<Map<LocalDate, EventSource[]>> => {
       const [yearText, monthText] = ym.split("-");
       const year = Number(yearText);
       const month0 = Number(monthText) - 1;
@@ -26,13 +26,15 @@ export function useMonthEventDays(ym: string) {
       const last = grid[41]?.date as LocalDate;
       const { startUtc } = localDayBoundsUtc(first);
       const { endUtc } = localDayBoundsUtc(addDays(last, 1));
-      const starts = await listEventStartsInRange(startUtc, endUtc);
-      const counts = new Map<LocalDate, number>();
-      for (const iso of starts) {
-        const day = toLocalDate(new Date(iso));
-        counts.set(day, (counts.get(day) ?? 0) + 1);
+      const dots = await listEventDotsInRange(startUtc, endUtc);
+      const byDay = new Map<LocalDate, EventSource[]>();
+      for (const dot of dots) {
+        const day = toLocalDate(new Date(dot.startTime));
+        const list = byDay.get(day);
+        if (list) list.push(dot.source);
+        else byDay.set(day, [dot.source]);
       }
-      return counts;
+      return byDay;
     },
   });
 }

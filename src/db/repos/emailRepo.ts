@@ -1,7 +1,7 @@
 import { getDb } from "../client";
 import { newId } from "../id";
 import { nowIso } from "../../lib/dates";
-import type { ProcessedEmailDigest } from "../../lib/emailDigest";
+import { MAX_CLEANED_BODY, type ProcessedEmailDigest } from "../../lib/emailDigest";
 import type {
   EmailCategory,
   EmailDigest,
@@ -69,24 +69,15 @@ export async function upsertDigests(
   let updated = 0;
 
   for (const item of items) {
-    const cleanedBody = item.cleanedBody ? item.cleanedBody.slice(0, 4000) : null;
+    const cleanedBody = item.cleanedBody ? item.cleanedBody.slice(0, MAX_CLEANED_BODY) : null;
 
-    // 1) Baris dengan entry_id yang sama persis.
+    // Baris dengan entry_id yang sama persis. Setiap email punya baris
+    // tersendiri; thread yang sama tidak digabung ke satu baris lagi.
     const byEntry = await db.select<{ id: ID }[]>(
       "SELECT id FROM email_digests WHERE entry_id = $1",
       [item.entryId],
     );
-    let existingId = byEntry[0]?.id ?? null;
-
-    // 2) Baris lama pada thread (conversation_id) yang sama: perbarui baris itu
-    //    agar triage_status, linked_project_id, dan ai_summary milik user tetap utuh.
-    if (!existingId && item.conversationId) {
-      const byConversation = await db.select<{ id: ID }[]>(
-        "SELECT id FROM email_digests WHERE conversation_id = $1 AND entry_id <> $2 ORDER BY received_at DESC LIMIT 1",
-        [item.conversationId, item.entryId],
-      );
-      existingId = byConversation[0]?.id ?? null;
-    }
+    const existingId = byEntry[0]?.id ?? null;
 
     if (existingId) {
       await db.execute(
@@ -172,6 +163,14 @@ export async function linkProject(id: ID, projectId: ID | null): Promise<void> {
   await db.execute(
     "UPDATE email_digests SET linked_project_id = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL",
     [id, projectId, nowIso()],
+  );
+}
+
+export async function clearAiSummary(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE email_digests SET ai_summary = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL",
+    [id, nowIso()],
   );
 }
 

@@ -17,7 +17,7 @@ export function HomeGrid(props: {
         </DriftColumn>
       </section>
       <section className="home-center" aria-label="Area Fokus Utama">
-        <DriftColumn index={1} total={4}>
+        <DriftColumn index={1} total={4} className="lg:h-full">
           <div className="home-center-inner">
             {center}
           </div>

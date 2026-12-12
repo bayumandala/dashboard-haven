@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { qk } from "../../app/queryClient";
@@ -14,13 +14,14 @@ import { EmailDigestCard } from "./EmailDigestCard";
 import { useEmailDigests, useEmailSyncNow } from "./useEmailDigests";
 
 const FILTERS: readonly (EmailCategory | "Semua")[] = ["Semua", "Action", "Schedule", "FYI"];
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export interface EmailDigestPanelProps {
   today: LocalDate;
 }
 
 export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
-  const [category, setCategory] = useState<EmailCategory | "Semua">("Semua");
+  const [category, setCategory] = useState<EmailCategory | "Semua">("Action");
   const [activeAiDigest, setActiveAiDigest] = useState<EmailDigest | null>(null);
   const filterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { data, isPending, isError } = useEmailDigests(category);
@@ -46,67 +47,184 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
     filterRefs.current[next]?.focus();
   }
 
+  // Pill indikator aktif bergeser mengikuti gaya motion TabNav (menu Home–Daily Review).
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const activeIndex = FILTERS.indexOf(category);
+  const [pill, setPill] = useState<{ left: number; right: number; top: number; height: number } | null>(
+    null,
+  );
+  const [pillTransition, setPillTransition] = useState("none");
+  const [hoverPill, setHoverPill] = useState<{
+    index: number;
+    left: number;
+    width: number;
+    top: number;
+    height: number;
+  } | null>(null);
+  const prevIndexRef = useRef<number | null>(null);
+  const trackWidthRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+
+  const measurePill = useCallback(
+    (animate: boolean) => {
+      const track = trackRef.current;
+      const el = filterRefs.current[activeIndex];
+      if (!track || !el || activeIndex < 0) return;
+      const left = el.offsetLeft;
+      const right = track.clientWidth - (el.offsetLeft + el.offsetWidth);
+      trackWidthRef.current = track.clientWidth;
+      const prev = prevIndexRef.current;
+      prevIndexRef.current = activeIndex;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (!animate || reduced || prev === null || prev === activeIndex) {
+        setPillTransition("none");
+        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
+        return;
+      }
+      setPillTransition(
+        activeIndex > prev
+          ? `right 240ms ${EASE} 0ms, left 260ms ${EASE} 45ms`
+          : `left 240ms ${EASE} 0ms, right 260ms ${EASE} 45ms`,
+      );
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
+      });
+    },
+    [activeIndex],
+  );
+
+  const measurePillRef = useRef(measurePill);
+  useLayoutEffect(() => {
+    measurePillRef.current = measurePill;
+  }, [measurePill]);
+
+  useLayoutEffect(() => {
+    measurePill(true);
+  }, [measurePill, activeIndex]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (track.clientWidth === trackWidthRef.current) return;
+      setHoverPill(null);
+      measurePillRef.current(false);
+    });
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
+
+  useLayoutEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
   return (
-    <div id="email-digest-panel">
-      <Card compact className="flex flex-col gap-3">
+    <div id="email-digest-panel" className="flex min-h-0 flex-1 flex-col">
+      <Card compact className="flex min-h-0 flex-1 flex-col gap-3">
         <SectionHeader
-          title="Rangkuman Email 48 Jam"
+          className="shrink-0"
+          title="Rangkuman Email"
           right={
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => syncNow.mutate()}
-                  disabled={syncNow.isPending}
-                  aria-label="Segarkan rangkuman email"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-50 sm:h-8 sm:w-8"
-                >
-                  <RefreshCw
-                    size={14}
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div
+                ref={trackRef}
+                role="radiogroup"
+                aria-label="Filter kategori email"
+                onKeyDown={handleFilterKeyDown}
+                onMouseLeave={() => setHoverPill(null)}
+                className="relative flex items-center gap-0.5 rounded-full border border-sand bg-cream p-0.5"
+              >
+                {hoverPill && hoverPill.index !== activeIndex ? (
+                  <span
                     aria-hidden
-                    className={cn(syncNow.isPending && "animate-spin")}
+                    className="pointer-events-none absolute z-0 rounded-full bg-sand/60"
+                    style={{
+                      left: hoverPill.left,
+                      width: hoverPill.width,
+                      top: hoverPill.top,
+                      height: hoverPill.height,
+                    }}
                   />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>Segarkan</TooltipContent>
-            </Tooltip>
+                ) : null}
+                {pill ? (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute z-0 rounded-full bg-[var(--color-forest)] motion-reduce:transition-none"
+                    style={{
+                      left: pill.left,
+                      right: pill.right,
+                      top: pill.top,
+                      height: pill.height,
+                      transition: pillTransition,
+                    }}
+                  />
+                ) : null}
+                {FILTERS.map((option, i) => (
+                  <button
+                    key={option}
+                    ref={(el) => {
+                      filterRefs.current[i] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === option}
+                    tabIndex={category === option ? 0 : -1}
+                    onClick={() => setCategory(option)}
+                    onMouseEnter={(e) =>
+                      setHoverPill({
+                        index: i,
+                        left: e.currentTarget.offsetLeft,
+                        width: e.currentTarget.offsetWidth,
+                        top: e.currentTarget.offsetTop,
+                        height: e.currentTarget.offsetHeight,
+                      })
+                    }
+                    className={cn(
+                      "relative z-10 rounded-full px-2 py-0.5 text-xs transition-colors duration-200",
+                      category === option
+                        ? "font-medium text-cream"
+                        : "text-forest-muted hover:text-forest",
+                    )}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => syncNow.mutate()}
+                    disabled={syncNow.isPending}
+                    aria-label="Segarkan rangkuman email"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      size={11}
+                      aria-hidden
+                      className={cn(syncNow.isPending && "animate-spin")}
+                    />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Segarkan</TooltipContent>
+              </Tooltip>
+            </div>
           }
         />
 
         {isOffline ? (
-          <p className="rounded-[var(--radius-control)] bg-sand/60 px-3 py-2 text-sm text-forest-muted">
+          <p className="shrink-0 rounded-[var(--radius-control)] bg-sand/60 px-3 py-2 text-sm text-forest-muted">
             Classic Outlook sedang tertutup. Menampilkan cache terakhir.
           </p>
         ) : null}
-
-        <div
-          role="radiogroup"
-          aria-label="Filter kategori email"
-          onKeyDown={handleFilterKeyDown}
-          className="grid w-full grid-cols-4 gap-0.5 rounded-full border border-sand bg-cream p-0.5"
-        >
-          {FILTERS.map((option, i) => (
-            <button
-              key={option}
-              ref={(el) => {
-                filterRefs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={category === option}
-              tabIndex={category === option ? 0 : -1}
-              onClick={() => setCategory(option)}
-              className={cn(
-                "min-h-11 rounded-full px-2.5 text-xs transition-colors sm:min-h-9",
-                category === option
-                  ? "bg-[var(--color-forest)] font-medium text-cream"
-                  : "text-forest-muted hover:bg-sand/60 hover:text-forest",
-              )}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
 
         {isPending ? (
           <p className="text-sm text-forest-muted">Memuat rangkuman email…</p>
@@ -123,13 +241,17 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
             }
           />
         ) : (
-          <div className="flex flex-col gap-2">
-            {data.map((digest) => (
+          <div
+            key={category}
+            className="flex flex-col gap-2 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:[scrollbar-gutter:stable]"
+          >
+            {data.map((digest, i) => (
               <EmailDigestCard
                 key={digest.id}
                 digest={digest}
                 today={today}
                 onAiSummary={(item) => setActiveAiDigest(item)}
+                style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
               />
             ))}
           </div>

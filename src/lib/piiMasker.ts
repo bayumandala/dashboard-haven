@@ -107,13 +107,22 @@ export function buildMaskedSummaryPrompt(params: {
 }): { prompt: string; mask: MaskResult } {
   const combined = `Pengirim: ${params.senderName}\nSubjek: ${params.subject}\n\n${params.body}`;
   const mask = maskSensitiveText(combined, params.customKeywords);
+  const hasTokens = Object.keys(mask.replacements).length > 0;
   const prompt = [
-    "Ringkas email berikut dalam Bahasa Indonesia yang singkat dan jelas.",
-    "Tulis ringkasan maksimal 2-3 poin, mencakup bila tersedia:",
-    "- Inti: isi utama email.",
-    "- Aksi/Keputusan: tindakan atau keputusan yang diminta/diambil.",
-    "- Tenggat: batas waktu atau jadwal penting.",
-    "Pertahankan persis apa adanya semua token dalam kurung siku pada teks ter-samarkan di bawah ini; jangan menerjemahkan, mengubah, atau menghapus token tersebut.",
+    "Baca seluruh riwayat thread email berikut untuk memahami konteks, lalu fokus review inti dan maksud email terakhir (bagian [Email Terakhir] bila ada) dalam Bahasa Indonesia.",
+    "Aturan wajib:",
+    "- Tanpa kalimat pembuka, tanpa bullet, tanpa bold/markdown.",
+    "- Baris 1: satu paragraf singkat berisi Inti dan maksud utama email terakhir sesuai konteks diskusi sebelumnya (nyatakan jelas jika hanya update/FYI).",
+    "- Baris 2: tulis 'Aksi: <tindakan konkret & PIC yang harus bertindak>' (hapus baris ini jika tidak ada tindakan yang diminta).",
+    "- Baris 3: tulis 'Tenggat: <jadwal/batas waktu eksplisit>' (hapus baris ini jika tidak ada tenggat tertulis).",
+    "- Hanya gunakan fakta eksplisit dari thread; jangan mengarang tenggat, PIC, atau keputusan.",
+    hasTokens
+      ? "- Pertahankan persis token samaran yang sudah ada di teks, dan jangan pernah membuat placeholder baru sendiri."
+      : "- Tulis semua nama orang, perusahaan, dan lokasi apa adanya tanpa menyamarkan.",
+    "Contoh output ideal:",
+    "Rapat koordinasi proyek dijadwalkan ulang ke Kamis karena ruangan belum tersedia, tanpa perubahan agenda.",
+    "Aksi: Budi mengonfirmasi kehadiran peserta sebelum rapat.",
+    "Tenggat: Kamis pukul 10.00.",
     "",
     mask.maskedText,
   ].join("\n");

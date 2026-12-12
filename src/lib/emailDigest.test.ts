@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RawEmail } from "../types/integrations";
 import {
   buildEmailDigests,
+  cleanBodyForAi,
   classifyEmail,
   extractSummary,
   stripCorporateNoise,
@@ -103,6 +104,35 @@ describe("stripCorporateNoise", () => {
   });
 });
 
+describe("cleanBodyForAi", () => {
+  it("menghapus signature/disclaimer tanpa memotong riwayat reply", () => {
+    const body = [
+      "Mohon review laporan final.",
+      "",
+      "Best regards,",
+      "Budi Santoso",
+      "Staff IT | PT Maju Bersama",
+      "",
+      "-----Original Message-----",
+      "From: Siti <siti@kantor.example>",
+      "Sent: Senin",
+      "> kutipan lama tetap terbaca sebagai konteks.",
+      "",
+      "CONFIDENTIALITY NOTICE: pesan ini rahasia.",
+      "Baris lanjutan disclaimer harus hilang.",
+    ].join("\n");
+    const cleaned = cleanBodyForAi(body);
+    expect(cleaned).toContain("Mohon review laporan final.");
+    expect(cleaned).toContain("Original Message");
+    expect(cleaned).toContain("From: Siti");
+    expect(cleaned).toContain("kutipan lama tetap terbaca");
+    expect(cleaned).not.toContain("Staff IT");
+    expect(cleaned).not.toContain("Budi Santoso");
+    expect(cleaned).not.toContain("CONFIDENTIALITY NOTICE");
+    expect(cleaned).not.toContain("Baris lanjutan disclaimer");
+  });
+});
+
 describe("classifyEmail", () => {
   it("Schedule dari MessageClass meeting dan lampiran kalender", () => {
     expect(
@@ -169,7 +199,7 @@ describe("extractSummary", () => {
 });
 
 describe("buildEmailDigests", () => {
-  it("mendeduplikasi thread berdasarkan conversationId (ambil terbaru, hitung threadCount)", () => {
+  it("memisahkan tiap email menjadi digest tersendiri walau conversationId sama", () => {
     const digests = buildEmailDigests([
       raw({
         entryId: "e-old",
@@ -191,9 +221,9 @@ describe("buildEmailDigests", () => {
       }),
     ]);
 
-    expect(digests).toHaveLength(1);
-    expect(digests[0]?.entryId).toBe("e-new");
-    expect(digests[0]?.threadCount).toBe(3);
+    expect(digests).toHaveLength(3);
+    expect(digests.map((d) => d.entryId)).toEqual(["e-new", "e-mid", "e-old"]);
+    expect(digests.every((d) => d.threadCount === 1)).toBe(true);
     expect(digests[0]?.subject).toBe("Re: Laporan (final)");
     expect(digests[0]?.category).toBe("Action");
     expect(digests[0]?.extractiveSummary).toContain("Mohon review versi final");
@@ -225,5 +255,65 @@ describe("buildEmailDigests", () => {
     expect(digests[0]?.cleanedBody).toContain("Please confirm the schedule");
     expect(digests[0]?.cleanedBody).not.toContain("CONFIDENTIALITY NOTICE");
     expect(digests[0]?.category).toBe("Action");
+  });
+
+  it("tiap digest terpisah: cleanedBody dan Lapis 1 hanya dari emailnya sendiri", () => {
+    const digests = buildEmailDigests([
+      raw({
+        entryId: "e-new",
+        receivedAt: "2026-12-12T03:00:00.000Z",
+        subject: "Re: Laporan (final)",
+        bodyText: "Berikut notulen rapat final untuk diketahui bersama.",
+      }),
+      raw({
+        entryId: "e-old",
+        receivedAt: "2026-12-12T01:00:00.000Z",
+        subject: "Re: Laporan",
+        bodyText: "Mohon review versi awal paling lambat Jumat.\n\nBest regards,\nBudi Santoso\nStaff IT",
+      }),
+      raw({
+        entryId: "e-mid",
+        receivedAt: "2026-12-12T02:00:00.000Z",
+        subject: "Re: Laporan",
+        bodyText: "Versi tengah sudah diperbaiki sesuai masukan.",
+      }),
+    ]);
+
+    expect(digests).toHaveLength(3);
+    const cleanedBody = digests[0]?.cleanedBody ?? "";
+    expect(cleanedBody).toContain("Berikut notulen rapat final");
+    expect(cleanedBody).not.toContain("[Konteks Sebelumnya]");
+    expect(cleanedBody).not.toContain("[Email Terakhir]");
+    expect(cleanedBody).not.toContain("Mohon review versi awal");
+    expect(cleanedBody).not.toContain("Versi tengah");
+    expect(digests[0]?.category).toBe("FYI");
+    expect(digests[0]?.extractiveSummary).toContain("Berikut notulen rapat final");
+    expect(digests[0]?.extractiveSummary).not.toContain("Mohon review versi awal");
+    // Digest e-old berdiri sendiri dengan isinya sendiri.
+    expect(digests[2]?.entryId).toBe("e-old");
+    expect(digests[2]?.cleanedBody).toContain("Mohon review versi awal");
+    expect(digests[2]?.cleanedBody).not.toContain("Staff IT");
+    expect(digests[2]?.cleanedBody).not.toContain("Berikut notulen rapat final");
+  });
+
+  it("cleanedBody tiap email tetap <= 8000", () => {
+    const digests = buildEmailDigests([
+      raw({
+        entryId: "e-old",
+        receivedAt: "2026-12-12T01:00:00.000Z",
+        bodyText: "Konteks lama. ".repeat(1000),
+      }),
+      raw({
+        entryId: "e-new",
+        receivedAt: "2026-12-12T03:00:00.000Z",
+        bodyText: "Email terakhir unik untuk direview.",
+      }),
+    ]);
+    expect(digests).toHaveLength(2);
+    const cleanedBody = digests[0]?.cleanedBody ?? "";
+    expect(cleanedBody.length).toBeLessThanOrEqual(8000);
+    expect(cleanedBody).toContain("Email terakhir unik untuk direview.");
+    expect(digests[1]?.cleanedBody.length).toBeLessThanOrEqual(8000);
+    expect(digests[1]?.cleanedBody).toContain("Konteks lama.");
   });
 });

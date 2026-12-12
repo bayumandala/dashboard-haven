@@ -27,7 +27,7 @@ export function RoundCheckbox({
       <span
         aria-hidden
         className={cn(
-          "inline-flex size-[var(--size-checkbox)] items-center justify-center rounded-full border text-forest",
+          "inline-flex size-[var(--size-checkbox)] items-center justify-center rounded-full border text-forest transition-colors duration-200",
           checked
             ? "border-[var(--color-sage-strong)] bg-sage-soft"
             : "border-[var(--color-control-border)] bg-cream hover:border-[var(--color-sage-strong)]",

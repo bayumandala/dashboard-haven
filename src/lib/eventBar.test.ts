@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_BAR_CLASS, eventBarKind } from "./eventBar";
+import {
+  EVENT_BAR_CLASS,
+  EVENT_SOURCE_DOT_CLASS,
+  eventBarKind,
+  pickEventDotSources,
+} from "./eventBar";
 
 describe("eventBarKind", () => {
   it("maps local confirmed to local", () => {
@@ -29,12 +34,49 @@ describe("eventBarKind", () => {
   });
 });
 
+describe("EVENT_SOURCE_DOT_CLASS", () => {
+  it("colors each source", () => {
+    expect(EVENT_SOURCE_DOT_CLASS.local).toBe("bg-sage-strong");
+    expect(EVENT_SOURCE_DOT_CLASS.outlook).toBe("bg-outlook");
+    expect(EVENT_SOURCE_DOT_CLASS.google).toBe("bg-google");
+  });
+});
+
+describe("pickEventDotSources", () => {
+  it("prioritizes one representative per source when events exceed max dots", () => {
+    expect(
+      pickEventDotSources(["outlook", "outlook", "outlook", "outlook", "google", "local"]),
+    ).toEqual(["outlook", "google", "local"]);
+  });
+
+  it("fills remaining slots with extra events after representatives", () => {
+    expect(pickEventDotSources(["local", "local", "outlook"])).toEqual([
+      "local",
+      "outlook",
+      "local",
+    ]);
+  });
+
+  it("caps repeated single-source events at max dots", () => {
+    expect(pickEventDotSources(["google", "google", "google", "google"])).toEqual([
+      "google",
+      "google",
+      "google",
+    ]);
+  });
+
+  it("returns empty for no events", () => {
+    expect(pickEventDotSources([])).toEqual([]);
+  });
+});
+
 describe("EVENT_BAR_CLASS", () => {
   it("provides a class for every kind", () => {
-    expect(EVENT_BAR_CLASS.local).toBe("bg-control-border");
-    expect(EVENT_BAR_CLASS["work-confirmed"]).toBe("bg-sage-strong");
+    expect(EVENT_BAR_CLASS.local).toBe("bg-sage-strong");
+    expect(EVENT_BAR_CLASS["work-confirmed"]).toBe("bg-outlook");
     expect(EVENT_BAR_CLASS["work-tentative"]).toContain("repeating-linear-gradient");
-    expect(EVENT_BAR_CLASS.personal).toBe("bg-event-personal");
+    expect(EVENT_BAR_CLASS["work-tentative"]).toContain("var(--color-outlook)");
+    expect(EVENT_BAR_CLASS.personal).toBe("bg-google");
     expect(EVENT_BAR_CLASS.declined).not.toBe("");
   });
 });

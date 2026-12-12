@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import init001 from "./001_init.sql?raw";
 import m2EmailBody002 from "./002_m2_email_body.sql?raw";
+import eventBody003 from "./003_event_body.sql?raw";
 
 export interface Migration {
   version: number;
@@ -11,4 +12,5 @@ export interface Migration {
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "init", sql: init001 },
   { version: 2, name: "m2_email_body", sql: m2EmailBody002 },
+  { version: 3, name: "event_body", sql: eventBody003 },
 ];

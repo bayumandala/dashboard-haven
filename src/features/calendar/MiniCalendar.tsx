@@ -7,10 +7,11 @@ import { buildMonthGrid, WEEKDAY_LABELS_ID } from "../../lib/monthGrid";
 import { addDays, formatLongId, parseLocalDate, todayLocal } from "../../lib/dates";
 import { cn } from "../../lib/cn";
 import { useUiStore } from "../../stores/uiStore";
-import type { LocalDate } from "../../types/domain";
+import { EVENT_SOURCE_DOT_CLASS, pickEventDotSources } from "../../lib/eventBar";
+import type { EventSource, LocalDate } from "../../types/domain";
 import { useMonthEventDays } from "./useEvents";
 
-const EMPTY_EVENT_DAYS = new Map<LocalDate, number>();
+const EMPTY_EVENT_DAYS = new Map<LocalDate, EventSource[]>();
 
 interface ViewMonth {
   year: number;
@@ -353,8 +354,9 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
             {grid.slice(weekIndex * 7, weekIndex * 7 + 7).map((cell) => {
               const isSelected = cell.date === selectedDate;
               const isToday = cell.date === today;
-              const eventCount = eventDays.get(cell.date) ?? 0;
-              const dotCount = Math.min(eventCount, 3);
+              const eventSources = eventDays.get(cell.date) ?? [];
+              const eventCount = eventSources.length;
+              const dotSources = pickEventDotSources(eventSources, 3);
               const isTabStop = selectedInGrid ? isSelected : cell.date === fallbackTabDate;
               const dayNumber = parseLocalDate(cell.date).getDate();
               return (
@@ -382,17 +384,17 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
                     )}
                   >
                     <span>{dayNumber}</span>
-                    {dotCount > 0 ? (
+                    {dotSources.length > 0 ? (
                       <span
                         aria-hidden="true"
                         className="absolute bottom-0.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5"
                       >
-                        {Array.from({ length: dotCount }, (_, i) => (
+                        {dotSources.map((source, i) => (
                           <span
                             key={i}
                             className={cn(
                               "size-1 rounded-full",
-                              isSelected ? "bg-[#F7F5F0]" : "bg-sage-strong",
+                              isSelected ? "bg-[#F7F5F0]" : EVENT_SOURCE_DOT_CLASS[source],
                             )}
                           />
                         ))}

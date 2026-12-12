@@ -64,6 +64,7 @@ export interface CalendarEvent {
   title: string;
   location: string | null;
   meetingUrl: string | null;
+  body: string | null;
   startTime: IsoDateTime;
   endTime: IsoDateTime;
   isAllDay: boolean;

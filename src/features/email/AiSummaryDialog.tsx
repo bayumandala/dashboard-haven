@@ -83,7 +83,8 @@ export function AiSummaryDialog({ digest, open, onOpenChange }: AiSummaryDialogP
     try {
       const response = await invoke<string>("summarize_masked_email", {
         provider,
-        maskedPrompt: prompt,
+        // Gemini: Rust memasang systemInstruction + schema JSON sendiri; OpenAI tetap butuh prompt lengkap.
+        maskedPrompt: provider === "gemini" ? mask.maskedText : prompt,
       });
       if (response === "API_KEY_MISSING") {
         setApiKeyMissing(true);
@@ -179,8 +180,8 @@ export function AiSummaryDialog({ digest, open, onOpenChange }: AiSummaryDialogP
             ) : null}
             {byokResult ? (
               <div className="rounded-[var(--radius-control)] bg-sage-soft/60 px-3 py-2">
-                <p className="text-xs font-medium text-forest">Ringkasan AI</p>
-                <p className="text-sm text-forest">{byokResult}</p>
+                <p className="text-[10px] font-medium text-forest">Ringkasan AI</p>
+                <p className="whitespace-pre-line text-sm text-forest">{byokResult}</p>
               </div>
             ) : null}
           </>

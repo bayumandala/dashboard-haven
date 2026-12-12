@@ -56,7 +56,7 @@ export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayC
           </Button>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable]">
           {sorted.map((habit) => (
             <HabitRow key={habit.id} habit={habit} today={today} streak={streaks?.[habit.id] ?? 0} />
           ))}

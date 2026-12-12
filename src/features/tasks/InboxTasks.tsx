@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Card } from "../../components/ui/Card";
 import { Collapsible } from "../../components/ui/Collapsible";
 import { toastWithUndo } from "../../components/ui/createdToast";
+import { cn } from "../../lib/cn";
 import type { ID, LocalDate, TaskWithProject } from "../../types/domain";
 import { TaskRow } from "./TaskRow";
 import { useDeleteTask, useMoveTaskToToday, useRestoreTask } from "./useTasks";
@@ -63,7 +64,13 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
   }
 
   return (
-    <Card compact>
+    <Card
+      compact
+      className={cn(
+        open ? undefined : "py-1.5",
+        "transition-[padding] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+      )}
+    >
       <Collapsible open={open} onOpenChange={setOpen} title={`Inbox (${tasks.length})`}>
         {tasks.length === 0 ? (
           <p className="text-sm text-forest-muted">Belum ada tugas di Inbox.</p>
@@ -113,17 +120,21 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
                 </div>
               </div>
             ) : null}
-            {tasks.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                variant="inbox"
-                today={today}
-                onEdit={onEdit}
-                selected={selectedIds.has(task.id)}
-                onSelectedChange={(checked) => toggleSelect(task.id, checked)}
-              />
-            ))}
+            <div className="inbox-scroll flex max-h-[220px] flex-col overflow-y-scroll pr-1 sm:max-h-[160px]">
+              {tasks.map((task, i) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  variant="inbox"
+                  today={today}
+                  onEdit={onEdit}
+                  selected={selectedIds.has(task.id)}
+                  onSelectedChange={(checked) => toggleSelect(task.id, checked)}
+                  className={open ? "task-row-in" : undefined}
+                  style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
+                />
+              ))}
+            </div>
           </div>
         )}
       </Collapsible>

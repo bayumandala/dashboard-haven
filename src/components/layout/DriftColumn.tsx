@@ -13,15 +13,15 @@ interface DriftColumnProps {
 
 /**
  * Wrapper "Directional Drift": konten masuk dari sisi asal perpindahan tab.
- * Kanan (direction 1): stagger index*35ms, masuk dari translateX(16px).
+ * Kanan (direction 1): stagger index*70ms, masuk dari translateX(16px).
  * Kiri (direction -1): urutan dibalik, masuk dari translateX(-16px).
  * Langkah ke-5 ke atas (posisi stagger >= 4) selalu delay 0ms.
- * Awal mount (0): fade halus 120ms tanpa drift.
+ * Awal mount (0): fade halus 120ms tanpa drift (240ms di Home).
  */
 export function DriftColumn({ children, className, index = 0, total = 1 }: DriftColumnProps) {
   const direction = useNavigationDirection();
   const step = direction === 1 ? index : direction === -1 ? Math.max(0, total - 1 - index) : 0;
-  const delay = direction !== 0 && step < 4 ? step * 35 : 0;
+  const delay = direction !== 0 && step < 4 ? step * 70 : 0;
   return (
     <div
       className={cn(

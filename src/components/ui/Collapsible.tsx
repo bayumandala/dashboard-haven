@@ -25,7 +25,7 @@ export function Collapsible({
   return (
     <section
       id={id}
-      className={cn("flex scroll-mt-[calc(var(--topbar-h)+8px)] flex-col gap-1", className)}
+      className={cn("flex scroll-mt-[calc(var(--topbar-h)+8px)] flex-col", open && "gap-1", className)}
     >
       <div className="flex items-center justify-between gap-2">
         <button
@@ -33,7 +33,7 @@ export function Collapsible({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => onOpenChange(!open)}
-          className="pressable flex min-h-8 min-w-0 items-center gap-1 text-left"
+          className={cn("collapsible-toggle flex min-w-0 items-center gap-1 text-left", open ? "min-h-8" : "min-h-5")}
         >
           {open ? (
             <ChevronDown size={16} aria-hidden className="shrink-0 text-forest-muted" />

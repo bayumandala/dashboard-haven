@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { Plus } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -15,6 +24,7 @@ import { useProjectCards, useReorderProjects } from "./useProjects";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 const FILTERS: readonly ProjectFilter[] = ["Kerja", "Pribadi", "Semua"];
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export interface ProjectsPanelProps {
   today: LocalDate;
@@ -126,6 +136,85 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
     filterRefs.current[next]?.focus();
   }
 
+  // Pill indikator aktif bergeser mengikuti gaya motion TabNav (menu Home–Daily Review).
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const filterIndex = FILTERS.indexOf(filter);
+  const [pill, setPill] = useState<{ left: number; right: number; top: number; height: number } | null>(
+    null,
+  );
+  const [pillTransition, setPillTransition] = useState("none");
+  const [hoverPill, setHoverPill] = useState<{
+    index: number;
+    left: number;
+    width: number;
+    top: number;
+    height: number;
+  } | null>(null);
+  const prevIndexRef = useRef<number | null>(null);
+  const trackWidthRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+
+  const measurePill = useCallback(
+    (animate: boolean) => {
+      const track = trackRef.current;
+      const el = filterRefs.current[filterIndex];
+      if (!track || !el || filterIndex < 0) return;
+      const left = el.offsetLeft;
+      const right = track.clientWidth - (el.offsetLeft + el.offsetWidth);
+      trackWidthRef.current = track.clientWidth;
+      const prev = prevIndexRef.current;
+      prevIndexRef.current = filterIndex;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (!animate || reduced || prev === null || prev === filterIndex) {
+        setPillTransition("none");
+        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
+        return;
+      }
+      setPillTransition(
+        filterIndex > prev
+          ? `right 240ms ${EASE} 0ms, left 260ms ${EASE} 45ms`
+          : `left 240ms ${EASE} 0ms, right 260ms ${EASE} 45ms`,
+      );
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
+      });
+    },
+    [filterIndex],
+  );
+
+  const measurePillRef = useRef(measurePill);
+  useLayoutEffect(() => {
+    measurePillRef.current = measurePill;
+  }, [measurePill]);
+
+  useLayoutEffect(() => {
+    measurePill(true);
+  }, [measurePill, filterIndex]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (track.clientWidth === trackWidthRef.current) return;
+      setHoverPill(null);
+      measurePillRef.current(false);
+    });
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
+
+  useLayoutEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
   function openCreate(): void {
     setEditingProject(null);
     setFocusTaskInput(false);
@@ -184,19 +273,38 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
           }
         />
         <div
+          ref={trackRef}
           role="radiogroup"
           aria-label="Filter kategori proyek"
           onKeyDown={handleFilterKeyDown}
+          onMouseLeave={() => setHoverPill(null)}
           className="relative grid w-full grid-cols-3 gap-0.5 rounded-full border border-sand bg-cream p-0.5"
         >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-[#1E252E] transition-[left,width] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            style={{
-              left: `calc(2px + ${FILTERS.indexOf(filter)} * ((100% - 8px) / 3 + 2px))`,
-              width: "calc((100% - 8px) / 3)",
-            }}
-          />
+          {hoverPill && hoverPill.index !== filterIndex ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute z-0 rounded-full bg-sand/60"
+              style={{
+                left: hoverPill.left,
+                width: hoverPill.width,
+                top: hoverPill.top,
+                height: hoverPill.height,
+              }}
+            />
+          ) : null}
+          {pill ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute z-0 rounded-full bg-[#1E252E] motion-reduce:transition-none"
+              style={{
+                left: pill.left,
+                right: pill.right,
+                top: pill.top,
+                height: pill.height,
+                transition: pillTransition,
+              }}
+            />
+          ) : null}
           {FILTERS.map((option, i) => (
             <button
               key={option}
@@ -208,11 +316,20 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
               aria-checked={filter === option}
               tabIndex={filter === option ? 0 : -1}
               onClick={() => setFilter(option)}
+              onMouseEnter={(e) =>
+                setHoverPill({
+                  index: i,
+                  left: e.currentTarget.offsetLeft,
+                  width: e.currentTarget.offsetWidth,
+                  top: e.currentTarget.offsetTop,
+                  height: e.currentTarget.offsetHeight,
+                })
+              }
               className={cn(
-                "relative z-10 h-5 w-full rounded-full bg-transparent px-2.5 text-xs transition-colors",
+                "relative z-10 h-5 w-full rounded-full bg-transparent px-2.5 text-xs transition-colors duration-200",
                 filter === option
                   ? "font-medium text-[#F7F5F0]"
-                  : "text-forest-muted hover:bg-sand/60 hover:text-forest",
+                  : "text-forest-muted hover:text-forest",
               )}
             >
               {option}
@@ -241,8 +358,11 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
           }
         />
       ) : (
-        <div className={cn("flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:-mr-3 lg:pr-1", draggingId && "select-none")}>
-          {data.map((project) => (
+        <div
+          key={filter}
+          className={cn("flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:-mr-3 lg:pr-1", draggingId && "select-none")}
+        >
+          {data.map((project, i) => (
             <ProjectCard
               key={project.id}
               project={project}
@@ -253,6 +373,7 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
               isDragOver={dragOverId === project.id}
               onPointerDown={(e) => handleCardPointerDown(project.id, e)}
               onClickCapture={handleCardClickCapture}
+              style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
             />
           ))}
         </div>

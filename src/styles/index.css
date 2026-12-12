@@ -20,6 +20,10 @@
   --color-danger: #923e28;      /* Terhambat, Overdue (terakota redup) */
   --color-danger-soft: #efd5c9;
   --color-event-personal: #6b7a73; /* agenda Google: abu-zaitun >= 3:1 di atas cream */
+  --color-outlook: #0078d4;       /* biru khas Outlook: bar/dot agenda Outlook */
+  --color-outlook-deep: #0b5a8a;  /* teks tag Outlook di atas tint terang */
+  --color-google: #bc5a50;        /* merah pudar: bar/dot agenda Google */
+  --color-google-deep: #94403a;   /* teks tag Google di atas tint terang */
 
   --font-sans: "Manrope Variable", system-ui, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans Variable", "Manrope Variable", system-ui, sans-serif;
@@ -57,7 +61,7 @@
   --ease-haven: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:root { --topbar-h: 56px; color-scheme: light; }
+:root { --topbar-h: 60px; color-scheme: light; }
 html { scroll-padding-top: var(--topbar-h); }
 html, body, #root { height: 100%; }
 body { @apply bg-cream text-forest font-sans text-base antialiased; }
@@ -130,7 +134,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   }
   .home-grid[data-focus="true"] { grid-template-columns: minmax(0,0fr) minmax(0,1fr) minmax(0,0fr) minmax(0,0fr); }
   .home-side { overflow-y: auto; transition: opacity var(--duration-fade), visibility var(--duration-fade); }
-  .home-center { overflow-y: auto; scrollbar-gutter: stable; padding: var(--space-center-y) 12px var(--space-center-y) var(--space-center-x); }
+  .home-center { overflow-y: auto; padding: var(--space-side); }
+  .home-center-inner { height: 100%; }
   .home-grid[data-focus="true"] .home-side { display: block; opacity: 0; visibility: hidden; pointer-events: none; }
 }
 
@@ -183,13 +188,21 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   from { transform: translateY(4px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+@keyframes email-row-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.email-row-in { animation: email-row-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.task-row-in { animation: email-row-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .drift-from-right { animation: drift-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .drift-from-left { animation: drift-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .drift-fade { animation: drift-fade 120ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.home-grid .drift-from-right, .home-grid .drift-from-left { animation-duration: 520ms; }
+.home-grid .drift-fade { animation-duration: 240ms; }
 .progress-fill {
   transform-origin: left;
-  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: progress-fill 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: progress-fill 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
 }
 .today-pop { animation: today-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both; }
 .month-wave-next, .month-wave-prev {
@@ -205,7 +218,6 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 .month-wave-rapid { --month-shift: 10px; --month-dur: 140ms; }
 .month-title-rapid { --month-title-shift: 10px; --month-title-dur: 140ms; }
 .hijri-fade { animation: drift-fade 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.agenda-fade { animation: drift-fade 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes hijri-up {
   from { transform: translateY(6px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
@@ -247,6 +259,12 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   transition: transform 120ms var(--ease-haven), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .pressable:active:not(:disabled) { transform: scale(0.97); }
+/* Seperti pressable, plus min-height agar judul+simbol Collapsible bergeser halus saat expand (selaras .expand-grid 220ms). */
+.collapsible-toggle {
+  transition: transform 120ms var(--ease-haven), background-color 150ms ease, color 150ms ease,
+    border-color 150ms ease, min-height 220ms var(--ease-haven);
+}
+.collapsible-toggle:active:not(:disabled) { transform: scale(0.97); }
 @keyframes haven-pop-in {
   from { opacity: 0; transform: translateY(4px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -271,6 +289,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 }
 .expand-grid[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
 .expand-grid > div { overflow: hidden; min-height: 0; }
+/* Inbox: perluas wrapper animasi ke padding kanan kartu agar scrollbar sejajar panel lain tanpa terpotong. */
+.expand-grid:has(.inbox-scroll) > div { margin-right: -12px; }
 @keyframes haven-grow-down {
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0 0 0 0); }
@@ -331,12 +351,49 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 [data-height-animating] * { scrollbar-color: transparent transparent; }
 [data-height-animating] *::-webkit-scrollbar-thumb { background: transparent; }
 [data-height-animating] *::-webkit-scrollbar-track { background: transparent; }
+/* Inbox: paksa scrollbar klasik yang selalu terlihat; WebView overlay scrollbar menyembunyikannya. */
+.inbox-scroll { overflow-y: scroll; scrollbar-gutter: stable; }
+.inbox-scroll::-webkit-scrollbar { width: 8px; }
+.inbox-scroll::-webkit-scrollbar-track { background: transparent; }
+.inbox-scroll::-webkit-scrollbar-thumb { background: #8A8471; border-radius: 999px; }
 .task-check-path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
   transition: stroke-dashoffset 220ms var(--ease-haven);
 }
 [data-checked="true"] .task-check-path { stroke-dashoffset: 0; }
+/* Strikethrough halus: garis digambar via background-size dari kiri, bukan line-through instan. */
+.task-strike {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 0% 1.5px;
+  transition: background-size 340ms var(--ease-haven) 70ms, color 200ms ease;
+}
+.task-strike[data-done="true"] { background-size: 100% 1.5px; }
+/* Badge Overdue keluar: collapse max-width eksplisit (grid 1fr->0fr di item flex shrink-to-fit tidak menyusutkan box, space hilang mendadak saat unmount).
+   margin-right -0.5rem mengimbangi satu gap flex agar tidak ada lompatan 8px saat badge lepas dari DOM. */
+.badge-exit {
+  min-width: 0;
+  max-width: 5rem;
+  overflow: hidden;
+  margin-right: 0;
+  transition: max-width 300ms var(--ease-haven), margin-right 300ms var(--ease-haven);
+}
+.badge-exit-out { max-width: 0; margin-right: -0.5rem; }
+.badge-exit-inner { transform-origin: right center; transition: transform 260ms var(--ease-haven), opacity 180ms ease; }
+.badge-exit-out .badge-exit-inner { transform: scale(0.5); opacity: 0; }
+/* Masuk saat uncheck: kebalikan exit. Keyframe (bukan transisi) agar jalan langsung saat badge ter-mount. */
+@keyframes badge-in {
+  from { max-width: 0; margin-right: -0.5rem; }
+  to { max-width: 5rem; margin-right: 0; }
+}
+@keyframes badge-inner-in {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.badge-enter { animation: badge-in 300ms var(--ease-haven) both; }
+.badge-enter .badge-exit-inner { animation: badge-inner-in 260ms var(--ease-haven) both; }
 
 /* Tooltip Haven: spring pop-in dari titik pemicu, menyusut balik ke arah pemicu */
 @keyframes haven-tooltip-in {
@@ -394,7 +451,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   }
   .drift-from-right, .drift-from-left { animation-name: drift-fade; animation-duration: 120ms !important; }
   .drift-from-right, .drift-from-left, .drift-fade { animation-delay: 0ms !important; }
-  .progress-fill, .today-pop, .reminder-reveal, .agenda-fade { animation: none !important; }
+  .progress-fill, .today-pop, .reminder-reveal { animation: none !important; }
+  .email-row-in, .task-row-in { animation-name: drift-fade; animation-duration: 100ms !important; animation-delay: 0ms !important; }
   .month-wave-next, .month-wave-prev, .month-title-next, .month-title-prev {
     animation-name: drift-fade;
     animation-duration: 100ms !important;

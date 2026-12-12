@@ -15,9 +15,11 @@ function timeLabel(event: CalendarEvent): string {
 export function AgendaItem({
   event,
   onEdit,
+  onOpenExternal,
 }: {
   event: CalendarEvent;
   onEdit?: (event: CalendarEvent) => void;
+  onOpenExternal?: (event: CalendarEvent) => void;
 }) {
   const kind = eventBarKind(event.source, event.responseStatus);
   const isLocal = event.source === "local";
@@ -49,11 +51,21 @@ export function AgendaItem({
   );
 
   return (
-    <div className="flex items-stretch gap-1 rounded-[var(--radius-control)]">
+    <div className="drift-from-right flex items-stretch gap-1 rounded-[var(--radius-control)]">
       {isLocal ? (
         <button
           type="button"
-          onClick={() => onEdit?.(event)}
+          onClick={() => (onOpenExternal ?? onEdit)?.(event)}
+          aria-label={`Buka detail agenda: ${event.title}`}
+          className="flex min-w-0 flex-1 items-stretch gap-2 rounded-[var(--radius-control)] px-1 py-1.5 text-left transition-colors hover:bg-sand/60 active:bg-sand"
+        >
+          {content}
+        </button>
+      ) : onOpenExternal ? (
+        <button
+          type="button"
+          onClick={() => onOpenExternal(event)}
+          aria-label={`Buka detail agenda: ${event.title}`}
           className="flex min-w-0 flex-1 items-stretch gap-2 rounded-[var(--radius-control)] px-1 py-1.5 text-left transition-colors hover:bg-sand/60 active:bg-sand"
         >
           {content}

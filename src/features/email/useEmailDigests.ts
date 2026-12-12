@@ -1,7 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { invalidate, qk } from "../../app/queryClient";
-import { linkProject, listDigests, saveAiSummary, setTriage } from "../../db/repos/emailRepo";
+import {
+  clearAiSummary,
+  linkProject,
+  listDigests,
+  saveAiSummary,
+  setTriage,
+} from "../../db/repos/emailRepo";
 import { getSetting } from "../../db/repos/settingsRepo";
 import { createTask } from "../../db/repos/tasksRepo";
 import {
@@ -47,6 +53,13 @@ export function usePrivacyAiSettings() {
         provider: rawProvider === "openai" ? "openai" : "gemini",
       };
     },
+  });
+}
+
+export function useClearAiSummary() {
+  return useMutation({
+    mutationFn: (digestId: ID) => clearAiSummary(digestId),
+    onSuccess: () => invalidate.emails(),
   });
 }
 

@@ -124,10 +124,11 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
           {chipLabel}
         </button>
       ) : null}
+      {/* lg:-mr-3 meniadakan px-2 baris + pr-1 list agar pill streak rata kanan di bawah badge persen header. */}
       <span
         title={`Streak ${streak} hari`}
         className={cn(
-          "inline-flex shrink-0 items-center justify-end gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+          "inline-flex shrink-0 items-center justify-end gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums lg:-mr-3",
           isFire
             ? "border border-orange-400/80 bg-orange-100 text-orange-700 shadow-[0_0_8px_rgba(249,115,22,0.4)]"
             : isGold

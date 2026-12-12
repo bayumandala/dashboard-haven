@@ -14,7 +14,7 @@ export interface ProcessedEmailDigest {
   cleanedBody: string;
 }
 
-const MAX_CLEANED_BODY = 4000;
+export const MAX_CLEANED_BODY = 8000;
 const MAX_SUMMARY = 280;
 const ACTION_THRESHOLD = 3;
 
@@ -265,6 +265,73 @@ export function stripCorporateNoise(rawBody: string): string {
     .trim();
 }
 
+// Untuk konteks AI: buang disclaimer/signature, tapi riwayat reply (From:/Original Message/>) dipertahankan.
+export function cleanBodyForAi(rawBody: string): string {
+  const lines = rawBody.replace(/\r\n?/g, "\n").split("\n");
+  const kept: string[] = [];
+  let seenContent = false;
+  let skippingBlock = false;
+
+  const isHistoryLine = (trimmed: string): boolean =>
+    trimmed.startsWith(">") ||
+    isOriginalMessageMarker(trimmed) ||
+    /^(from|dari)\s*:/i.test(trimmed);
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? "";
+    const trimmed = line.trim();
+
+    if (skippingBlock) {
+      if (!trimmed || isHistoryLine(trimmed)) skippingBlock = false;
+      else continue;
+    }
+
+    if (isDisclaimerLine(trimmed)) {
+      skippingBlock = true;
+      continue;
+    }
+    if (trimmed === "--" || trimmed === "-- ") {
+      skippingBlock = true;
+      continue;
+    }
+    if (/^sent from my (iphone|android|ipad)\b/i.test(trimmed)) continue;
+
+    if (seenContent && trimmed && CLOSING_RE.test(trimmed)) {
+      // Signature hanya bila baris berikut (sampai blank/riwayat) pendek, bukan paragraf konten.
+      const segment: string[] = [];
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const next = (lines[j] ?? "").trim();
+        if (!next || isHistoryLine(next)) break;
+        segment.push(next);
+        if (segment.length > 6) break;
+      }
+      const looksLikeSignature =
+        segment.length <= 6 &&
+        !segment.some((l) => l.length > 80 && /[.!?]\s*$/.test(l));
+      if (looksLikeSignature) {
+        skippingBlock = true;
+        continue;
+      }
+    }
+
+    if (!seenContent && trimmed && !trimmed.startsWith(">")) {
+      if (isPureGreetingLine(trimmed)) continue;
+      kept.push(stripLeadingGreetingClause(line.trimStart()));
+      seenContent = true;
+      continue;
+    }
+
+    kept.push(line);
+    if (trimmed) seenContent = true;
+  }
+
+  return kept
+    .join("\n")
+    .replace(/[ \t]+$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function classifyEmail(
   email: RawEmail,
   cleanedBody: string,
@@ -387,7 +454,8 @@ export function buildEmailDigests(
 ): ProcessedEmailDigest[] {
   const groups = new Map<string, RawEmail[]>();
   for (const email of rawEmails) {
-    const key = email.conversationId ? `conv:${email.conversationId}` : `entry:${email.entryId}`;
+    // Setiap email menjadi digest tersendiri; thread tidak dikelompokkan lagi.
+    const key = `entry:${email.entryId}`;
     const group = groups.get(key);
     if (group) group.push(email);
     else groups.set(key, [email]);
@@ -405,7 +473,8 @@ export function buildEmailDigests(
         latest = email;
       }
     }
-    const cleanedBody = stripCorporateNoise(latest.bodyText ?? "").slice(0, MAX_CLEANED_BODY);
+    // Lapis 1 (klasifikasi & ringkasan ekstraktif) hanya dari email terakhir.
+    const layer1Body = stripCorporateNoise(latest.bodyText ?? "");
     digests.push({
       entryId: latest.entryId,
       conversationId: latest.conversationId ?? null,
@@ -414,9 +483,9 @@ export function buildEmailDigests(
       senderEmail: latest.senderEmail ?? null,
       subject: latest.subject ?? "",
       receivedAt: latest.receivedAt,
-      category: classifyEmail(latest, cleanedBody, userEmail),
-      extractiveSummary: extractSummary(cleanedBody, latest.subject ?? ""),
-      cleanedBody,
+      category: classifyEmail(latest, layer1Body, userEmail),
+      extractiveSummary: extractSummary(layer1Body, latest.subject ?? ""),
+      cleanedBody: cleanBodyForAi(latest.bodyText ?? "").slice(0, MAX_CLEANED_BODY),
     });
   }
 

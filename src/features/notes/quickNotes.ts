@@ -28,6 +28,11 @@ export function formatEdited(iso: string): string {
   return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
+/** Tinggi minimum editor catatan: rasio 1:1 terhadap lebar; tidak mengecilkan kartu yang sebelum dibuka sudah lebih tinggi dari lebarnya. */
+export function noteEditorMinHeight(width: number, previousHeight: number): number {
+  return Math.max(width, previousHeight);
+}
+
 /** Simpan note ke list (urut updatedAt terbaru dulu). Body kosong = hapus dari list. */
 export function upsertQuickNote(list: QuickNote[], note: QuickNote): QuickNote[] {
   if (note.body.trim() === "") {

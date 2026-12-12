@@ -82,6 +82,23 @@ function unescapeText(value: string): string {
   });
 }
 
+/** DESCRIPTION .ics kerap membawa HTML sederhana; ubah <br>/tag menjadi teks biasa, cap 20.000 karakter. */
+function cleanBody(raw: string | null): string | null {
+  if (!raw) return null;
+  const text = raw
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|tr)>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .trim();
+  return text ? text.slice(0, 20000) : null;
+}
+
 function unfoldLines(raw: string): string[] {
   if (!raw) return [];
   return raw.replace(/(?:\r\n|\n|\r)[ \t]/g, "").split(/\r\n|\n|\r/);
@@ -723,6 +740,7 @@ export function parseIcsFeed(
       title,
       location,
       meetingUrl: findMeetingUrl([url, location, description]),
+      body: cleanBody(description),
       startTime: new Date(start.ms).toISOString() as IsoDateTime,
       endTime: new Date(Math.max(endMs, start.ms)).toISOString() as IsoDateTime,
       isAllDay: start.isAllDay,

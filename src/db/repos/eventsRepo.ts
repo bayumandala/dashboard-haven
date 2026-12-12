@@ -20,6 +20,7 @@ interface CalendarEventRow {
   title: string;
   location: string | null;
   meeting_url: string | null;
+  body: string | null;
   start_time: IsoDateTime;
   end_time: IsoDateTime;
   is_all_day: number;
@@ -28,7 +29,7 @@ interface CalendarEventRow {
 }
 
 const EVENT_COLUMNS =
-  "id, external_uid, source, title, location, meeting_url, start_time, end_time, is_all_day, response_status, last_synced";
+  "id, external_uid, source, title, location, meeting_url, body, start_time, end_time, is_all_day, response_status, last_synced";
 
 export function rowToEvent(row: CalendarEventRow): CalendarEvent {
   return {
@@ -38,6 +39,7 @@ export function rowToEvent(row: CalendarEventRow): CalendarEvent {
     title: row.title,
     location: row.location,
     meetingUrl: row.meeting_url,
+    body: row.body ?? null,
     startTime: row.start_time,
     endTime: row.end_time,
     isAllDay: row.is_all_day === 1,
@@ -70,16 +72,16 @@ async function getEventById(id: ID): Promise<CalendarEvent> {
   return rowToEvent(row);
 }
 
-export async function listEventStartsInRange(
+export async function listEventDotsInRange(
   fromIso: IsoDateTime,
   toIso: IsoDateTime,
-): Promise<IsoDateTime[]> {
+): Promise<{ startTime: IsoDateTime; source: EventSource }[]> {
   const db = await getDb();
-  const rows = await db.select<{ start_time: string }[]>(
-    "SELECT start_time FROM calendar_events_cache WHERE deleted_at IS NULL AND start_time >= $1 AND start_time < $2",
+  const rows = await db.select<{ start_time: string; source: EventSource }[]>(
+    "SELECT start_time, source FROM calendar_events_cache WHERE deleted_at IS NULL AND start_time >= $1 AND start_time < $2 ORDER BY start_time",
     [fromIso, toIso],
   );
-  return rows.map((row) => row.start_time as IsoDateTime);
+  return rows.map((row) => ({ startTime: row.start_time as IsoDateTime, source: row.source }));
 }
 
 export async function listEventsInRange(
@@ -187,6 +189,7 @@ export async function upsertExternalEvents(
       title: event.title.trim().slice(0, 300) || "(Tanpa judul)",
       location: event.location?.trim() ? event.location.trim() : null,
       meetingUrl: event.meetingUrl?.trim() ? event.meetingUrl.trim() : null,
+      body: event.body?.trim() ? event.body.trim() : null,
     });
   }
   const batch = [...deduped.values()];
@@ -217,7 +220,7 @@ export async function upsertExternalEvents(
     if (existingKeys.has(key)) updated += 1;
     else inserted += 1;
     await db.execute(
-      "INSERT INTO calendar_events_cache (id, external_uid, source, title, location, meeting_url, start_time, end_time, is_all_day, response_status, last_synced, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) ON CONFLICT(source, external_uid, start_time) WHERE external_uid IS NOT NULL DO UPDATE SET title = excluded.title, location = excluded.location, meeting_url = excluded.meeting_url, end_time = excluded.end_time, is_all_day = excluded.is_all_day, response_status = excluded.response_status, last_synced = excluded.last_synced, updated_at = excluded.updated_at, deleted_at = NULL",
+      "INSERT INTO calendar_events_cache (id, external_uid, source, title, location, meeting_url, body, start_time, end_time, is_all_day, response_status, last_synced, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) ON CONFLICT(source, external_uid, start_time) WHERE external_uid IS NOT NULL DO UPDATE SET title = excluded.title, location = excluded.location, meeting_url = excluded.meeting_url, body = excluded.body, end_time = excluded.end_time, is_all_day = excluded.is_all_day, response_status = excluded.response_status, last_synced = excluded.last_synced, updated_at = excluded.updated_at, deleted_at = NULL",
       [
         newId(),
         event.externalUid,
@@ -225,6 +228,7 @@ export async function upsertExternalEvents(
         event.title,
         event.location,
         event.meetingUrl,
+        event.body,
         event.startTime,
         event.endTime,
         event.isAllDay ? 1 : 0,

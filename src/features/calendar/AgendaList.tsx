@@ -10,10 +10,12 @@ import { useAgenda } from "./useEvents";
 export function AgendaList({
   selectedDate,
   onEdit,
+  onOpenExternal,
   onSignatureChange,
 }: {
   selectedDate: LocalDate;
   onEdit?: (event: CalendarEvent) => void;
+  onOpenExternal?: (event: CalendarEvent) => void;
   onSignatureChange?: (signature: string) => void;
 }) {
   const today = useToday();
@@ -55,7 +57,7 @@ export function AgendaList({
       ) : isError && !data ? (
         <p className="px-4 py-10 text-center text-sm text-danger">Gagal memuat agenda.</p>
       ) : (
-        <div key={signature} className="agenda-fade" aria-live="polite">
+        <div key={signature} aria-live="polite">
           {isEmpty ? (
             <EmptyState
               compact
@@ -78,7 +80,12 @@ export function AgendaList({
                   </h3>
                   <div className="flex flex-col">
                     {events.map((event) => (
-                      <AgendaItem key={event.id} event={event} onEdit={onEdit} />
+                      <AgendaItem
+                        key={event.id}
+                        event={event}
+                        onEdit={onEdit}
+                        onOpenExternal={onOpenExternal}
+                      />
                     ))}
                   </div>
                 </section>

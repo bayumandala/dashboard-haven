@@ -9,7 +9,7 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-const MAX_BODY_CHARS: usize = 4000;
+const MAX_BODY_CHARS: usize = 8000;
 const MAX_ENTRY_ID_LEN: usize = 512;
 const DEFAULT_HOURS: u32 = 48;
 
@@ -140,7 +140,7 @@ try {
     } catch { }
     $bodyText = ""
     try { if ($item.Body) { $bodyText = [string]$item.Body } } catch { }
-    if ($bodyText.Length -gt 4000) { $bodyText = $bodyText.Substring(0, 4000) }
+    if ($bodyText.Length -gt 8000) { $bodyText = $bodyText.Substring(0, 8000) }
     $receivedAt = ""
     try { if ($item.ReceivedTime) { $receivedAt = $item.ReceivedTime.ToUniversalTime().ToString("o") } } catch { }
     $senderEmail = $null
@@ -369,8 +369,8 @@ mod tests {
     }
 
     #[test]
-    fn truncate_body_limits_to_4000_chars() {
-        let body = "é".repeat(4001);
+    fn truncate_body_limits_to_8000_chars() {
+        let body = "é".repeat(8001);
         assert_eq!(truncate_body(&body).chars().count(), MAX_BODY_CHARS);
         assert_eq!(truncate_body("short"), "short");
     }

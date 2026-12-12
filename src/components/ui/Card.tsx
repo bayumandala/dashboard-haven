@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode, type Ref } from "react";
+import { useCallback, type CSSProperties, type ReactNode, type Ref } from "react";
 import { cn } from "../../lib/cn";
 import { useAnimatedHeight } from "../../hooks/useAnimatedHeight";
 
@@ -6,11 +6,13 @@ export function Card({
   children,
   className,
   compact,
+  style,
   ref,
 }: {
   children?: ReactNode;
   className?: string;
   compact?: boolean;
+  style?: CSSProperties;
   ref?: Ref<HTMLDivElement>;
 }) {
   const animatedRef = useAnimatedHeight<HTMLDivElement>();
@@ -30,6 +32,7 @@ export function Card({
   return (
     <div
       ref={setRef}
+      style={style}
       className={cn(
         "bg-cream border border-sand rounded-[var(--radius-card)]",
         !(className && /\bshadow-/.test(className)) && "shadow-[var(--shadow-card)]",
