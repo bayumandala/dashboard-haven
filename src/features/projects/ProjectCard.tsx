@@ -1,4 +1,4 @@
-import type { MouseEventHandler, PointerEvent } from "react";
+import type { CSSProperties, MouseEventHandler, PointerEvent } from "react";
 import { ArrowUpToLine, Check, GripVertical } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
@@ -106,8 +106,13 @@ export function ProjectCard({
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full bg-sage-strong transition-[width]"
-            style={{ width: `${clampedPct}%` }}
+            className="progress-fill h-full w-full rounded-full bg-sage-strong"
+            style={
+              {
+                transform: `scaleX(${clampedPct / 100})`,
+                "--progress": clampedPct / 100,
+              } as CSSProperties
+            }
           />
         </div>
         <span className="shrink-0 text-xs font-semibold tabular-nums text-forest">

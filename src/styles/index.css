@@ -133,10 +133,140 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   .home-grid[data-focus="true"] .home-side { display: block; opacity: 0; visibility: hidden; pointer-events: none; }
 }
 
+@keyframes drift-from-right {
+  from { transform: translateX(16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes drift-from-left {
+  from { transform: translateX(-16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes drift-from-right-sm {
+  from { transform: translateX(10px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes drift-from-left-sm {
+  from { transform: translateX(-10px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes drift-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes progress-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(var(--progress, 0)); }
+}
+@keyframes today-pop {
+  0% { transform: scale(0.86); opacity: 0.6; }
+  70% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes month-wave-next {
+  from { transform: translateX(var(--month-shift, 16px)); opacity: 0.15; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes month-wave-prev {
+  from { transform: translateX(calc(-1 * var(--month-shift, 16px))); opacity: 0.15; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes month-title-next {
+  from { transform: translateX(var(--month-title-shift, 12px)); opacity: 0.15; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes month-title-prev {
+  from { transform: translateX(calc(-1 * var(--month-title-shift, 12px))); opacity: 0.15; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes reminder-reveal {
+  from { transform: translateY(4px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.drift-from-right { animation: drift-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.drift-from-left { animation: drift-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.drift-fade { animation: drift-fade 120ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.progress-fill {
+  transform-origin: left;
+  animation: progress-fill 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+.today-pop { animation: today-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both; }
+.month-wave-next, .month-wave-prev {
+  --month-shift: 16px;
+  --month-dur: 240ms;
+  animation-delay: var(--month-delay, 0ms);
+}
+.month-wave-next { animation-name: month-wave-next; animation-duration: var(--month-dur); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: backwards; }
+.month-wave-prev { animation-name: month-wave-prev; animation-duration: var(--month-dur); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: backwards; }
+.month-title-next, .month-title-prev { --month-title-shift: 12px; --month-title-dur: 200ms; }
+.month-title-next { animation: month-title-next var(--month-title-dur) cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.month-title-prev { animation: month-title-prev var(--month-title-dur) cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.month-wave-rapid { --month-shift: 10px; --month-dur: 140ms; }
+.month-title-rapid { --month-title-shift: 10px; --month-title-dur: 140ms; }
+.hijri-fade { animation: drift-fade 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.agenda-fade { animation: drift-fade 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes hijri-up {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes hijri-down {
+  from { transform: translateY(-6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.hijri-up { animation: hijri-up 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hijri-down { animation: hijri-down 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (hover: hover) {
+  .cal-cell:hover { background-color: rgba(30, 37, 46, 0.06); }
+}
+@media (pointer: coarse) {
+  .cal-date-btn { min-height: 40px; }
+}
+.cal-today-btn--away { color: #2b332c; }
+.cal-today-btn--here { color: #646b63; }
+.cal-today-icon { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes cal-today-dot-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes cal-today-ghost-in {
+  from { transform: translateX(6px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.cal-today-dot { animation: cal-today-dot-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cal-today-ghost { animation: cal-today-ghost-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (hover: hover) {
+  .cal-today-btn--away:hover { background-color: rgba(30, 37, 46, 0.06); color: #1e252e; }
+  .cal-today-btn--here:hover { background-color: rgba(30, 37, 46, 0.05); color: #3f4740; }
+  .cal-today-btn--away:hover .cal-today-icon { transform: rotate(-20deg); }
+}
+.reminder-reveal { animation: reminder-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
+
+@media (max-width: 1023px) {
+  .drift-from-right { animation-name: drift-from-right-sm; }
+  .drift-from-left { animation-name: drift-from-left-sm; }
+}
+
+@media (max-width: 639px) {
+  .month-wave-next, .month-wave-prev { --month-shift: 8px; }
+  .month-title-next, .month-title-prev { --month-title-shift: 6px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .drift-from-right, .drift-from-left { animation-name: drift-fade; animation-duration: 120ms !important; }
+  .drift-from-right, .drift-from-left, .drift-fade { animation-delay: 0ms !important; }
+  .progress-fill, .today-pop, .reminder-reveal, .agenda-fade { animation: none !important; }
+  .month-wave-next, .month-wave-prev, .month-title-next, .month-title-prev {
+    animation-name: drift-fade;
+    animation-duration: 100ms !important;
+    animation-delay: 0ms !important;
+  }
+  .hijri-fade { animation-duration: 100ms !important; }
+  .hijri-up, .hijri-down { animation-name: drift-fade; animation-duration: 100ms !important; }
+  .cal-indicator { transition: opacity 100ms ease !important; }
+  .cal-today-icon { transition: none; }
+  .cal-today-dot, .cal-today-ghost { animation-name: drift-fade; animation-duration: 100ms !important; }
 }

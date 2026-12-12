@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ComponentType } from "react";
 import { TABS, type TabId } from "./tabs";
 import { TopBar } from "../components/layout/TopBar";
+import { DriftColumn } from "../components/layout/DriftColumn";
 import { useUiStore } from "../stores/uiStore";
 import { useCaptureShortcuts } from "../features/tasks/useCaptureShortcuts";
 import { useTimerBridge } from "../features/timer/useTimerBridge";
@@ -33,14 +34,20 @@ export function AppShell() {
         Lewati ke konten utama
       </a>
       <TopBar />
-      <main id="main-content">
+      <main id="main-content" className="[overflow-x:clip]">
         <div
           id={`panel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`tab-${activeTab}`}
         >
           <Suspense fallback={<div role="status" className="p-6 text-sm text-forest-muted">Memuat tampilan...</div>}>
-            <Active key={activeTab} />
+            {activeTab === "home" ? (
+              <Active key={activeTab} />
+            ) : (
+              <DriftColumn key={activeTab}>
+                <Active />
+              </DriftColumn>
+            )}
           </Suspense>
         </div>
       </main>

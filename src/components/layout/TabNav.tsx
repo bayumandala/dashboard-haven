@@ -1,16 +1,98 @@
-import { useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Menu } from "lucide-react";
 import { TABS, type TabId } from "../../app/tabs";
 import { useUiStore } from "../../stores/uiStore";
 import { cn } from "../../lib/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
 
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 export function TabNav() {
   const activeTab = useUiStore((s) => s.activeTab);
   const setTab = useUiStore((s) => s.setTab);
   const [mobileOpen, setMobileOpen] = useState(false);
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const activeLabel = TABS.find((t) => t.id === activeTab)?.label ?? "Home";
+  const activeIndex = TABS.findIndex((t) => t.id === activeTab);
+
+  const [pill, setPill] = useState<{ left: number; right: number } | null>(null);
+  const [pillTransition, setPillTransition] = useState("none");
+  const [hoverPill, setHoverPill] = useState<{ index: number; left: number; width: number } | null>(null);
+  const prevIndexRef = useRef<number | null>(null);
+  const trackWidthRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+
+  const measurePill = useCallback(
+    (animate: boolean) => {
+      const track = trackRef.current;
+      const el = refs.current[activeIndex];
+      if (!track || !el || activeIndex < 0) return;
+      const left = el.offsetLeft;
+      const right = track.clientWidth - (el.offsetLeft + el.offsetWidth);
+      trackWidthRef.current = track.clientWidth;
+      const prev = prevIndexRef.current;
+      prevIndexRef.current = activeIndex;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (!animate || reduced || prev === null || prev === activeIndex) {
+        setPillTransition("none");
+        setPill({ left, right });
+        return;
+      }
+      setPillTransition(
+        activeIndex > prev
+          ? `right 240ms ${EASE} 0ms, left 260ms ${EASE} 45ms`
+          : `left 240ms ${EASE} 0ms, right 260ms ${EASE} 45ms`,
+      );
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        setPill({ left, right });
+      });
+    },
+    [activeIndex],
+  );
+
+  const measurePillRef = useRef(measurePill);
+  useLayoutEffect(() => {
+    measurePillRef.current = measurePill;
+  }, [measurePill]);
+
+  useLayoutEffect(() => {
+    measurePill(true);
+    const track = trackRef.current;
+    const el = refs.current[activeIndex];
+    if (track && el && track.scrollWidth > track.clientWidth) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({
+        inline: "nearest",
+        block: "nearest",
+        behavior: reduced ? "auto" : "smooth",
+      });
+    }
+  }, [measurePill, activeIndex]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (track.clientWidth === trackWidthRef.current) return;
+      setHoverPill(null);
+      measurePillRef.current(false);
+    });
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
+
+  useLayoutEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;
@@ -70,7 +152,27 @@ export function TabNav() {
       </div>
 
       <nav aria-label="Navigasi utama" className="hidden lg:block">
-        <div role="tablist" aria-label="Navigasi utama" className="flex items-center gap-1">
+        <div
+          ref={trackRef}
+          role="tablist"
+          aria-label="Navigasi utama"
+          className="relative flex items-center gap-1"
+          onMouseLeave={() => setHoverPill(null)}
+        >
+          {hoverPill && hoverPill.index !== activeIndex && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-0 z-0 h-8 rounded-[var(--radius-control)] bg-sand/60"
+              style={{ left: hoverPill.left, width: hoverPill.width }}
+            />
+          )}
+          {pill && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-0 z-10 h-8 rounded-full bg-[#1E252E] motion-reduce:transition-none"
+              style={{ left: pill.left, right: pill.right, transition: pillTransition }}
+            />
+          )}
           {TABS.map((tab, i) => {
             const active = tab.id === activeTab;
             return (
@@ -85,14 +187,14 @@ export function TabNav() {
                 aria-selected={active}
                 aria-controls={`panel-${tab.id}`}
                 tabIndex={active ? 0 : -1}
-                title={tab.label}
                 onClick={() => setTab(tab.id)}
                 onKeyDown={(e) => onKeyDown(e, i)}
+                onMouseEnter={(e) =>
+                  setHoverPill({ index: i, left: e.currentTarget.offsetLeft, width: e.currentTarget.offsetWidth })
+                }
                 className={cn(
-                  "inline-flex h-8 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-[#1E252E] text-[#F7F5F0]"
-                    : "text-forest-muted hover:bg-sand/60 active:bg-sand hover:text-forest",
+                  "relative z-20 inline-flex h-8 items-center rounded-[var(--radius-control)] bg-transparent px-3 text-sm font-medium transition-colors duration-200",
+                  active ? "text-[#F7F5F0]" : "text-forest-muted hover:text-forest",
                 )}
               >
                 <span>{tab.label}</span>

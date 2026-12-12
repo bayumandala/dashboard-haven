@@ -41,7 +41,7 @@ function ReminderRow({ icon: Icon, label, value, valueClassName, hint }: Reminde
       <Icon size={16} aria-hidden className="shrink-0 text-forest-muted" />
       <span className="flex-1 text-sm text-forest">{label}</span>
       {hint ? <span className="text-xs text-forest-muted">{hint}</span> : null}
-      <span className={cn("tabular-nums font-semibold", valueClassName)}>{value}</span>
+      <span className={cn("tabular-nums font-semibold", value > 0 && "reminder-reveal inline-block", valueClassName)}>{value}</span>
     </>
   );
 }

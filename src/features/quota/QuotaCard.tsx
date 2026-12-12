@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -81,11 +82,13 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
                 >
                   {pct > 0 && (
                     <div
-                      className={cn(
-                        "h-full rounded-full transition-[width] duration-300",
-                        barColorClass(pct),
-                      )}
-                      style={{ width: `${pct}%` }}
+                      className={cn("progress-fill h-full w-full rounded-full", barColorClass(pct))}
+                      style={
+                        {
+                          transform: `scaleX(${pct / 100})`,
+                          "--progress": pct / 100,
+                        } as CSSProperties
+                      }
                     />
                   )}
                 </div>

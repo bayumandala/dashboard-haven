@@ -171,8 +171,16 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
           role="radiogroup"
           aria-label="Filter kategori proyek"
           onKeyDown={handleFilterKeyDown}
-          className="grid w-full grid-cols-3 gap-0.5 rounded-full border border-sand bg-cream p-0.5"
+          className="relative grid w-full grid-cols-3 gap-0.5 rounded-full border border-sand bg-cream p-0.5"
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-[#1E252E] transition-[left,width] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{
+              left: `calc(2px + ${FILTERS.indexOf(filter)} * ((100% - 8px) / 3 + 2px))`,
+              width: "calc((100% - 8px) / 3)",
+            }}
+          />
           {FILTERS.map((option, i) => (
             <button
               key={option}
@@ -185,14 +193,9 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
               tabIndex={filter === option ? 0 : -1}
               onClick={() => setFilter(option)}
               className={cn(
-                "h-5 w-full px-2.5 text-xs transition-colors",
-                i === 0
-                  ? "rounded-l-full"
-                  : i === FILTERS.length - 1
-                    ? "rounded-r-full"
-                    : "rounded-none",
+                "relative z-10 h-5 w-full rounded-full bg-transparent px-2.5 text-xs transition-colors",
                 filter === option
-                  ? "bg-[#1E252E] font-medium text-[#F7F5F0]"
+                  ? "font-medium text-[#F7F5F0]"
                   : "text-forest-muted hover:bg-sand/60 hover:text-forest",
               )}
             >

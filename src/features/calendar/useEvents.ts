@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { invalidate, qk } from "../../app/queryClient";
 import {
   createLocalEvent,
@@ -39,6 +39,8 @@ export function useMonthEventDays(ym: string) {
 export function useAgenda(selectedDate: LocalDate) {
   return useQuery({
     queryKey: qk.eventsAgenda(selectedDate),
+    // Data tanggal sebelumnya tetap tampil selama refetch; hasil basi per-key tidak pernah tampil.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<Map<LocalDate, CalendarEvent[]>> => {
       const fromIso = localDayBoundsUtc(selectedDate).startUtc;
       const toIso = localDayBoundsUtc(addDays(selectedDate, 7)).startUtc;

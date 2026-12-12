@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DriftColumn } from "./DriftColumn";
 
 export function HomeGrid(props: {
   left: ReactNode;
@@ -11,18 +12,26 @@ export function HomeGrid(props: {
   return (
     <div className="home-grid" data-focus={focus}>
       <section className="home-side" aria-label="Kalender & Agenda">
-        {left}
+        <DriftColumn index={0} total={4} className="h-full">
+          {left}
+        </DriftColumn>
       </section>
       <section className="home-center" aria-label="Area Fokus Utama">
-        <div className="home-center-inner">
-          {center}
-        </div>
+        <DriftColumn index={1} total={4}>
+          <div className="home-center-inner">
+            {center}
+          </div>
+        </DriftColumn>
       </section>
       <section className="home-side home-extra" aria-label="Kolom Tambahan">
-        {extra}
+        <DriftColumn index={2} total={4} className="h-full">
+          {extra}
+        </DriftColumn>
       </section>
       <section className="home-side" aria-label="Hub, Habit & Review">
-        {right}
+        <DriftColumn index={3} total={4} className="h-full">
+          {right}
+        </DriftColumn>
       </section>
     </div>
   );
