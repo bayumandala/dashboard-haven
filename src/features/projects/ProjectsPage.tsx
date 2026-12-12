@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { cn } from "../../lib/cn";
 import { deadlineLabel } from "../../lib/projectMath";
@@ -23,7 +24,13 @@ import {
   useSetTaskDone,
 } from "../tasks/useTasks";
 import { ProjectDialog } from "./ProjectDialog";
-import { useProjectsByLifecycle, useProjectTasks } from "./useProjects";
+import {
+  useDeletedProjects,
+  usePermanentDeleteProject,
+  useProjectsByLifecycle,
+  useProjectTasks,
+  useRestoreProject,
+} from "./useProjects";
 
 const LIFECYCLE_FILTERS: readonly (LifecycleStatus | "Semua")[] = [
   "Semua",
@@ -118,6 +125,9 @@ export function ProjectsPage() {
   const setTaskDone = useSetTaskDone();
   const moveToToday = useMoveTaskToToday();
   const createTask = useCreateTask();
+  const { data: deletedProjects = [] } = useDeletedProjects();
+  const restoreProject = useRestoreProject();
+  const permanentDeleteProject = usePermanentDeleteProject();
 
   function openCreate(): void {
     setEditingProject(null);
@@ -398,6 +408,32 @@ export function ProjectsPage() {
         onOpenChange={handleDialogOpenChange}
         project={editingProject}
       />
+
+      <div className="flex justify-end pt-2">
+        <TrashDialog
+          label="Sampah Proyek"
+          description="Pulihkan proyek yang terhapus atau hapus secara permanen."
+          items={deletedProjects.map((project) => ({
+            id: project.id,
+            title: project.name,
+            meta: `${project.category} · ${project.lifecycleStatus}`,
+            deletedAt: project.deletedAt,
+          }))}
+          onRestore={(id) =>
+            restoreProject.mutate(id, {
+              onSuccess: () => toast.success("Proyek dipulihkan"),
+              onError: () => toast.error("Gagal memulihkan proyek"),
+            })
+          }
+          onPermanentDelete={(id) =>
+            permanentDeleteProject.mutate(id, {
+              onSuccess: () => toast.success("Proyek dihapus permanen"),
+              onError: () => toast.error("Gagal menghapus proyek secara permanen"),
+            })
+          }
+          busy={restoreProject.isPending || permanentDeleteProject.isPending}
+        />
+      </div>
     </div>
   );
 }

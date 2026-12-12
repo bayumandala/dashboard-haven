@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { TrashDialog } from "../../components/ui/TrashDialog";
 import { listEventsInRange } from "../../db/repos/eventsRepo";
 import { useToday } from "../../hooks/useToday";
 import { cn } from "../../lib/cn";
@@ -13,6 +15,11 @@ import { buildMonthGrid, WEEKDAY_LABELS_ID } from "../../lib/monthGrid";
 import { useUiStore } from "../../stores/uiStore";
 import type { CalendarEvent, LocalDate } from "../../types/domain";
 import { EventDialog } from "./EventDialog";
+import {
+  useDeletedLocalEvents,
+  usePermanentDeleteLocalEvent,
+  useRestoreLocalEvent,
+} from "./useEvents";
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
@@ -58,6 +65,9 @@ export function CalendarPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState<LocalDate>(storeSelectedDate);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const { data: deletedEvents = [] } = useDeletedLocalEvents();
+  const restoreLocalEvent = useRestoreLocalEvent();
+  const permanentDeleteLocalEvent = usePermanentDeleteLocalEvent();
 
   const anchorDate = parseLocalDate(anchor);
   const monthGrid = useMemo(
@@ -339,6 +349,32 @@ export function CalendarPage() {
         selectedDate={dialogDate}
         event={editingEvent}
       />
+
+      <div className="flex justify-end pt-2">
+        <TrashDialog
+          label="Sampah Event Lokal"
+          description="Pulihkan event lokal yang terhapus atau hapus secara permanen."
+          items={deletedEvents.map((event) => ({
+            id: event.id,
+            title: event.title,
+            meta: toLocalDate(new Date(event.startTime)),
+            deletedAt: event.deletedAt,
+          }))}
+          onRestore={(id) =>
+            restoreLocalEvent.mutate(id, {
+              onSuccess: () => toast.success("Event lokal dipulihkan"),
+              onError: () => toast.error("Gagal memulihkan event lokal"),
+            })
+          }
+          onPermanentDelete={(id) =>
+            permanentDeleteLocalEvent.mutate(id, {
+              onSuccess: () => toast.success("Event lokal dihapus permanen"),
+              onError: () => toast.error("Gagal menghapus event lokal secara permanen"),
+            })
+          }
+          busy={restoreLocalEvent.isPending || permanentDeleteLocalEvent.isPending}
+        />
+      </div>
     </div>
   );
 }

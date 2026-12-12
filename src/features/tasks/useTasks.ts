@@ -6,7 +6,9 @@ import {
   demoteToSupporting,
   MitSlotsFullError,
   listAllTasks,
+  listDeletedTasks,
   listTodayRows,
+  permanentDeleteTask,
   moveToToday,
   promoteToMit,
   restoreTask,
@@ -96,6 +98,20 @@ export function useDeleteTask() {
 export function useRestoreTask() {
   return useMutation({
     mutationFn: (id: ID) => restoreTask(id),
+    onSuccess: () => invalidate.tasks(),
+  });
+}
+
+export function useDeletedTasks() {
+  return useQuery({
+    queryKey: ["tasks", "deleted"] as const,
+    queryFn: () => listDeletedTasks(),
+  });
+}
+
+export function usePermanentDeleteTask() {
+  return useMutation({
+    mutationFn: (id: ID) => permanentDeleteTask(id),
     onSuccess: () => invalidate.tasks(),
   });
 }

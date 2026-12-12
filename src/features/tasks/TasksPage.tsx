@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge, type BadgeProps } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -8,6 +9,7 @@ import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Select } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
+import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { cn } from "../../lib/cn";
 import type { TaskPriority, TaskWithProject } from "../../types/domain";
@@ -16,7 +18,9 @@ import { TaskDialog } from "./TaskDialog";
 import {
   useAllTasks,
   useDeleteTask,
+  useDeletedTasks,
   useMoveTaskToToday,
+  usePermanentDeleteTask,
   usePromoteToMit,
   useRestoreTask,
   useSetTaskDone,
@@ -64,6 +68,8 @@ export function TasksPage() {
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
   const restoreTask = useRestoreTask();
+  const { data: deletedTasks = [] } = useDeletedTasks();
+  const permanentDeleteTask = usePermanentDeleteTask();
 
   function openCreate(): void {
     setEditingTask(null);
@@ -265,6 +271,32 @@ export function TasksPage() {
         mitCount={todayData?.mits.length ?? 0}
         isCurrentMit={isCurrentMit}
       />
+
+      <div className="flex justify-end pt-2">
+        <TrashDialog
+          label="Sampah Tugas"
+          description="Pulihkan tugas yang terhapus atau hapus secara permanen."
+          items={deletedTasks.map((task) => ({
+            id: task.id,
+            title: task.title,
+            meta: `${task.priority}${task.projectName ? ` · ${task.projectName}` : ""}`,
+            deletedAt: task.deletedAt,
+          }))}
+          onRestore={(id) =>
+            restoreTask.mutate(id, {
+              onSuccess: () => toast.success("Tugas dipulihkan"),
+              onError: () => toast.error("Gagal memulihkan tugas"),
+            })
+          }
+          onPermanentDelete={(id) =>
+            permanentDeleteTask.mutate(id, {
+              onSuccess: () => toast.success("Tugas dihapus permanen"),
+              onError: () => toast.error("Gagal menghapus tugas secara permanen"),
+            })
+          }
+          busy={restoreTask.isPending || permanentDeleteTask.isPending}
+        />
+      </div>
     </div>
   );
 }

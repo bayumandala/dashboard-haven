@@ -2,9 +2,11 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { invalidate, qk } from "../../app/queryClient";
 import {
   createLocalEvent,
+  listDeletedLocalEvents,
   listEventDotsInRange,
   listEventLocations,
   listEventsInRange,
+  permanentDeleteLocalEvent,
   restoreLocalEvent,
   softDeleteLocalEvent,
   updateLocalEvent,
@@ -93,6 +95,20 @@ export function useDeleteLocalEvent() {
 export function useRestoreLocalEvent() {
   return useMutation({
     mutationFn: (id: ID) => restoreLocalEvent(id),
+    onSuccess: () => invalidate.events(),
+  });
+}
+
+export function useDeletedLocalEvents() {
+  return useQuery({
+    queryKey: ["events", "deleted"] as const,
+    queryFn: () => listDeletedLocalEvents(),
+  });
+}
+
+export function usePermanentDeleteLocalEvent() {
+  return useMutation({
+    mutationFn: (id: ID) => permanentDeleteLocalEvent(id),
     onSuccess: () => invalidate.events(),
   });
 }

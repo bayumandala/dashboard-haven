@@ -19,7 +19,10 @@ import {
 } from "../../db/repos/habitsRepo";
 import {
   createSkillLog,
+  listDeletedSkillLogs,
   listSkillLogs,
+  permanentDeleteSkillLog,
+  restoreSkillLog,
   softDeleteSkillLog,
   type SkillLogInput,
 } from "../../db/repos/skillLogsRepo";
@@ -150,3 +153,24 @@ export function useDeleteSkillLog() {
 }
 
 export const useSoftDeleteSkillLog = useDeleteSkillLog;
+
+export function useDeletedSkillLogs() {
+  return useQuery({
+    queryKey: ["skill-logs", "deleted"] as const,
+    queryFn: () => listDeletedSkillLogs(),
+  });
+}
+
+export function useRestoreSkillLog() {
+  return useMutation({
+    mutationFn: (id: ID) => restoreSkillLog(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["skill-logs"] }),
+  });
+}
+
+export function usePermanentDeleteSkillLog() {
+  return useMutation({
+    mutationFn: (id: ID) => permanentDeleteSkillLog(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["skill-logs"] }),
+  });
+}

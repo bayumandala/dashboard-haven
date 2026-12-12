@@ -1,13 +1,21 @@
 import { Fragment, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { addDays, parseLocalDate, toLocalDate } from "../../lib/dates";
 import { cn } from "../../lib/cn";
 import type { LocalDate, RoutineTime } from "../../types/domain";
 import { HabitManagerDialog } from "./HabitManagerDialog";
 import { SkillLogsPanel } from "./SkillLogsPanel";
-import { useHabitMatrix, useToggleHabit } from "./useHabits";
+import {
+  useDeletedSkillLogs,
+  useHabitMatrix,
+  usePermanentDeleteSkillLog,
+  useRestoreSkillLog,
+  useToggleHabit,
+} from "./useHabits";
 
 const DAY_LABELS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] as const;
 const ROUTINES: readonly RoutineTime[] = ["Pagi", "Siang", "Malam"];
@@ -30,6 +38,10 @@ export function HabitsPage() {
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
   );
+
+  const { data: deletedSkillLogs = [] } = useDeletedSkillLogs();
+  const restoreSkillLog = useRestoreSkillLog();
+  const permanentDeleteSkillLog = usePermanentDeleteSkillLog();
 
   const { data, isPending, isError } = useHabitMatrix(weekStart, weekEnd);
   const habits = data?.habits ?? [];
@@ -201,6 +213,32 @@ export function HabitsPage() {
       <SkillLogsPanel />
 
       <HabitManagerDialog open={managerOpen} onOpenChange={setManagerOpen} />
+
+      <div className="flex justify-end pt-2">
+        <TrashDialog
+          label="Sampah Log Keterampilan"
+          description="Pulihkan log keterampilan yang terhapus atau hapus secara permanen."
+          items={deletedSkillLogs.map((log) => ({
+            id: log.id,
+            title: log.topic,
+            meta: `${log.logDate} · ${log.durationMinutes} menit`,
+            deletedAt: log.deletedAt,
+          }))}
+          onRestore={(id) =>
+            restoreSkillLog.mutate(id, {
+              onSuccess: () => toast.success("Log keterampilan dipulihkan"),
+              onError: () => toast.error("Gagal memulihkan log keterampilan"),
+            })
+          }
+          onPermanentDelete={(id) =>
+            permanentDeleteSkillLog.mutate(id, {
+              onSuccess: () => toast.success("Log keterampilan dihapus permanen"),
+              onError: () => toast.error("Gagal menghapus log keterampilan secara permanen"),
+            })
+          }
+          busy={restoreSkillLog.isPending || permanentDeleteSkillLog.isPending}
+        />
+      </div>
     </div>
   );
 }

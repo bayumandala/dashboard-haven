@@ -3,7 +3,9 @@ import { qk, invalidate } from "../../app/queryClient";
 import {
   createProject,
   listActiveProjectCards,
+  listDeletedProjects,
   listProjectCardsByLifecycle,
+  permanentDeleteProject,
   listProjectsForSelect,
   reorderProjects,
   restoreProject,
@@ -104,6 +106,20 @@ export function useDeleteProject() {
 export function useRestoreProject() {
   return useMutation({
     mutationFn: (id: ID) => restoreProject(id),
+    onSuccess: () => invalidate.projects(),
+  });
+}
+
+export function useDeletedProjects() {
+  return useQuery({
+    queryKey: ["projects", "deleted"] as const,
+    queryFn: () => listDeletedProjects(),
+  });
+}
+
+export function usePermanentDeleteProject() {
+  return useMutation({
+    mutationFn: (id: ID) => permanentDeleteProject(id),
     onSuccess: () => invalidate.projects(),
   });
 }
