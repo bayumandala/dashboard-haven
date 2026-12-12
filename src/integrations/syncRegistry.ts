@@ -1,4 +1,5 @@
 import type { SyncSourceId, SyncSourceStatus } from "../types/integrations";
+import { createIcsSyncSource } from "./calendar/IcsCalendarProvider";
 
 export interface SyncSource {
   id: SyncSourceId;
@@ -22,6 +23,16 @@ export function listSyncSources(): SyncSource[] {
   return [...sources];
 }
 
+export async function syncAllSources(): Promise<SyncSourceStatus[]> {
+  const statuses = await Promise.all(
+    sources.map((src) => src.getStatus()),
+  );
+  const configured = sources.filter(
+    (_src, index) => statuses[index]?.state !== "not_configured",
+  );
+  return Promise.all(configured.map((src) => src.syncNow()));
+}
+
 function placeholder(id: SyncSourceId, label: string): SyncSource {
   const status = (): SyncSourceStatus => ({
     id,
@@ -38,6 +49,6 @@ function placeholder(id: SyncSourceId, label: string): SyncSource {
   };
 }
 
-registerSyncSource(placeholder("ics-outlook", "Kalender Outlook (.ics)"));
-registerSyncSource(placeholder("ics-google", "Kalender Google (.ics)"));
+registerSyncSource(createIcsSyncSource("outlook"));
+registerSyncSource(createIcsSyncSource("google"));
 registerSyncSource(placeholder("email-outlook", "Email Classic Outlook"));

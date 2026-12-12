@@ -29,7 +29,7 @@ export function SyncButton() {
   });
 
   const { data: sourceStatuses } = useQuery({
-    queryKey: ["sync-sources"],
+    queryKey: qk.syncSources,
     queryFn: () =>
       Promise.all(listSyncSources().map((s) => s.getStatus())),
   });

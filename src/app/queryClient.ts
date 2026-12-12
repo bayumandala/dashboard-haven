@@ -26,6 +26,7 @@ export const qk = {
   review: (d: LocalDate) => ["reviews", "day", d] as const,
   setting: (key: string) => ["settings", key] as const,
   dbHealth: ["dbHealth"] as const,
+  syncSources: ["sync-sources"] as const,
 };
 
 function inv(...keys: readonly (readonly unknown[])[]): void {
@@ -41,6 +42,7 @@ export const invalidate = {
   habits: () => inv(["habits"]),
   reviews: () => inv(["reviews"]),
   settings: () => inv(["settings"]),
+  sync: () => inv(["sync-sources"], ["settings"]),
   all: () => {
     void queryClient.invalidateQueries();
   },

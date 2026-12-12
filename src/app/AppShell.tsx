@@ -6,6 +6,7 @@ import { useUiStore } from "../stores/uiStore";
 import { useCaptureShortcuts } from "../features/tasks/useCaptureShortcuts";
 import { useTimerBridge } from "../features/timer/useTimerBridge";
 import { useAutoBackup } from "../features/sync/useAutoBackup";
+import { useExternalSync } from "../features/sync/useExternalSync";
 
 const cache = new Map<TabId, ComponentType>();
 
@@ -23,6 +24,7 @@ export function AppShell() {
   useCaptureShortcuts();
   useTimerBridge();
   useAutoBackup();
+  useExternalSync();
   const activeTab = useUiStore((s) => s.activeTab);
   const Active = getTabComponent(activeTab);
   return (

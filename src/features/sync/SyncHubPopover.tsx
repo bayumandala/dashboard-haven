@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { qk } from "../../app/queryClient";
 import { Button } from "../../components/ui/Button";
 import { getSetting } from "../../db/repos/settingsRepo";
-import { listSyncSources } from "../../integrations/syncRegistry";
+import { listSyncSources, syncAllSources } from "../../integrations/syncRegistry";
+import type { SyncSourceStatus } from "../../types/integrations";
 import { toLocalDate, todayLocal } from "../../lib/dates";
 import {
   backupErrorMessage,
@@ -24,8 +25,26 @@ export function formatLastBackup(at: string): string {
     : `${toLocalDate(d)} ${time}`;
 }
 
+function sourceStatusText(status: SyncSourceStatus): string {
+  switch (status.state) {
+    case "not_configured":
+      return "Belum dikonfigurasi";
+    case "offline":
+      return "Offline";
+    case "error":
+      return status.lastError
+        ? status.lastError.slice(0, 120)
+        : "Error sinkronisasi";
+    case "ok":
+      return status.lastSyncedAt
+        ? `Tersinkron ${formatLastBackup(status.lastSyncedAt)}`
+        : "Belum tersinkron";
+  }
+}
+
 export function SyncHubPopover() {
   const [busy, setBusy] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
   const { data: backupDir } = useQuery({
     queryKey: qk.setting("backup.dir"),
     queryFn: () => getSetting("backup.dir"),
@@ -38,8 +57,20 @@ export function SyncHubPopover() {
     queryKey: qk.setting("backup.last_status"),
     queryFn: () => getSetting("backup.last_status"),
   });
+  const { data: sourceStatuses } = useQuery({
+    queryKey: qk.syncSources,
+    queryFn: () => Promise.all(listSyncSources().map((s) => s.getStatus())),
+  });
 
-  const sources = listSyncSources();
+  const sources: SyncSourceStatus[] =
+    sourceStatuses ??
+    listSyncSources().map((s) => ({
+      id: s.id,
+      label: s.label,
+      state: "not_configured" as const,
+      lastSyncedAt: null,
+      lastError: null,
+    }));
   const errorMessage = lastStatus?.startsWith("error")
     ? backupErrorMessage(lastStatus.slice("error:".length))
     : null;
@@ -66,6 +97,33 @@ export function SyncHubPopover() {
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleSyncAll = async () => {
+    if (syncBusy) return;
+    setSyncBusy(true);
+    try {
+      const results = await syncAllSources();
+      const okCount = results.filter((r) => r.state === "ok").length;
+      const failed = results.filter(
+        (r) => r.state === "error" || r.state === "offline",
+      );
+      if (results.length === 0) {
+        toast.error("Belum ada sumber kalender yang dikonfigurasi");
+      } else if (failed.length === 0) {
+        toast.success(`Sinkronisasi selesai: ${okCount} sumber berhasil`);
+      } else if (okCount > 0) {
+        toast.warning(
+          `Sinkronisasi selesai sebagian: ${okCount} berhasil, ${failed.length} gagal`,
+        );
+      } else {
+        toast.error(failed[0]?.lastError ?? "Sinkronisasi gagal");
+      }
+    } catch {
+      toast.error("Sinkronisasi gagal");
+    } finally {
+      setSyncBusy(false);
     }
   };
 
@@ -97,15 +155,26 @@ export function SyncHubPopover() {
               className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-sand/50 px-3 py-2"
             >
               <span className="text-sm text-forest">{s.label}</span>
-              <span className="shrink-0 text-xs text-forest-muted">
-                Belum dikonfigurasi · Milestone 2
+              <span
+                className={
+                  s.state === "error"
+                    ? "min-w-0 text-right text-xs text-danger"
+                    : "shrink-0 text-right text-xs text-forest-muted"
+                }
+              >
+                {sourceStatusText(s)}
               </span>
             </li>
           ))}
         </ul>
         <div className="mt-2">
-          <Button variant="soft" className="w-full" disabled>
-            Sync Semua Sekarang
+          <Button
+            variant="soft"
+            className="w-full"
+            disabled={syncBusy}
+            onClick={() => void handleSyncAll()}
+          >
+            {syncBusy ? "Menyinkronkan..." : "Sync Semua Sekarang"}
           </Button>
         </div>
       </section>
