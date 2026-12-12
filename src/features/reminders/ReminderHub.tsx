@@ -27,20 +27,32 @@ export function scrollToSupportingTasks(): void {
   }
 }
 
+/** Scroll to email digest panel after tab state settles; immediate try covers already-mounted Home. */
+export function scrollToEmailDigest(): void {
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+  const scroll = () =>
+    document.getElementById("email-digest-panel")?.scrollIntoView({ behavior });
+  if (document.getElementById("email-digest-panel")) {
+    scroll();
+  } else {
+    requestAnimationFrame(scroll);
+  }
+}
+
 interface ReminderRowProps {
   icon: LucideIcon;
   label: string;
   value: number;
   valueClassName?: string;
-  hint?: string;
 }
 
-function ReminderRow({ icon: Icon, label, value, valueClassName, hint }: ReminderRowProps) {
+function ReminderRow({ icon: Icon, label, value, valueClassName }: ReminderRowProps) {
   return (
     <>
       <Icon size={16} aria-hidden className="shrink-0 text-forest-muted" />
       <span className="flex-1 text-sm text-forest">{label}</span>
-      {hint ? <span className="text-xs text-forest-muted">{hint}</span> : null}
       <span className={cn("tabular-nums font-semibold", value > 0 && "reminder-reveal inline-block", valueClassName)}>{value}</span>
     </>
   );
@@ -49,9 +61,11 @@ function ReminderRow({ icon: Icon, label, value, valueClassName, hint }: Reminde
 export function ReminderRows({
   counts,
   onOverdueClick,
+  onActionEmailsClick,
 }: {
   counts: ReminderCounts;
   onOverdueClick: () => void;
+  onActionEmailsClick?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -70,14 +84,13 @@ export function ReminderRows({
       <div className="flex items-center gap-2">
         <ReminderRow icon={CalendarClock} label="Deadline 7 hari" value={counts.dueThisWeek} />
       </div>
-      <div className="flex items-center gap-2">
-        <ReminderRow
-          icon={Mail}
-          label="Email Aksi"
-          value={counts.actionEmails}
-          hint={counts.actionEmails === 0 ? "aktif di M2" : undefined}
-        />
-      </div>
+      <button
+        type="button"
+        onClick={onActionEmailsClick}
+        className="flex min-h-7 w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
+      >
+        <ReminderRow icon={Mail} label="Email Aksi" value={counts.actionEmails} />
+      </button>
       <div className="flex items-center gap-2">
         <ReminderRow
           icon={FolderKanban}
@@ -107,6 +120,11 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
     scrollToSupportingTasks();
   }
 
+  function openEmailDigest(): void {
+    setTab("home");
+    scrollToEmailDigest();
+  }
+
   return (
     <Card compact className="h-[156px] shrink-0">
       <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
@@ -115,7 +133,11 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
       ) : isError ? (
         <p className="text-sm text-danger">Gagal memuat ringkasan pengingat.</p>
       ) : (
-        <ReminderRows counts={data ?? EMPTY_COUNTS} onOverdueClick={openSupporting} />
+        <ReminderRows
+          counts={data ?? EMPTY_COUNTS}
+          onOverdueClick={openSupporting}
+          onActionEmailsClick={openEmailDigest}
+        />
       )}
     </Card>
   );

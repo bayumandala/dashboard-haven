@@ -16,6 +16,7 @@ import { TodayTasksPanel } from "../tasks/TodayTasksPanel";
 import { ProjectsPanel } from "../projects/ProjectsPanel";
 import { TodayNoteCard } from "../notes/TodayNoteCard";
 import { QuickNotesCard } from "../notes/QuickNotesCard";
+import { EmailDigestPanel } from "../email/EmailDigestPanel";
 import { ReminderHub } from "../reminders/ReminderHub";
 import { HabitTodayCard } from "../habits/HabitTodayCard";
 import { QuotaCard } from "../quota/QuotaCard";
@@ -99,7 +100,7 @@ export function HomePage() {
           <h1 className="sr-only">Beranda Haven</h1>
           <QuickCaptureBar />
           <TodayTasksPanel today={today} />
-          {/* Slot M2.2: EmailDigestPanel */}
+          <EmailDigestPanel today={today} />
         </div>
       }
       extra={

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Bell } from "lucide-react";
-import { ReminderRows, scrollToSupportingTasks } from "../../features/reminders/ReminderHub";
+import {
+  ReminderRows,
+  scrollToEmailDigest,
+  scrollToSupportingTasks,
+} from "../../features/reminders/ReminderHub";
 import { useReminders } from "../../features/reminders/useReminders";
 import { useToday } from "../../hooks/useToday";
 import { useUiStore } from "../../stores/uiStore";
@@ -25,6 +29,12 @@ export function NotificationBell() {
     scrollToSupportingTasks();
   }
 
+  function openEmailDigest(): void {
+    setOpen(false);
+    setTab("home");
+    scrollToEmailDigest();
+  }
+
   return (
     <Tooltip>
     <Popover open={open} onOpenChange={setOpen}>
@@ -47,7 +57,11 @@ export function NotificationBell() {
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat notifikasi.</p>
         ) : (
-          <ReminderRows counts={counts} onOverdueClick={openSupporting} />
+          <ReminderRows
+            counts={counts}
+            onOverdueClick={openSupporting}
+            onActionEmailsClick={openEmailDigest}
+          />
         )}
       </PopoverContent>
     </Popover>
