@@ -143,6 +143,11 @@ export function TabNav() {
                     )}
                   >
                     <span>{tab.label}</span>
+                    {!tab.ready ? (
+                      <span className="rounded-full bg-sand px-1.5 py-0.5 text-[10px] leading-none text-forest-muted">
+                        Segera
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -198,6 +203,11 @@ export function TabNav() {
                 )}
               >
                 <span>{tab.label}</span>
+                {!tab.ready ? (
+                  <span className="ml-1.5 rounded-full bg-sand px-1.5 py-0.5 text-[10px] leading-none text-forest-muted">
+                    Segera
+                  </span>
+                ) : null}
               </button>
             );
           })}

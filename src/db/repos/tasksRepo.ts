@@ -144,6 +144,55 @@ export async function listTodayRows(today: LocalDate): Promise<TaskWithProject[]
   }));
 }
 
+export interface TaskListFilters {
+  status?: "all" | "open" | "done";
+  priority?: TaskPriority | "ALL";
+  projectId?: ID | "ALL" | "NONE";
+  search?: string;
+}
+
+export async function listAllTasks(
+  filters: TaskListFilters = {},
+): Promise<TaskWithProject[]> {
+  const db = await getDb();
+  const conditions: string[] = ["t.deleted_at IS NULL"];
+  const params: unknown[] = [];
+
+  if (filters.status === "open") conditions.push("t.is_done = 0");
+  else if (filters.status === "done") conditions.push("t.is_done = 1");
+
+  if (filters.priority && filters.priority !== "ALL") {
+    params.push(filters.priority);
+    conditions.push(`t.priority = $${params.length}`);
+  }
+
+  if (filters.projectId === "NONE") {
+    conditions.push("t.project_id IS NULL");
+  } else if (filters.projectId && filters.projectId !== "ALL") {
+    params.push(filters.projectId);
+    conditions.push(`t.project_id = $${params.length}`);
+  }
+
+  const search = filters.search?.trim();
+  if (search) {
+    params.push(`%${search.replace(/([\\%_])/g, "\\$1")}%`);
+    conditions.push(`t.title LIKE $${params.length} ESCAPE '\\'`);
+  }
+
+  const rows = await db.select<TaskWithProjectRow[]>(
+    `SELECT t.*, p.name AS project_name, p.category AS project_category
+     FROM tasks t LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY t.is_done ASC, t.due_date IS NULL ASC, t.due_date ASC, t.updated_at DESC`,
+    params,
+  );
+  return rows.map((row) => ({
+    ...rowToTask(row),
+    projectName: row.project_name,
+    projectCategory: row.project_category,
+  }));
+}
+
 export async function listProjectTasks(projectId: ID): Promise<Task[]> {
   const db = await getDb();
   const rows = await db.select<TaskRow[]>(

@@ -5,6 +5,7 @@ import {
   createTask,
   demoteToSupporting,
   MitSlotsFullError,
+  listAllTasks,
   listTodayRows,
   moveToToday,
   promoteToMit,
@@ -17,11 +18,21 @@ import {
 } from "../../db/repos/tasksRepo";
 import { bucketTodayTasks } from "../../lib/taskBuckets";
 import type { ID, LocalDate } from "../../types/domain";
+import type { TaskListFilters } from "../../db/repos/tasksRepo";
+
+export type { TaskListFilters } from "../../db/repos/tasksRepo";
 
 export function useCreateTask() {
   return useMutation({
     mutationFn: (input: NewTaskInput) => createTask(input),
     onSuccess: () => invalidate.tasks(),
+  });
+}
+
+export function useAllTasks(filters: TaskListFilters) {
+  return useQuery({
+    queryKey: ["tasks", "all", filters] as const,
+    queryFn: () => listAllTasks(filters),
   });
 }
 

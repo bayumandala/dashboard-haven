@@ -13,14 +13,15 @@ export interface TabDef {
   id: TabId;
   label: string;
   milestone: "M1" | "M3";
+  ready?: boolean;
   load: () => Promise<{ default: ComponentType }>;
 }
 
 export const TABS: TabDef[] = [
-  { id: "home", label: "Home", milestone: "M1", load: () => import("../features/home/HomePage") },
+  { id: "home", label: "Home", milestone: "M1", ready: true, load: () => import("../features/home/HomePage") },
   { id: "analytics", label: "Analytics", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "calendar", label: "Calendar", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
-  { id: "tasks", label: "Tasks", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
+  { id: "tasks", label: "Tasks", milestone: "M3", ready: true, load: () => import("../features/tasks/TasksPage") },
   { id: "projects", label: "Projects", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "habits", label: "Habits", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "review", label: "Daily Review", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
