@@ -8,7 +8,8 @@ import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { listSyncSources } from "../../integrations/syncRegistry";
 import { cn } from "../../lib/cn";
-import type { EmailCategory, LocalDate } from "../../types/domain";
+import type { EmailCategory, EmailDigest, LocalDate } from "../../types/domain";
+import { AiSummaryDialog } from "./AiSummaryDialog";
 import { EmailDigestCard } from "./EmailDigestCard";
 import { useEmailDigests, useEmailSyncNow } from "./useEmailDigests";
 
@@ -20,6 +21,7 @@ export interface EmailDigestPanelProps {
 
 export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
   const [category, setCategory] = useState<EmailCategory | "Semua">("Semua");
+  const [activeAiDigest, setActiveAiDigest] = useState<EmailDigest | null>(null);
   const filterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { data, isPending, isError } = useEmailDigests(category);
   const syncNow = useEmailSyncNow();
@@ -123,11 +125,25 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
         ) : (
           <div className="flex flex-col gap-2">
             {data.map((digest) => (
-              <EmailDigestCard key={digest.id} digest={digest} today={today} />
+              <EmailDigestCard
+                key={digest.id}
+                digest={digest}
+                today={today}
+                onAiSummary={(item) => setActiveAiDigest(item)}
+              />
             ))}
           </div>
         )}
       </Card>
+      {activeAiDigest ? (
+        <AiSummaryDialog
+          digest={activeAiDigest}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setActiveAiDigest(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

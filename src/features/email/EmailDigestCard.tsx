@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Archive, ExternalLink } from "lucide-react";
+import { Archive, ExternalLink, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { cn } from "../../lib/cn";
 import { toLocalDate } from "../../lib/dates";
 import type { EmailCategory, EmailDigest, LocalDate } from "../../types/domain";
 import { useProjectsForSelect } from "../projects/useProjects";
+import { AiSummaryDialog } from "./AiSummaryDialog";
 import {
   useArchiveEmail,
   useCreateTaskFromEmail,
@@ -49,15 +50,25 @@ export interface EmailDigestCardProps {
   digest: EmailDigest;
   today?: LocalDate;
   extraActions?: ReactNode;
+  onAiSummary?: (digest: EmailDigest) => void;
 }
 
-export function EmailDigestCard({ digest, today, extraActions }: EmailDigestCardProps) {
+export function EmailDigestCard({ digest, today, extraActions, onAiSummary }: EmailDigestCardProps) {
   const openOriginal = useOpenOriginalEmail();
   const createTaskFromEmail = useCreateTaskFromEmail();
   const linkProject = useLinkEmailProject();
   const archiveEmail = useArchiveEmail();
   const { data: projects } = useProjectsForSelect();
   const [projectOpen, setProjectOpen] = useState(false);
+  const [localAiDigest, setLocalAiDigest] = useState<EmailDigest | null>(null);
+
+  const handleAiSummary = () => {
+    if (onAiSummary) {
+      onAiSummary(digest);
+    } else {
+      setLocalAiDigest(digest);
+    }
+  };
 
   const isTaskCreated = digest.triageStatus === "task_created";
   const receivedLabel = formatReceived(digest.receivedAt, today);
@@ -91,9 +102,10 @@ export function EmailDigestCard({ digest, today, extraActions }: EmailDigestCard
         <p className="text-sm text-forest-muted">{digest.extractiveSummary}</p>
       ) : null}
       {digest.aiSummary ? (
-        <p className="rounded-[var(--radius-control)] bg-sage-soft/60 px-2.5 py-2 text-sm text-forest">
-          {digest.aiSummary}
-        </p>
+        <div className="rounded-[var(--radius-control)] bg-sage-soft/60 px-2.5 py-2">
+          <p className="text-xs font-medium text-forest">Ringkasan AI</p>
+          <p className="text-sm text-forest">{digest.aiSummary}</p>
+        </div>
       ) : null}
       {digest.linkedProjectName ? (
         <p className="text-xs text-forest-muted">Proyek: {digest.linkedProjectName}</p>
@@ -110,6 +122,14 @@ export function EmailDigestCard({ digest, today, extraActions }: EmailDigestCard
         >
           <ExternalLink size={14} aria-hidden />
           Buka
+        </button>
+        <button
+          type="button"
+          onClick={handleAiSummary}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-sm text-forest hover:bg-sand/60 active:bg-sand disabled:opacity-50 sm:min-h-9"
+        >
+          <Sparkles size={14} aria-hidden />
+          {digest.aiSummary ? "Ringkas Ulang" : "Ringkas AI"}
         </button>
         <button
           type="button"
@@ -163,6 +183,15 @@ export function EmailDigestCard({ digest, today, extraActions }: EmailDigestCard
         </button>
         {extraActions}
       </div>
+      {localAiDigest ? (
+        <AiSummaryDialog
+          digest={localAiDigest}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setLocalAiDigest(null);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

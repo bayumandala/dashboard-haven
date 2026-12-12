@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { invalidate, qk } from "../../app/queryClient";
-import { linkProject, listDigests, setTriage } from "../../db/repos/emailRepo";
+import { linkProject, listDigests, saveAiSummary, setTriage } from "../../db/repos/emailRepo";
+import { getSetting } from "../../db/repos/settingsRepo";
 import { createTask } from "../../db/repos/tasksRepo";
 import {
   OutlookNotRunningError,
@@ -10,6 +11,52 @@ import {
 import { listSyncSources } from "../../integrations/syncRegistry";
 import { todayLocal } from "../../lib/dates";
 import type { EmailCategory, EmailDigest, ID } from "../../types/domain";
+
+export type AiMode = "copy" | "byok";
+export type AiProvider = "gemini" | "openai";
+
+export interface PrivacyAiSettings {
+  customKeywords: string[];
+  mode: AiMode;
+  provider: AiProvider;
+}
+
+export function usePrivacyAiSettings() {
+  return useQuery({
+    queryKey: qk.setting("privacy-ai-settings"),
+    queryFn: async (): Promise<PrivacyAiSettings> => {
+      const [rawKeywords, rawMode, rawProvider] = await Promise.all([
+        getSetting("privacy.custom_sensitive_keywords"),
+        getSetting("ai.mode"),
+        getSetting("ai.provider"),
+      ]);
+      let customKeywords: string[] = [];
+      if (rawKeywords) {
+        try {
+          const parsed: unknown = JSON.parse(rawKeywords);
+          if (Array.isArray(parsed)) {
+            customKeywords = parsed.filter((item): item is string => typeof item === "string");
+          }
+        } catch {
+          customKeywords = [];
+        }
+      }
+      return {
+        customKeywords,
+        mode: rawMode === "byok" ? "byok" : "copy",
+        provider: rawProvider === "openai" ? "openai" : "gemini",
+      };
+    },
+  });
+}
+
+export function useSaveAiSummary() {
+  return useMutation({
+    mutationFn: ({ digestId, summary }: { digestId: ID; summary: string }) =>
+      saveAiSummary(digestId, summary),
+    onSuccess: () => invalidate.emails(),
+  });
+}
 
 export function useEmailDigests(category: EmailCategory | "Semua") {
   return useQuery({
