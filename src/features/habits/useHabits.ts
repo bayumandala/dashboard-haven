@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { qk, invalidate } from "../../app/queryClient";
+import { qk, invalidate, queryClient } from "../../app/queryClient";
 import { addDays } from "../../lib/dates";
 import { consistency30, habitStreaks } from "../../lib/habitMath";
 import {
@@ -14,9 +14,16 @@ import {
   toggleHabit,
   updateHabit,
   type HabitInput,
+  type HabitLog,
   type HabitPatch,
 } from "../../db/repos/habitsRepo";
-import type { ID, LocalDate } from "../../types/domain";
+import {
+  createSkillLog,
+  listSkillLogs,
+  softDeleteSkillLog,
+  type SkillLogInput,
+} from "../../db/repos/skillLogsRepo";
+import type { Habit, ID, LocalDate } from "../../types/domain";
 
 export function useHabitsToday(today: LocalDate) {
   return useQuery({
@@ -102,3 +109,44 @@ export function useRestoreHabit() {
     onSuccess: () => invalidate.habits(),
   });
 }
+
+export interface HabitMatrixData {
+  habits: Habit[];
+  logs: HabitLog[];
+}
+
+export function useHabitMatrix(weekStart: LocalDate, weekEnd: LocalDate) {
+  return useQuery({
+    queryKey: ["habits", "matrix", weekStart, weekEnd] as const,
+    queryFn: async (): Promise<HabitMatrixData> => {
+      const [all, logs] = await Promise.all([
+        listAllHabits(),
+        listLogsInRange(weekStart, weekEnd),
+      ]);
+      return { habits: all.filter((h) => h.isActive), logs };
+    },
+  });
+}
+
+export function useSkillLogs(limit?: number) {
+  return useQuery({
+    queryKey: ["skill-logs", limit ?? 50] as const,
+    queryFn: () => listSkillLogs(limit),
+  });
+}
+
+export function useCreateSkillLog() {
+  return useMutation({
+    mutationFn: (input: SkillLogInput) => createSkillLog(input),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["skill-logs"] }),
+  });
+}
+
+export function useDeleteSkillLog() {
+  return useMutation({
+    mutationFn: (id: ID) => softDeleteSkillLog(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["skill-logs"] }),
+  });
+}
+
+export const useSoftDeleteSkillLog = useDeleteSkillLog;

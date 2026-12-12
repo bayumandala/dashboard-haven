@@ -88,6 +88,17 @@ export interface HabitToday extends Habit {
   metricToday: number | null;
 }
 
+export interface SkillLog {
+  id: ID;
+  topic: string;
+  sourceMaterial: string | null;
+  durationMinutes: number;
+  keyTakeaway: string | null;
+  logDate: LocalDate;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
 export interface DailyReview {
   id: ID;
   reviewDate: LocalDate;
