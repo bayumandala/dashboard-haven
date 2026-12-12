@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import type { ID, LocalDate } from "../types/domain";
+import type { EmailCategory, ID, LocalDate } from "../types/domain";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +27,7 @@ export const qk = {
   setting: (key: string) => ["settings", key] as const,
   dbHealth: ["dbHealth"] as const,
   syncSources: ["sync-sources"] as const,
+  emailDigests: (cat: EmailCategory | "Semua") => ["emails", "digests", cat] as const,
 };
 
 function inv(...keys: readonly (readonly unknown[])[]): void {
@@ -43,6 +44,7 @@ export const invalidate = {
   reviews: () => inv(["reviews"]),
   settings: () => inv(["settings"]),
   sync: () => inv(["sync-sources"], ["settings"]),
+  emails: () => inv(["emails"], ["reminders"]),
   all: () => {
     void queryClient.invalidateQueries();
   },

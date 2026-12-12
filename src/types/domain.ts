@@ -9,6 +9,8 @@ export type Importance = "High" | "Med" | "Low";
 export type RoutineTime = "Pagi" | "Siang" | "Malam";
 export type EventSource = "outlook" | "google" | "local";
 export type ResponseStatus = "confirmed" | "tentative" | "declined";
+export type EmailCategory = "Action" | "FYI" | "Schedule";
+export type EmailTriageStatus = "pending" | "task_created" | "archived";
 
 export interface Task {
   id: ID;
@@ -94,6 +96,26 @@ export interface DailyReview {
   adjustmentNote: string | null;
   closedAt: IsoDateTime | null;
 }
+export interface EmailDigest {
+  id: ID;
+  entryId: string;
+  conversationId: string | null;
+  threadCount: number;
+  senderName: string;
+  senderEmail: string | null;
+  subject: string;
+  receivedAt: IsoDateTime;
+  category: EmailCategory;
+  extractiveSummary: string;
+  cleanedBody: string | null;
+  aiSummary: string | null;
+  triageStatus: EmailTriageStatus;
+  linkedProjectId: ID | null;
+  linkedProjectName?: string | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
 export interface ReminderCounts {
   overdue: number;
   dueThisWeek: number;

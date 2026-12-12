@@ -43,6 +43,7 @@ export interface NewTaskInput {
   priority?: TaskPriority;
   dueDate?: LocalDate | null;
   projectId?: ID | null;
+  sourceEmailId?: ID | null;
   importance?: Importance;
   estMinutes?: number;
 }
@@ -106,7 +107,7 @@ export async function createTask(i: NewTaskInput): Promise<Task> {
     [
       id,
       i.projectId ?? null,
-      null,
+      i.sourceEmailId ?? null,
       title,
       i.priority ?? "Inbox",
       i.importance ?? "Med",
