@@ -9,18 +9,9 @@ import type {
   IsoDateTime,
   ResponseStatus,
 } from "../../types/domain";
+import type { NormalizedCalendarEvent } from "../../types/integrations";
 
-export interface NormalizedCalendarEvent {
-  externalUid: string;
-  source: "outlook" | "google";
-  title: string;
-  location: string | null;
-  meetingUrl: string | null;
-  startTime: IsoDateTime;
-  endTime: IsoDateTime;
-  isAllDay: boolean;
-  responseStatus: ResponseStatus;
-}
+export type { NormalizedCalendarEvent } from "../../types/integrations";
 
 interface CalendarEventRow {
   id: ID;
@@ -171,8 +162,84 @@ export async function upsertExternalEvents(
   events: NormalizedCalendarEvent[],
   range: { from: IsoDateTime; to: IsoDateTime },
 ): Promise<{ inserted: number; updated: number; removed: number }> {
-  void source;
-  void events;
-  void range;
-  throw new Error("M2");
+  const db = await getDb();
+  const now = nowIso();
+
+  // Normalisasi kunci (source, external_uid, start_time) agar format ISO stabil.
+  const deduped = new Map<string, NormalizedCalendarEvent>();
+  for (const event of events) {
+    const startTime = new Date(event.startTime).toISOString() as IsoDateTime;
+    deduped.set(`${event.externalUid}\u0000${startTime}`, {
+      ...event,
+      startTime,
+      endTime: (new Date(event.endTime) >= new Date(event.startTime)
+        ? new Date(event.endTime)
+        : new Date(event.startTime)
+      ).toISOString() as IsoDateTime,
+      title: event.title.trim().slice(0, 300) || "(Tanpa judul)",
+      location: event.location?.trim() ? event.location.trim() : null,
+      meetingUrl: event.meetingUrl?.trim() ? event.meetingUrl.trim() : null,
+    });
+  }
+  const batch = [...deduped.values()];
+  const batchKeys = new Set(
+    batch.map((event) => `${event.externalUid}\u0000${event.startTime}`),
+  );
+
+  const activeRows = await db.select<
+    { id: ID; external_uid: string | null; start_time: IsoDateTime }[]
+  >(
+    "SELECT id, external_uid, start_time FROM calendar_events_cache WHERE deleted_at IS NULL AND source = $1 AND start_time < $2 AND end_time > $3",
+    [source, range.to, range.from],
+  );
+  const allKeyRows = await db.select<
+    { external_uid: string; start_time: IsoDateTime }[]
+  >(
+    "SELECT external_uid, start_time FROM calendar_events_cache WHERE source = $1 AND external_uid IS NOT NULL",
+    [source],
+  );
+  const existingKeys = new Set(
+    allKeyRows.map((row) => `${row.external_uid}\u0000${row.start_time}`),
+  );
+
+  let inserted = 0;
+  let updated = 0;
+  for (const event of batch) {
+    const key = `${event.externalUid}\u0000${event.startTime}`;
+    if (existingKeys.has(key)) updated += 1;
+    else inserted += 1;
+    await db.execute(
+      "INSERT INTO calendar_events_cache (id, external_uid, source, title, location, meeting_url, start_time, end_time, is_all_day, response_status, last_synced, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) ON CONFLICT(source, external_uid, start_time) WHERE external_uid IS NOT NULL DO UPDATE SET title = excluded.title, location = excluded.location, meeting_url = excluded.meeting_url, end_time = excluded.end_time, is_all_day = excluded.is_all_day, response_status = excluded.response_status, last_synced = excluded.last_synced, updated_at = excluded.updated_at, deleted_at = NULL",
+      [
+        newId(),
+        event.externalUid,
+        source,
+        event.title,
+        event.location,
+        event.meetingUrl,
+        event.startTime,
+        event.endTime,
+        event.isAllDay ? 1 : 0,
+        event.responseStatus,
+        now,
+        now,
+        now,
+        null,
+      ],
+    );
+  }
+
+  let removed = 0;
+  for (const row of activeRows) {
+    if (!row.external_uid) continue;
+    const key = `${row.external_uid}\u0000${row.start_time}`;
+    if (batchKeys.has(key)) continue;
+    await db.execute(
+      "UPDATE calendar_events_cache SET deleted_at = $1, updated_at = $1 WHERE id = $2 AND source = $3",
+      [now, row.id, source],
+    );
+    removed += 1;
+  }
+
+  return { inserted, updated, removed };
 }
