@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
+import { useAnimatedHeight } from "../../hooks/useAnimatedHeight";
 import { IconButton } from "./IconButton";
 
 export interface DialogProps {
@@ -21,11 +22,13 @@ export function Dialog({
   children,
   contentClassName,
 }: DialogProps) {
+  const animatedRef = useAnimatedHeight<HTMLDivElement>();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 bg-forest/30 backdrop-blur-[var(--blur-overlay)]" />
         <DialogPrimitive.Content
+          ref={animatedRef}
           data-slot="dialog-content"
           className={cn(
             "fixed left-1/2 top-1/2 z-20 max-h-[90vh] w-[min(92vw,var(--width-dialog))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-5 shadow-[var(--shadow-overlay)]",

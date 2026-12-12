@@ -271,6 +271,66 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 }
 .expand-grid[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
 .expand-grid > div { overflow: hidden; min-height: 0; }
+@keyframes haven-grow-down {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.grow-down { animation: haven-grow-down 220ms var(--ease-haven) both; transform-origin: top; }
+/* Thumb/track transparan, lebar scrollbar TIDAK berubah: baris tidak melebar-menyempit. */
+/* Toast Sonner: bar hitung mundur 4 detik di bibir bawah (pause saat hover, sinkron timer Sonner).
+   ::before Sonner hanya terpakai untuk state swipe/removed dengan spesifisitas lebih tinggi. */
+@keyframes sonner-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+[data-sonner-toast]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-bottom-left-radius: var(--border-radius);
+  border-bottom-right-radius: var(--border-radius);
+  background: var(--color-sage-strong);
+  transform-origin: left center;
+  animation: sonner-countdown 4s linear forwards;
+  pointer-events: none;
+}
+[data-sonner-toast]:hover::before { animation-play-state: paused; }
+/* Tombol X inline di kanan (bukan lingkaran di pojok), tombol Batal bentuk pill. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  position: static;
+  order: 4;
+  transform: none;
+  border: none;
+  background: transparent;
+  width: auto;
+  height: auto;
+  min-width: 20px;
+  margin-left: 2px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-action] {
+  border-radius: 999px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+/* Token Haven untuk toast: shadow overlay kartu, subtitle muted, bar error merah tanah. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  box-shadow: var(--shadow-overlay);
+}
+[data-sonner-toaster][data-rich-colors="true"] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--color-forest-muted);
+}
+[data-sonner-toast][data-type="error"]::before {
+  background: var(--color-danger);
+}
+[data-sonner-toaster][dir="ltr"] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: var(--color-sand);
+}
+[data-height-animating] * { scrollbar-color: transparent transparent; }
+[data-height-animating] *::-webkit-scrollbar-thumb { background: transparent; }
+[data-height-animating] *::-webkit-scrollbar-track { background: transparent; }
 .task-check-path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
@@ -352,6 +412,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   [data-slot="popover-content"][data-state="open"],
   [data-slot="popover-content"][data-state="closed"] { animation-duration: 100ms !important; }
   .pressable:active:not(:disabled) { transform: none; }
+  @keyframes haven-grow-down { from { opacity: 0; } to { opacity: 1; } }
+  .grow-down { animation-duration: 100ms !important; }
   @keyframes haven-tooltip-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes haven-tooltip-out { from { opacity: 1; } to { opacity: 0; } }
   [data-slot="tooltip-content"][data-state="delayed-open"],

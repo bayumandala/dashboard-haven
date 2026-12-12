@@ -75,11 +75,13 @@ export function TodayNoteCard({ today }: TodayNoteCardProps) {
             style={{ outline: "none" }}
             className="min-h-0 w-full flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--color-control-border)]/50 bg-cream/70 px-3 py-2 font-sans text-[21px] leading-snug font-normal text-forest placeholder:text-[15px] placeholder:font-normal placeholder:text-forest-muted"
           />
-          {saveError ? (
-            <p role="alert" className="text-xs text-danger">
-              Gagal menyimpan target hari ini.
-            </p>
-          ) : null}
+          <div className="expand-grid shrink-0" data-open={saveError} inert={!saveError}>
+            <div>
+              <p role="alert" className="text-xs text-danger">
+                Gagal menyimpan target hari ini.
+              </p>
+            </div>
+          </div>
         </label>
       )}
     </section>

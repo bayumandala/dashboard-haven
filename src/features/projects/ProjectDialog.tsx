@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
+import { toastCreated, toastWithUndo } from "../../components/ui/createdToast";
 import { Dialog } from "../../components/ui/Dialog";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { Listbox } from "../../components/ui/Select";
@@ -17,6 +18,7 @@ import {
   useCreateProject,
   useDeleteProject,
   useProjectTasks,
+  useRestoreProject,
   useUpdateProject,
 } from "./useProjects";
 
@@ -64,6 +66,7 @@ export function ProjectDialog({
   const createProject = useCreateProject();
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
+  const restoreProject = useRestoreProject();
   const createTask = useCreateTask();
   const setTaskDone = useSetTaskDone();
   const { data: projectTasks } = useProjectTasks(open ? (project?.id ?? null) : null);
@@ -117,8 +120,8 @@ export function ProjectDialog({
         await updateProject.mutateAsync({ id: project.id, patch: input });
         toast.success("Proyek disimpan");
       } else {
-        await createProject.mutateAsync(input);
-        toast.success("Proyek dibuat");
+        const created = await createProject.mutateAsync(input);
+        toastCreated("Proyek dibuat", input.name, () => deleteProject.mutateAsync(created.id));
       }
       onOpenChange(false);
     } catch {
@@ -151,7 +154,7 @@ export function ProjectDialog({
     }
     try {
       await deleteProject.mutateAsync(project.id);
-      toast.success("Proyek dihapus");
+      toastWithUndo("Proyek dihapus", project.name, () => restoreProject.mutateAsync(project.id));
       onOpenChange(false);
     } catch {
       toast.error("Gagal menghapus proyek");

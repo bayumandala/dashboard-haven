@@ -54,11 +54,12 @@ export function ProjectCard({
       onClickCapture={onClickCapture}
       className={cn("shrink-0", isDragging && "select-none")}
     >
+    {/* Ring inset: ring luar biasa terpotong tepi scrollport daftar proyek. */}
     <Card
       className={cn(
         "flex min-w-0 flex-col gap-2 pb-2.5 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
         isDragging && "scale-[0.98] opacity-60",
-        isDragOver && "ring-2 ring-sage bg-sage-soft/20",
+        isDragOver && "inset-ring-[3px] inset-ring-sage bg-sage-soft/20",
       )}
     >
       <button

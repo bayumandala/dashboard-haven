@@ -200,6 +200,14 @@ export async function softDeleteProject(id: ID): Promise<void> {
   );
 }
 
+export async function restoreProject(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE projects SET deleted_at = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NOT NULL",
+    [id, nowIso()],
+  );
+}
+
 export async function listProjectsForSelect(): Promise<
   Pick<Project, "id" | "name" | "category">[]
 > {

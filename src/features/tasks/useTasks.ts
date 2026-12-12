@@ -8,6 +8,7 @@ import {
   listTodayRows,
   moveToToday,
   promoteToMit,
+  restoreTask,
   setTaskDone,
   softDeleteTask,
   updateTask,
@@ -77,6 +78,13 @@ export function useUpdateTask() {
 export function useDeleteTask() {
   return useMutation({
     mutationFn: (id: ID) => softDeleteTask(id),
+    onSuccess: () => invalidate.tasks(),
+  });
+}
+
+export function useRestoreTask() {
+  return useMutation({
+    mutationFn: (id: ID) => restoreTask(id),
     onSuccess: () => invalidate.tasks(),
   });
 }

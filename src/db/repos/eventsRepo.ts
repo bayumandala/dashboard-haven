@@ -166,6 +166,14 @@ export async function softDeleteLocalEvent(id: ID): Promise<void> {
   );
 }
 
+export async function restoreLocalEvent(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE calendar_events_cache SET deleted_at = NULL, updated_at = $1 WHERE id = $2 AND source = 'local' AND deleted_at IS NOT NULL",
+    [nowIso(), id],
+  );
+}
+
 export async function upsertExternalEvents(
   source: "outlook" | "google",
   events: NormalizedCalendarEvent[],

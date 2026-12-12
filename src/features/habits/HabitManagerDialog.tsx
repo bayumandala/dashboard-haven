@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
+import { toastCreated, toastWithUndo } from "../../components/ui/createdToast";
 import { Dialog } from "../../components/ui/Dialog";
 import { Listbox } from "../../components/ui/Select";
 import type { Habit, RoutineTime } from "../../types/domain";
@@ -31,6 +32,7 @@ function parseMetric(raw: string): number | null | undefined {
 function HabitEditRow({ habit }: { habit: Habit }) {
   const update = useUpdateHabit();
   const archive = useArchiveHabit();
+  const restore = useRestoreHabit();
   const [name, setName] = useState(habit.name);
   const [targetPerWeek, setTargetPerWeek] = useState(String(habit.targetPerWeek));
   const [routineTime, setRoutineTime] = useState<RoutineTime>(habit.routineTime);
@@ -125,7 +127,8 @@ function HabitEditRow({ habit }: { habit: Habit }) {
           disabled={archive.isPending}
           onClick={() =>
             archive.mutate(habit.id, {
-              onSuccess: () => toast.success("Habit diarsipkan"),
+              onSuccess: () =>
+                toastWithUndo("Habit diarsipkan", habit.name, () => restore.mutateAsync(habit.id)),
               onError: () => toast.error("Gagal mengarsipkan habit"),
             })
           }
@@ -154,6 +157,7 @@ export interface HabitManagerDialogProps {
 export function HabitManagerDialog({ open, onOpenChange }: HabitManagerDialogProps) {
   const { data: habits } = useAllHabits();
   const create = useCreateHabit();
+  const archive = useArchiveHabit();
   const restore = useRestoreHabit();
 
   const [name, setName] = useState("");
@@ -173,14 +177,14 @@ export function HabitManagerDialog({ open, onOpenChange }: HabitManagerDialogPro
       return;
     }
     try {
-      await create.mutateAsync({
+      const created = await create.mutateAsync({
         name: name.trim(),
         targetPerWeek: Number(targetPerWeek),
         routineTime,
         targetMetric: metric,
         unit: unit.trim() || null,
       });
-      toast.success("Habit ditambahkan");
+      toastCreated("Habit ditambahkan", name.trim(), () => archive.mutateAsync(created.id));
       setName("");
       setTargetMetric("");
       setUnit("");

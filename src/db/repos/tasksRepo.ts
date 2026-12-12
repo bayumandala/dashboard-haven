@@ -268,3 +268,11 @@ export async function softDeleteTask(id: ID): Promise<void> {
     [id, now],
   );
 }
+
+export async function restoreTask(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE tasks SET deleted_at = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NOT NULL",
+    [id, nowIso()],
+  );
+}

@@ -10,9 +10,11 @@ import { useAgenda } from "./useEvents";
 export function AgendaList({
   selectedDate,
   onEdit,
+  onSignatureChange,
 }: {
   selectedDate: LocalDate;
   onEdit?: (event: CalendarEvent) => void;
+  onSignatureChange?: (signature: string) => void;
 }) {
   const today = useToday();
   const { data, isError, isFetching } = useAgenda(selectedDate);
@@ -37,6 +39,10 @@ export function AgendaList({
   const signature = isError && !data
     ? "error"
     : entries.map(([date, events]) => `${date}:${events.map((e) => e.id).join(",")}`).join("|");
+
+  useEffect(() => {
+    onSignatureChange?.(signature);
+  }, [signature, onSignatureChange]);
 
   const deferredLoading = showLoading && !data;
 

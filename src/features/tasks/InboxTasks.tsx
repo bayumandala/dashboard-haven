@@ -2,9 +2,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Card } from "../../components/ui/Card";
 import { Collapsible } from "../../components/ui/Collapsible";
+import { toastWithUndo } from "../../components/ui/createdToast";
 import type { ID, LocalDate, TaskWithProject } from "../../types/domain";
 import { TaskRow } from "./TaskRow";
-import { useDeleteTask, useMoveTaskToToday } from "./useTasks";
+import { useDeleteTask, useMoveTaskToToday, useRestoreTask } from "./useTasks";
 
 export interface InboxTasksProps {
   tasks: TaskWithProject[];
@@ -17,6 +18,7 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
   const [selectedIds, setSelectedIds] = useState<Set<ID>>(() => new Set());
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
+  const restoreTask = useRestoreTask();
 
   const visibleSelectedIds = tasks.filter((t) => selectedIds.has(t.id)).map((t) => t.id);
   const allSelected = tasks.length > 0 && visibleSelectedIds.length === tasks.length;
@@ -49,9 +51,12 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
   async function handleDeleteSelected(): Promise<void> {
     if (visibleSelectedIds.length === 0 || isBulkPending) return;
     try {
-      await Promise.all(visibleSelectedIds.map((id) => deleteTask.mutateAsync(id)));
+      const deletedIds = visibleSelectedIds;
+      await Promise.all(deletedIds.map((id) => deleteTask.mutateAsync(id)));
       clearSelection();
-      toast.success("Tugas dihapus");
+      toastWithUndo("Item inbox dihapus", `${deletedIds.length} item`, () =>
+        Promise.all(deletedIds.map((id) => restoreTask.mutateAsync(id))),
+      );
     } catch {
       toast.error("Gagal menghapus tugas");
     }

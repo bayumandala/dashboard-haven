@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
-import { toLocalDate } from "../../lib/dates";
+import { toastCreated, toastWithUndo } from "../../components/ui/createdToast";
+import { formatLongId, toLocalDate } from "../../lib/dates";
 import {
   validateEventInput,
   type LocalEventInput,
@@ -12,6 +13,7 @@ import type { CalendarEvent, LocalDate } from "../../types/domain";
 import {
   useCreateLocalEvent,
   useDeleteLocalEvent,
+  useRestoreLocalEvent,
   useEventLocations,
   useUpdateLocalEvent,
 } from "./useEvents";
@@ -49,6 +51,7 @@ export function EventDialog({
   const createEvent = useCreateLocalEvent();
   const updateEvent = useUpdateLocalEvent();
   const deleteEvent = useDeleteLocalEvent();
+  const restoreEvent = useRestoreLocalEvent();
 
   const [title, setTitle] = useState("");
   const [date, setDate] = useState<LocalDate>(selectedDate);
@@ -113,10 +116,15 @@ export function EventDialog({
     try {
       if (event) {
         await updateEvent.mutateAsync({ id: event.id, input });
+        toast.success("Event disimpan");
       } else {
-        await createEvent.mutateAsync(input);
+        const created = await createEvent.mutateAsync(input);
+        toastCreated(
+          "Event dibuat",
+          `${formatLongId(date)}${isAllDay ? "" : `, ${startTime}`}`,
+          () => deleteEvent.mutateAsync(created.id),
+        );
       }
-      toast.success("Event disimpan");
       onOpenChange(false);
     } catch {
       toast.error("Gagal menyimpan event");
@@ -127,7 +135,7 @@ export function EventDialog({
     if (!event) return;
     try {
       await deleteEvent.mutateAsync(event.id);
-      toast.success("Event dihapus");
+      toastWithUndo("Event dihapus", event.title, () => restoreEvent.mutateAsync(event.id));
       onOpenChange(false);
     } catch {
       toast.error("Gagal menghapus event");
@@ -208,7 +216,7 @@ export function EventDialog({
             <div
               role="listbox"
               aria-label="Saran lokasi"
-              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-40 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-1 shadow-[var(--shadow-overlay)]"
+              className="grow-down absolute left-0 right-0 top-full z-30 mt-1 max-h-40 overflow-y-auto rounded-[var(--radius-card)] border border-sand bg-cream p-1 shadow-[var(--shadow-overlay)]"
             >
               {locationSuggestions.map((loc) => (
                 <button

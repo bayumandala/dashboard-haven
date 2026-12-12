@@ -10,6 +10,7 @@ import type { ID, LocalDate, Project, ProjectCardData } from "../../types/domain
 import type { ProjectFilter } from "../../db/repos/projectsRepo";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectDialog } from "./ProjectDialog";
+import { useNearFullFill } from "../../hooks/useNearFullFill";
 import { useProjectCards, useReorderProjects } from "./useProjects";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
@@ -151,8 +152,18 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
     }
   }
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fillLeftover = useNearFullFill(rootRef, { resetKey: data?.length ?? 0 });
+
   return (
-    <Card compact className="flex flex-col gap-3 lg:min-h-0 lg:flex-initial">
+    <Card
+      ref={rootRef}
+      compact
+      className={cn(
+        "flex flex-col gap-3 lg:min-h-0",
+        fillLeftover ? "lg:flex-1" : "lg:flex-initial",
+      )}
+    >
       <div className="shrink-0 flex flex-col gap-1.5">
         <SectionHeader
           title="Proyek Aktif"
