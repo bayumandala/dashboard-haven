@@ -20,7 +20,7 @@ export interface TabDef {
 export const TABS: TabDef[] = [
   { id: "home", label: "Home", milestone: "M1", ready: true, load: () => import("../features/home/HomePage") },
   { id: "analytics", label: "Analytics", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
-  { id: "calendar", label: "Calendar", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
+  { id: "calendar", label: "Calendar", milestone: "M3", ready: true, load: () => import("../features/calendar/CalendarPage") },
   { id: "tasks", label: "Tasks", milestone: "M3", ready: true, load: () => import("../features/tasks/TasksPage") },
   { id: "projects", label: "Projects", milestone: "M3", ready: true, load: () => import("../features/projects/ProjectsPage") },
   { id: "habits", label: "Habits", milestone: "M3", ready: true, load: () => import("../features/habits/HabitsPage") },
