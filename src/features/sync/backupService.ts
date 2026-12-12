@@ -28,6 +28,10 @@ export function backupErrorMessage(code: string): string {
       return detail
         ? `Snapshot backup rusak: ${detail}`
         : "Snapshot backup rusak";
+    case "RESTORE_FILE_NOT_FOUND":
+      return "File backup tidak ditemukan";
+    case "RESTORE_INVALID_EXTENSION":
+      return "File backup harus berekstensi .db";
     case "IO":
       return detail
         ? `Gagal menulis file backup: ${detail}`
@@ -89,4 +93,10 @@ export async function chooseBackupDir(): Promise<string | null> {
   await setSetting("backup.dir", picked);
   invalidate.settings();
   return picked;
+}
+
+export async function restoreDatabase(
+  sourcePath: string,
+): Promise<string> {
+  return invoke<string>("restore_database", { sourcePath });
 }

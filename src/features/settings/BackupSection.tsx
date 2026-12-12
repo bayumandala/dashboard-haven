@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { qk } from "../../app/queryClient";
 import { Button } from "../../components/ui/Button";
@@ -7,6 +8,7 @@ import { getSetting } from "../../db/repos/settingsRepo";
 import {
   backupErrorMessage,
   chooseBackupDir,
+  restoreDatabase,
   runBackup,
 } from "../sync/backupService";
 import { formatLastBackup } from "../sync/SyncHubPopover";
@@ -39,6 +41,36 @@ export function BackupSection() {
       await chooseBackupDir();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal memilih folder");
+    }
+  };
+
+  const handleRestore = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "Database SQLite", extensions: ["db"] }],
+      });
+      if (typeof picked !== "string") {
+        return;
+      }
+      const confirmed = await confirm(
+        "Database aktif akan diganti dengan file backup terpilih. Safety backup pra-restore dibuat otomatis. Lanjutkan?",
+        { title: "Pulihkan dari Backup (.db)", kind: "warning" },
+      );
+      if (!confirmed) {
+        return;
+      }
+      await restoreDatabase(picked);
+      toast.success(
+        "Database berhasil dipulihkan. Aplikasi dimuat ulang…",
+      );
+      window.location.reload();
+    } catch (err) {
+      toast.error(backupErrorMessage(String(err)));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -89,6 +121,16 @@ export function BackupSection() {
           onClick={() => void handleBackupNow()}
         >
           Backup sekarang
+        </Button>
+      </div>
+
+      <div>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() => void handleRestore()}
+        >
+          Pulihkan dari Backup (.db)
         </Button>
       </div>
 

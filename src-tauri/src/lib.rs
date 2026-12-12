@@ -38,6 +38,7 @@ pub fn run() {
             runtime::get_runtime_status,
             timer::timer_sync,
             backup::backup_database,
+            backup::restore_database,
             quota::get_agy_quota,
             outlook::fetch_outlook_emails,
             outlook::open_outlook_email,

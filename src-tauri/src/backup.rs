@@ -164,6 +164,132 @@ pub async fn backup_database(
     })
 }
 
+fn has_db_extension(path: &Path) -> bool {
+    path.extension()
+        .map(|ext| ext.eq_ignore_ascii_case("db"))
+        .unwrap_or(false)
+}
+
+fn validate_restore_source(path: &Path) -> Result<(), String> {
+    if !has_db_extension(path) {
+        return Err("RESTORE_INVALID_EXTENSION".to_string());
+    }
+    if !path.is_file() {
+        return Err("RESTORE_FILE_NOT_FOUND".to_string());
+    }
+    Ok(())
+}
+
+fn unix_millis_now() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0)
+}
+
+fn pre_restore_backup_name() -> String {
+    format!("haven_pre_restore_{}.db", unix_millis_now())
+}
+
+fn sidecar_path(db_path: &Path, suffix: &str) -> PathBuf {
+    let mut name = db_path.as_os_str().to_os_string();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+async fn check_integrity(path: &Path) -> Result<(), String> {
+    let options = SqliteConnectOptions::new()
+        .filename(path)
+        .read_only(true)
+        .create_if_missing(false);
+    let pool = sqlx::SqlitePool::connect_with(options)
+        .await
+        .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
+    let result = async {
+        let rows = sqlx::query("PRAGMA integrity_check;")
+            .fetch_all(&pool)
+            .await
+            .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
+        let values: Vec<String> = rows
+            .iter()
+            .map(|row| row.try_get::<String, _>(0))
+            .collect::<Result<_, _>>()
+            .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
+        if values.len() == 1 && values[0] == "ok" {
+            Ok::<(), String>(())
+        } else {
+            Err(format!("INTEGRITY_FAILED:{}", values.join("; ")))
+        }
+    }
+    .await;
+    pool.close().await;
+    result
+}
+
+async fn vacuum_into_file(source: &Path, dest: &Path) -> Result<(), String> {
+    let options = SqliteConnectOptions::new()
+        .filename(source)
+        .create_if_missing(false);
+    let mut conn = SqliteConnection::connect_with(&options)
+        .await
+        .map_err(|e| format!("VACUUM_FAILED:{e}"))?;
+    let dest_str = dest.to_string_lossy().into_owned();
+    let result = sqlx::query("VACUUM INTO ?1")
+        .bind(&dest_str)
+        .execute(&mut conn)
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("VACUUM_FAILED:{e}"));
+    conn.close().await.ok();
+    result
+}
+
+#[tauri::command]
+pub async fn restore_database(app: AppHandle, source_path: String) -> Result<String, String> {
+    let source = PathBuf::from(&source_path);
+    validate_restore_source(&source)?;
+    check_integrity(&source).await?;
+
+    let db_path = paths::db_path(&app)?;
+    let data_dir = paths::data_dir(&app)?;
+
+    if db_path.exists() {
+        let safety_path = data_dir.join(pre_restore_backup_name());
+        if let Err(err) = vacuum_into_file(&db_path, &safety_path).await {
+            let _ = std::fs::remove_file(&safety_path);
+            return Err(err);
+        }
+    }
+
+    let tmp_path = data_dir.join(format!("haven_restore_{}.tmp.db", unix_millis_now()));
+    if let Err(e) = std::fs::copy(&source, &tmp_path) {
+        return Err(format!("IO:{e}"));
+    }
+
+    for suffix in ["-wal", "-shm"] {
+        let sidecar = sidecar_path(&db_path, suffix);
+        if sidecar.exists() {
+            if let Err(e) = std::fs::remove_file(&sidecar) {
+                let _ = std::fs::remove_file(&tmp_path);
+                return Err(format!("IO:{e}"));
+            }
+        }
+    }
+
+    if db_path.exists() {
+        if let Err(e) = std::fs::remove_file(&db_path) {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(format!("IO:{e}"));
+        }
+    }
+    if let Err(e) = std::fs::rename(&tmp_path, &db_path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(format!("IO:{e}"));
+    }
+
+    Ok(db_path.to_string_lossy().into_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -214,5 +340,66 @@ mod tests {
         let deleted = select_files_to_delete(&names, 0);
         assert_eq!(deleted.len(), 9);
         assert!(!deleted.iter().any(|n| n == "catatan.txt"));
+    }
+
+    fn temp_restore_path(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!(
+            "haven_restore_test_{}_{}_{}",
+            std::process::id(),
+            unix_millis_now(),
+            name
+        ))
+    }
+
+    #[test]
+    fn restore_extension_validation() {
+        assert!(has_db_extension(Path::new("backup.db")));
+        assert!(has_db_extension(Path::new("backup.DB")));
+        assert!(!has_db_extension(Path::new("backup.txt")));
+        assert!(!has_db_extension(Path::new("backup")));
+        assert!(!has_db_extension(Path::new("backup.db.txt")));
+
+        let missing = temp_restore_path("missing.db");
+        assert_eq!(
+            validate_restore_source(&missing).unwrap_err(),
+            "RESTORE_FILE_NOT_FOUND"
+        );
+
+        let txt = temp_restore_path("note.txt");
+        std::fs::write(&txt, b"isi").unwrap();
+        let result = validate_restore_source(&txt);
+        let _ = std::fs::remove_file(&txt);
+        assert_eq!(result.unwrap_err(), "RESTORE_INVALID_EXTENSION");
+    }
+
+    #[test]
+    fn restore_rejects_corrupt_file() {
+        let corrupt = temp_restore_path("corrupt.db");
+        std::fs::write(&corrupt, b"bukan file database sqlite").unwrap();
+        let result = tauri::async_runtime::block_on(check_integrity(&corrupt));
+        let _ = std::fs::remove_file(&corrupt);
+        let err = result.unwrap_err();
+        assert!(err.starts_with("INTEGRITY_FAILED"), "err: {err}");
+    }
+
+    #[test]
+    fn restore_accepts_valid_sqlite_file() {
+        let valid = temp_restore_path("valid.db");
+        let result = tauri::async_runtime::block_on(async {
+            let options = SqliteConnectOptions::new()
+                .filename(&valid)
+                .create_if_missing(true);
+            let mut conn = SqliteConnection::connect_with(&options)
+                .await
+                .map_err(|e| e.to_string())?;
+            sqlx::query("CREATE TABLE t (id INTEGER)")
+                .execute(&mut conn)
+                .await
+                .map_err(|e| e.to_string())?;
+            conn.close().await.ok();
+            check_integrity(&valid).await
+        });
+        let _ = std::fs::remove_file(&valid);
+        assert!(result.is_ok(), "result: {result:?}");
     }
 }
