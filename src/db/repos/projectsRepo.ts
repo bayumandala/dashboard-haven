@@ -78,16 +78,17 @@ async function getProjectById(id: ID): Promise<Project> {
   return rowToProject(row);
 }
 
-export async function listActiveProjectCards(
+async function listProjectCards(
+  lifecycle: LifecycleStatus | "Semua",
   filter: ProjectFilter,
 ): Promise<ProjectCardData[]> {
   const db = await getDb();
   const rows = await db.select<ProjectCardRow[]>(
     `SELECT p.*, COUNT(t.id) AS total_tasks, COALESCE(SUM(t.is_done),0) AS done_tasks
      FROM projects p LEFT JOIN tasks t ON t.project_id = p.id AND t.deleted_at IS NULL
-     WHERE p.deleted_at IS NULL AND p.lifecycle_status = 'Aktif' AND ($1 = 'Semua' OR p.category = $1)
+     WHERE p.deleted_at IS NULL AND ($1 = 'Semua' OR p.category = $1) AND ($2 = 'Semua' OR p.lifecycle_status = $2)
      GROUP BY p.id ORDER BY p.sort_order, (p.deadline IS NULL), p.deadline, p.name`,
-    [filter],
+    [filter, lifecycle],
   );
   if (rows.length === 0) return [];
 
@@ -120,6 +121,19 @@ export async function listActiveProjectCards(
     progressPct: progressPct(row.done_tasks, row.total_tasks),
     nextAction: nextByProject.get(row.id) ?? null,
   }));
+}
+
+export async function listActiveProjectCards(
+  filter: ProjectFilter,
+): Promise<ProjectCardData[]> {
+  return listProjectCards("Aktif", filter);
+}
+
+export async function listProjectCardsByLifecycle(
+  lifecycle: LifecycleStatus | "Semua",
+  category: ProjectFilter,
+): Promise<ProjectCardData[]> {
+  return listProjectCards(lifecycle, category);
 }
 
 export async function createProject(i: ProjectInput): Promise<Project> {

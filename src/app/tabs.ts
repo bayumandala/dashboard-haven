@@ -22,7 +22,7 @@ export const TABS: TabDef[] = [
   { id: "analytics", label: "Analytics", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "calendar", label: "Calendar", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "tasks", label: "Tasks", milestone: "M3", ready: true, load: () => import("../features/tasks/TasksPage") },
-  { id: "projects", label: "Projects", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
+  { id: "projects", label: "Projects", milestone: "M3", ready: true, load: () => import("../features/projects/ProjectsPage") },
   { id: "habits", label: "Habits", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
   { id: "review", label: "Daily Review", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
 ];

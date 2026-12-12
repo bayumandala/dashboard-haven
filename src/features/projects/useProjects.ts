@@ -3,6 +3,7 @@ import { qk, invalidate } from "../../app/queryClient";
 import {
   createProject,
   listActiveProjectCards,
+  listProjectCardsByLifecycle,
   listProjectsForSelect,
   reorderProjects,
   restoreProject,
@@ -13,12 +14,22 @@ import {
   type ProjectPatch,
 } from "../../db/repos/projectsRepo";
 import { listProjectTasks } from "../../db/repos/tasksRepo";
-import type { ID, ProjectCardData } from "../../types/domain";
+import type { ID, LifecycleStatus, ProjectCardData } from "../../types/domain";
 
 export function useProjectCards(filter: ProjectFilter) {
   return useQuery({
     queryKey: qk.projectCards(filter),
     queryFn: () => listActiveProjectCards(filter),
+  });
+}
+
+export function useProjectsByLifecycle(
+  lifecycle: LifecycleStatus | "Semua",
+  category: ProjectFilter,
+) {
+  return useQuery({
+    queryKey: ["projects", "cards-by-lifecycle", lifecycle, category] as const,
+    queryFn: () => listProjectCardsByLifecycle(lifecycle, category),
   });
 }
 
