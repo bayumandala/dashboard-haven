@@ -30,6 +30,9 @@ export interface BackupResult {
   removed: string[];
 }
 
+/** Provider AI BYOK. API key disimpan di Windows Credential Manager (Rust), tidak pernah ke WebView/SQLite. */
+export type AiProvider = "gemini" | "openai";
+
 /** Kontrak M3: tipe saja, implementasi di M3. */
 export interface RestoreResult {
   restoredFrom: string;

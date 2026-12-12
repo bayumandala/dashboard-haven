@@ -1,8 +1,10 @@
+mod ai_summary;
 mod backup;
 mod outlook;
 mod paths;
 mod quota;
 mod runtime;
+mod secrets;
 mod shortcut;
 mod timer;
 mod tray;
@@ -38,7 +40,11 @@ pub fn run() {
             backup::backup_database,
             quota::get_agy_quota,
             outlook::fetch_outlook_emails,
-            outlook::open_outlook_email
+            outlook::open_outlook_email,
+            secrets::set_ai_api_key,
+            secrets::has_ai_api_key,
+            secrets::delete_ai_api_key,
+            ai_summary::summarize_masked_email
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
