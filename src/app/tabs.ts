@@ -24,5 +24,5 @@ export const TABS: TabDef[] = [
   { id: "tasks", label: "Tasks", milestone: "M3", ready: true, load: () => import("../features/tasks/TasksPage") },
   { id: "projects", label: "Projects", milestone: "M3", ready: true, load: () => import("../features/projects/ProjectsPage") },
   { id: "habits", label: "Habits", milestone: "M3", ready: true, load: () => import("../features/habits/HabitsPage") },
-  { id: "review", label: "Daily Review", milestone: "M3", load: () => import("../components/layout/PlaceholderTab") },
+  { id: "review", label: "Daily Review", milestone: "M3", ready: true, load: () => import("../features/review/DailyReviewPage") },
 ];

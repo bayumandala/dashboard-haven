@@ -77,6 +77,22 @@ export async function upsertReview(date: LocalDate, patch: ReviewPatch): Promise
   );
 }
 
+export async function listReviewsInRange(
+  from: LocalDate,
+  to: LocalDate,
+): Promise<DailyReview[]> {
+  const db = await getDb();
+  const rows = await db.select<DailyReviewRow[]>(
+    `SELECT * FROM daily_reviews
+     WHERE deleted_at IS NULL
+       AND review_date >= $1
+       AND review_date <= $2
+     ORDER BY review_date DESC`,
+    [from, to],
+  );
+  return rows.map(rowToDailyReview);
+}
+
 export async function getPreviousReview(
   today: LocalDate,
 ): Promise<DailyReview | null> {
