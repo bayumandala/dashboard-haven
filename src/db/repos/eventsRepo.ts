@@ -167,6 +167,25 @@ export async function restoreLocalEvent(id: ID): Promise<void> {
   );
 }
 
+export async function listDeletedLocalEvents(): Promise<
+  (CalendarEvent & { deletedAt: IsoDateTime })[]
+> {
+  const db = await getDb();
+  const rows = await db.select<(CalendarEventRow & { deleted_at: IsoDateTime })[]>(
+    `SELECT ${EVENT_COLUMNS}, deleted_at FROM calendar_events_cache
+     WHERE source = 'local' AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
+  );
+  return rows.map((row) => ({ ...rowToEvent(row), deletedAt: row.deleted_at }));
+}
+
+export async function permanentDeleteLocalEvent(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "DELETE FROM calendar_events_cache WHERE id = $1 AND source = 'local' AND deleted_at IS NOT NULL",
+    [id],
+  );
+}
+
 export async function upsertExternalEvents(
   source: "outlook" | "google",
   events: NormalizedCalendarEvent[],

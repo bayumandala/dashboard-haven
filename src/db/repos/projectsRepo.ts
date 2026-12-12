@@ -222,6 +222,22 @@ export async function restoreProject(id: ID): Promise<void> {
   );
 }
 
+export async function listDeletedProjects(): Promise<
+  (Project & { deletedAt: IsoDateTime })[]
+> {
+  const db = await getDb();
+  const rows = await db.select<(ProjectRow & { deleted_at: IsoDateTime })[]>(
+    `SELECT id, name, category, lifecycle_status, health_status, blocker_note, deadline, sort_order, created_at, updated_at, deleted_at
+     FROM projects WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
+  );
+  return rows.map((row) => ({ ...rowToProject(row), deletedAt: row.deleted_at }));
+}
+
+export async function permanentDeleteProject(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute("DELETE FROM projects WHERE id = $1 AND deleted_at IS NOT NULL", [id]);
+}
+
 export async function listProjectsForSelect(): Promise<
   Pick<Project, "id" | "name" | "category">[]
 > {

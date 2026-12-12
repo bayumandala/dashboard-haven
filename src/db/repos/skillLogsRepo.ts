@@ -90,3 +90,28 @@ export async function softDeleteSkillLog(id: ID): Promise<void> {
     [id, now],
   );
 }
+
+export async function listDeletedSkillLogs(): Promise<
+  (SkillLog & { deletedAt: IsoDateTime })[]
+> {
+  const db = await getDb();
+  const rows = await db.select<(SkillLogRow & { deleted_at: IsoDateTime })[]>(
+    `SELECT ${SKILL_LOG_COLUMNS}, deleted_at FROM skill_logs
+     WHERE deleted_at IS NOT NULL
+     ORDER BY deleted_at DESC`,
+  );
+  return rows.map((row) => ({ ...rowToSkillLog(row), deletedAt: row.deleted_at }));
+}
+
+export async function restoreSkillLog(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE skill_logs SET deleted_at = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NOT NULL",
+    [id, nowIso()],
+  );
+}
+
+export async function permanentDeleteSkillLog(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute("DELETE FROM skill_logs WHERE id = $1 AND deleted_at IS NOT NULL", [id]);
+}

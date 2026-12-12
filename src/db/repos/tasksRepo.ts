@@ -326,3 +326,26 @@ export async function restoreTask(id: ID): Promise<void> {
     [id, nowIso()],
   );
 }
+
+export async function listDeletedTasks(): Promise<
+  (TaskWithProject & { deletedAt: IsoDateTime })[]
+> {
+  const db = await getDb();
+  const rows = await db.select<(TaskWithProjectRow & { deleted_at: IsoDateTime })[]>(
+    `SELECT t.*, p.name AS project_name, p.category AS project_category
+     FROM tasks t LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+     WHERE t.deleted_at IS NOT NULL
+     ORDER BY t.deleted_at DESC`,
+  );
+  return rows.map((row) => ({
+    ...rowToTask(row),
+    projectName: row.project_name,
+    projectCategory: row.project_category,
+    deletedAt: row.deleted_at,
+  }));
+}
+
+export async function permanentDeleteTask(id: ID): Promise<void> {
+  const db = await getDb();
+  await db.execute("DELETE FROM tasks WHERE id = $1 AND deleted_at IS NOT NULL", [id]);
+}
