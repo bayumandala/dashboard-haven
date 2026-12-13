@@ -42,6 +42,9 @@ describe("parseAgyQuota", () => {
       id: "gemini-weekly",
       label: "Gemini - Weekly",
       percent: 11,
+      modelGroup: "Gemini",
+      windowLabel: "Weekly",
+      resetAt: "2026-12-13T00:42:00Z",
     });
     expect(items[0].resetText).not.toContain("Reset");
     expect(items[0].resetText).toContain("(1 hr 15 jam 12 mnt)");
@@ -50,6 +53,9 @@ describe("parseAgyQuota", () => {
       label: "Claude - 5h",
       percent: 100,
       resetText: "-",
+      modelGroup: "Claude",
+      windowLabel: "5h",
+      resetAt: null,
     });
   });
 

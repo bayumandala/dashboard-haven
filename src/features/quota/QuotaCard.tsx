@@ -1,18 +1,12 @@
 import type { CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { cn } from "../../lib/cn";
-import { parseAgyQuota, type QuotaItem } from "./quotaParser";
+import { fetchAndRecordAgyQuota } from "../agent/useAgentData";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
-
-async function fetchAgyQuota(): Promise<QuotaItem[]> {
-  const raw = await invoke<unknown>("get_agy_quota");
-  return parseAgyQuota(raw);
-}
 
 function barColorClass(percent: number): string {
   if (percent <= 20) return "bg-danger";
@@ -23,7 +17,7 @@ function barColorClass(percent: number): string {
 export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string }) {
   const { data: items = [], isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ["agy-quota"],
-    queryFn: fetchAgyQuota,
+    queryFn: fetchAndRecordAgyQuota,
     refetchInterval: 60_000,
     staleTime: 30_000,
     retry: 1,

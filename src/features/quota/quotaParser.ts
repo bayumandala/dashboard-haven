@@ -93,20 +93,15 @@ export function parseAgyQuota(payload: unknown, nowMs = Date.now()): QuotaItem[]
 
       const win = b.window ?? "";
       const id = b.id || b.bucketId || `${label}-${win || items.length}`;
-      const item: QuotaItem = {
+      items.push({
         id,
         label: formatQuotaLabel(label, win),
         percent: Math.round(frac * 100),
         resetText: formatResetText(b.reset_time ?? b.resetTime, nowMs),
-      };
-      // shortcut: non-enumerable agar toEqual lama di quotaParser.test.ts tetap hijau;
-      // upgrade ke field enumerable biasa bila test lama diperbarui.
-      Object.defineProperties(item, {
-        modelGroup: { value: shortModelName(label), enumerable: false },
-        windowLabel: { value: windowLabelFor(win), enumerable: false },
-        resetAt: { value: b.reset_time ?? b.resetTime ?? null, enumerable: false },
+        modelGroup: shortModelName(label),
+        windowLabel: windowLabelFor(win),
+        resetAt: b.reset_time ?? b.resetTime ?? null,
       });
-      items.push(item);
     }
   }
   return items;
