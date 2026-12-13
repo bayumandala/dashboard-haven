@@ -1,6 +1,10 @@
 import { CloudDownload, FolderPlus, GitBranch, RefreshCw, Trash2 } from "lucide-react";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import type { AgentProject } from "../../db/repos/agentRepo";
 import { formatRelativeTime } from "../../lib/agentFormat";
@@ -10,6 +14,7 @@ import { StateBadge } from "./AgentStatusPanel";
 
 function RepoCard({
   project,
+  index,
   status,
   isActive,
   isFetching,
@@ -19,6 +24,7 @@ function RepoCard({
   onFetch,
 }: {
   project: AgentProject;
+  index: number;
   status: GitRepoStatus | undefined;
   isActive: boolean;
   isFetching: boolean;
@@ -36,8 +42,9 @@ function RepoCard({
 
   return (
     <div
+      style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
       className={cn(
-        "flex w-[270px] shrink-0 flex-col justify-between gap-2 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors",
+        "task-row-in flex w-[270px] shrink-0 flex-col justify-between gap-2 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors",
         isActive
           ? "border-sage-strong bg-sage-soft/25"
           : "border-sand bg-cream hover:border-sage",
@@ -113,7 +120,7 @@ function RepoCard({
                   <button
                     type="button"
                     onClick={(event) => event.stopPropagation()}
-                    className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-sand/70 px-1.5 py-0.5 text-[10px] font-medium text-forest-muted transition-colors hover:bg-sand lg:min-h-6"
+                    className="pressable inline-flex min-h-9 shrink-0 items-center rounded-full bg-sand/70 px-1.5 py-0.5 text-[10px] font-medium text-forest-muted transition-colors hover:bg-sand lg:min-h-6"
                   >
                     +{extraBranches} branch
                   </button>
@@ -210,60 +217,66 @@ export function GitProjectsStrip({
 }) {
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
-      <div className="flex items-center gap-2">
-        <h2 className="font-display shrink-0 text-sm font-semibold text-forest">Proyek Git</h2>
-        <span className="inline-flex shrink-0 items-center rounded-full bg-sage-soft/70 px-1.5 py-0.5 text-[10px] font-medium text-forest tabular-nums">
-          {projects.length}
-        </span>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onAddFolder}
-            className="pressable inline-flex h-11 items-center gap-1 rounded-full bg-sage-soft/70 px-2 text-xs font-medium text-forest transition-colors hover:bg-sage-soft lg:h-7"
-          >
-            <FolderPlus size={12} aria-hidden />
-            + Folder
-          </button>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={onRefreshAll}
-                disabled={isFetchingStatus}
-                aria-label="Refresh status repo"
-                className="pressable inline-flex h-11 w-11 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60 lg:h-7 lg:w-7"
-              >
-                <RefreshCw
-                  size={12}
-                  aria-hidden
-                  className={isFetchingStatus ? "animate-spin" : undefined}
-                />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Refresh status repo</TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
+      <SectionHeader
+        title={
+          <span className="inline-flex items-center gap-1.5">
+            <span>Proyek Git</span>
+            <Badge variant="category" className="tabular-nums">
+              {projects.length}
+            </Badge>
+          </span>
+        }
+        right={
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onAddFolder}
+              className="pressable inline-flex h-11 items-center gap-1 rounded-full bg-sage-soft/70 px-2.5 text-xs font-medium text-forest transition-colors hover:bg-sage-soft lg:h-7"
+            >
+              <FolderPlus size={12} aria-hidden />
+              Folder
+            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onRefreshAll}
+                  disabled={isFetchingStatus}
+                  aria-label="Refresh status repo"
+                  className="pressable inline-flex h-11 w-11 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60 lg:h-7 lg:w-7"
+                >
+                  <RefreshCw
+                    size={12}
+                    aria-hidden
+                    className={isFetchingStatus ? "animate-spin" : undefined}
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Refresh status repo</TooltipContent>
+            </Tooltip>
+          </div>
+        }
+      />
 
       {projects.length === 0 ? (
-        <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 text-center">
-          <p className="text-xs text-forest-muted">
-            Belum ada folder repo Git yang dipantau.
-          </p>
-          <button
-            type="button"
-            onClick={onAddFolder}
-            className="pressable inline-flex h-8 items-center gap-1 rounded-[var(--radius-control)] bg-sage px-3 text-xs font-medium text-forest transition-colors hover:bg-sage/90"
-          >
-            <FolderPlus size={12} aria-hidden />
-            + Tambah Folder Repo
-          </button>
+        <div className="flex flex-1 min-h-0 items-center justify-center">
+          <EmptyState
+            compact
+            title="Belum ada folder repo Git yang dipantau."
+            action={
+              <Button type="button" variant="primary" onClick={onAddFolder}>
+                <FolderPlus size={14} aria-hidden />
+                Tambah Folder Repo
+              </Button>
+            }
+          />
         </div>
       ) : (
         <div className="flex flex-1 min-h-0 gap-2.5 overflow-x-auto pb-1">
-          {projects.map((project) => (
+          {projects.map((project, i) => (
             <RepoCard
               key={project.id}
+              index={i}
               project={project}
               status={statuses.get(project.path)}
               isActive={project.id === activeProjectId}

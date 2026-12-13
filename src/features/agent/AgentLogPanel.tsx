@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import {
   extractTaskRuns,
   formatDurationSec,
@@ -44,6 +45,16 @@ function stateTone(value: string): StateBadgeTone {
   return "neutral";
 }
 
+const MODE_OPTIONS = [
+  { value: "log", label: "Log" },
+  { value: "history", label: "Riwayat Task" },
+] as const;
+
+const LOG_VIEW_OPTIONS = [
+  { value: "table", label: "Tabel" },
+  { value: "raw", label: "Raw" },
+] as const;
+
 function ToggleButton({
   active,
   onClick,
@@ -59,26 +70,14 @@ function ToggleButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 items-center justify-center rounded-[var(--radius-control)] px-2 py-1 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97] lg:min-h-6",
+        "pressable inline-flex min-h-9 items-center justify-center rounded-full border px-2.5 py-0.5 text-[11px] leading-tight transition-colors duration-150 lg:min-h-6",
         active
-          ? "bg-sage-strong font-semibold text-cream"
-          : "text-forest-muted hover:bg-sand/60 hover:text-forest",
+          ? "border-[#1E252E] bg-[#1E252E] font-medium text-[#F7F5F0]"
+          : "border-sand bg-cream text-forest-muted hover:bg-sand/60 hover:text-forest",
       )}
     >
       {children}
     </button>
-  );
-}
-
-function Group({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex gap-0.5 rounded-[var(--radius-control)] bg-sand/40 p-0.5"
-    >
-      {children}
-    </div>
   );
 }
 
@@ -105,7 +104,7 @@ function LogTable({ rows }: { rows: ParsedLogRow[] }) {
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.index} className="border-t border-sand/60">
+          <tr key={row.index} className="border-t border-sand/60 transition-colors hover:bg-sand/25">
             <td className={cn(TD_CLASS, "tabular-nums text-forest-muted")}>{row.index}</td>
             <td className={cn(TD_CLASS, "whitespace-nowrap")}>
               <StateBadge tone={TAG_TONES[row.tag]}>{row.tag}</StateBadge>
@@ -149,7 +148,7 @@ function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.taskFile} className="border-t border-sand/60">
+          <tr key={row.taskFile} className="border-t border-sand/60 transition-colors hover:bg-sand/25">
             <td className={cn(TD_CLASS, "break-words font-mono text-forest")} title={row.taskFile}>
               {row.taskName}
             </td>
@@ -282,20 +281,13 @@ export function AgentLogPanel({
     <Card compact className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <Group label="Mode panel">
-            <ToggleButton
-              active={activeMode === "log"}
-              onClick={() => setActiveMode("log")}
-            >
-              Log
-            </ToggleButton>
-            <ToggleButton
-              active={activeMode === "history"}
-              onClick={() => setActiveMode("history")}
-            >
-              Riwayat Task
-            </ToggleButton>
-          </Group>
+          <SegmentedControl
+            aria-label="Mode panel"
+            size="xs"
+            value={activeMode}
+            options={MODE_OPTIONS}
+            onValueChange={setActiveMode}
+          />
           {activeMode === "log" ? (
             <Badge
               variant={logSource === "live_stream" ? "category" : "med"}
@@ -312,17 +304,13 @@ export function AgentLogPanel({
 
         {activeMode === "log" ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Group label="Tampilan log">
-              <ToggleButton
-                active={logView === "table"}
-                onClick={() => setLogView("table")}
-              >
-                Tabel
-              </ToggleButton>
-              <ToggleButton active={logView === "raw"} onClick={() => setLogView("raw")}>
-                Raw
-              </ToggleButton>
-            </Group>
+            <SegmentedControl
+              aria-label="Tampilan log"
+              size="xs"
+              value={logView}
+              options={LOG_VIEW_OPTIONS}
+              onValueChange={setLogView}
+            />
             <ToggleButton
               active={onlyRelayEvents}
               onClick={() => setOnlyRelayEvents((value) => !value)}
@@ -336,7 +324,7 @@ export function AgentLogPanel({
               type="button"
               onClick={() => void copyLogs()}
               disabled={rawLines.length === 0}
-              className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-control-border)] px-2 py-1 text-[11px] leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-6"
+              className="pressable inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--color-control-border)] bg-cream px-2.5 py-0.5 text-[11px] leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-6"
             >
               {copied ? "Tersalin" : "Copy"}
             </button>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, type BadgeProps } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -100,27 +101,29 @@ export function TasksPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-semibold text-forest">Tasks</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Tasks</h1>
         <Button variant="primary" onClick={openCreate}>
-          + Tugas Baru
+          <Plus size={15} aria-hidden />
+          Tugas Baru
         </Button>
       </div>
 
       {inboxTasks.length > 0 ? (
-        <Card className="flex flex-col gap-2">
+        <Card compact className="flex flex-col gap-3">
           <SectionHeader
             title="Inbox Triage"
             right={
-              <span className="text-xs text-forest-muted">
-                {inboxTasks.length} tugas menunggu triage
-              </span>
+              <Badge variant="category">
+                {inboxTasks.length} menunggu triage
+              </Badge>
             }
           />
           <ul className="flex flex-col gap-2">
-            {inboxTasks.map((task) => (
+            {inboxTasks.map((task, i) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-sand/40 px-2 py-1.5"
+                style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+                className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-sand/40 px-2.5 py-1.5 transition-colors hover:bg-sand/60"
               >
                 <span className="min-w-40 flex-1 truncate text-sm text-forest" title={task.title}>
                   {task.title}
@@ -202,10 +205,10 @@ export function TasksPage() {
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-2">
+      <Card compact className="flex flex-col gap-3">
         <SectionHeader
           title="Semua Tugas"
-          right={<span className="text-xs text-forest-muted">{tasks.length} tugas</span>}
+          right={<Badge variant="category">{tasks.length} tugas</Badge>}
         />
         {isPending ? (
           <p className="text-sm text-forest-muted">Memuat tugas…</p>
@@ -218,9 +221,13 @@ export function TasksPage() {
             description="Tidak ada tugas yang cocok dengan filter."
           />
         ) : (
-          <ul className="flex flex-col divide-y divide-sand">
-            {tasks.map((task) => (
-              <li key={task.id} className="flex flex-wrap items-center gap-2 py-2">
+          <ul className="flex flex-col divide-y divide-sand/70">
+            {tasks.map((task, i) => (
+              <li
+                key={task.id}
+                style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
+              >
                 <RoundCheckbox
                   checked={task.isDone}
                   disabled={setDone.isPending}
@@ -228,9 +235,10 @@ export function TasksPage() {
                   onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
                 />
                 <span
+                  data-done={task.isDone}
                   className={cn(
-                    "min-w-40 flex-1 truncate text-sm text-forest",
-                    task.isDone && "text-forest-muted line-through",
+                    "task-strike min-w-40 flex-1 truncate text-sm text-forest",
+                    task.isDone && "text-forest-muted",
                   )}
                   title={task.title}
                 >
@@ -241,10 +249,10 @@ export function TasksPage() {
                 <span className="text-xs text-forest-muted">
                   {task.projectName ?? "Tanpa proyek"}
                 </span>
-                <span className="text-xs text-forest-muted">
+                <span className="text-xs tabular-nums text-forest-muted">
                   {task.dueDate ?? "Tanpa tenggat"}
                 </span>
-                <span className="text-xs text-forest-muted">
+                <span className="text-xs tabular-nums text-forest-muted">
                   {task.estMinutes} / {task.actualMinutes} menit
                 </span>
                 <Button variant="ghost" onClick={() => openEdit(task)}>

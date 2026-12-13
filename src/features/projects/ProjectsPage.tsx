@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -6,6 +7,7 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { cn } from "../../lib/cn";
@@ -65,26 +67,15 @@ function PillGroup<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-forest">{label}</span>
-      <div role="group" aria-label={label} className="flex flex-wrap gap-1">
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={value === option}
-            onClick={() => onChange(option)}
-            className={cn(
-              "min-h-9 rounded-full border px-3 text-sm sm:min-h-8",
-              value === option
-                ? "border-[var(--color-sage-strong)] bg-sage text-forest"
-                : "border-[var(--color-control-border)] bg-cream text-forest-muted hover:bg-sand/60",
-            )}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-medium text-forest-muted">{label}</span>
+      <SegmentedControl
+        aria-label={label}
+        size="sm"
+        value={value}
+        options={options.map((option) => ({ value: option, label: option }))}
+        onValueChange={onChange}
+      />
     </div>
   );
 }
@@ -101,8 +92,13 @@ function ProgressBar({ pct }: { pct: number }) {
       aria-valuemax={100}
     >
       <div
-        className="h-full rounded-full bg-sage-strong"
-        style={{ width: `${clamped}%` }}
+        className="progress-fill h-full w-full rounded-full bg-sage-strong"
+        style={
+          {
+            transform: `scaleX(${clamped / 100})`,
+            "--progress": clamped / 100,
+          } as CSSProperties
+        }
       />
     </div>
   );
@@ -166,9 +162,10 @@ export function ProjectsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-semibold text-forest">Projects</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Projects</h1>
         <Button variant="primary" onClick={openCreate}>
-          + Proyek Baru
+          <Plus size={15} aria-hidden />
+          Proyek Baru
         </Button>
       </div>
 
@@ -209,7 +206,7 @@ export function ProjectsPage() {
               />
             </Card>
           ) : (
-            projects.map((project) => {
+            projects.map((project, i) => {
               const label = deadlineLabel(project.deadline, today);
               const isSelected = selected !== null && project.id === selected.id;
               return (
@@ -218,8 +215,9 @@ export function ProjectsPage() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedId(project.id)}
+                  style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
                   className={cn(
-                    "flex flex-col gap-2 rounded-[var(--radius-card)] border border-sand bg-cream p-4 text-left shadow-[var(--shadow-card)]",
+                    "pressable task-row-in flex flex-col gap-2 rounded-[var(--radius-card)] border border-sand bg-cream p-3.5 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-sand/25",
                     isSelected && "ring-2 ring-sage-strong",
                   )}
                 >
@@ -330,19 +328,18 @@ export function ProjectsPage() {
                   onChange={(e) => setNewTaskTitle(e.target.value)}
                   placeholder="Tambah tugas proyek…"
                   aria-label="Tambah tugas proyek"
-                  className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted"
+                  className="h-11 sm:h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted"
                 />
                 <Button type="submit" variant="primary" disabled={createTask.isPending || !newTaskTitle.trim()}>
-                  + Tambah Tugas
+                  <Plus size={15} aria-hidden />
+                  Tambah Tugas
                 </Button>
               </form>
 
               <div className="border-t border-sand pt-3">
                 <SectionHeader
                   title="Tugas Proyek"
-                  right={
-                    <span className="text-xs text-forest-muted">{projectTasks.length} tugas</span>
-                  }
+                  right={<Badge variant="category">{projectTasks.length} tugas</Badge>}
                 />
                 {tasksPending ? (
                   <p className="mt-2 text-sm text-forest-muted">Memuat tugas proyek…</p>
@@ -351,9 +348,13 @@ export function ProjectsPage() {
                 ) : projectTasks.length === 0 ? (
                   <p className="mt-2 text-sm text-forest-muted">Belum ada tugas proyek.</p>
                 ) : (
-                  <ul className="mt-2 flex flex-col divide-y divide-sand">
-                    {projectTasks.map((task) => (
-                      <li key={task.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <ul className="mt-2 flex flex-col divide-y divide-sand/70">
+                    {projectTasks.map((task, i) => (
+                      <li
+                        key={task.id}
+                        style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                        className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
+                      >
                         <RoundCheckbox
                           checked={task.isDone}
                           disabled={setTaskDone.isPending}
@@ -361,9 +362,10 @@ export function ProjectsPage() {
                           onCheckedChange={(done) => setTaskDone.mutate({ id: task.id, done })}
                         />
                         <span
+                          data-done={task.isDone}
                           className={cn(
-                            "min-w-40 flex-1 truncate text-sm text-forest",
-                            task.isDone && "text-forest-muted line-through",
+                            "task-strike min-w-40 flex-1 truncate text-sm text-forest",
+                            task.isDone && "text-forest-muted",
                           )}
                           title={task.title}
                         >
@@ -374,7 +376,7 @@ export function ProjectsPage() {
                         >
                           {task.priority}
                         </Badge>
-                        <span className="text-xs text-forest-muted">
+                        <span className="text-xs tabular-nums text-forest-muted">
                           {task.dueDate ?? "Tanpa tenggat"}
                         </span>
                         {!task.isDone && task.dueDate !== today ? (

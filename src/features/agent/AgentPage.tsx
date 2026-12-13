@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
+import { DriftColumn } from "../../components/layout/DriftColumn";
 import type { GitRepoStatus } from "../../types/ipc";
 import { AgentLogPanel } from "./AgentLogPanel";
 import { AgentStatusPanel } from "./AgentStatusPanel";
@@ -105,10 +106,10 @@ export function AgentPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-3 pb-3 pt-2 lg:h-[calc(100dvh-60px)] lg:overflow-y-auto">
+    <div className="mx-auto w-full max-w-[1600px] p-3 lg:h-[calc(100dvh-var(--topbar-h))] lg:overflow-y-auto">
       <h1 className="sr-only">AI Agent</h1>
-      <div className="grid gap-2.5 lg:h-full lg:min-h-[640px] lg:grid-rows-[minmax(160px,26fr)_minmax(256px,42fr)_minmax(190px,32fr)]">
-        <div className="grid min-h-0 grid-cols-1 gap-2.5 lg:grid-cols-[2fr_4fr_4fr]">
+      <div className="grid gap-3 lg:h-full lg:min-h-[640px] lg:grid-rows-[minmax(160px,26fr)_minmax(256px,42fr)_minmax(190px,32fr)]">
+        <DriftColumn index={0} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[2fr_4fr_4fr]">
           <AgyQuotaCompactCard
             items={quota.data ?? []}
             isLoading={quota.isLoading}
@@ -128,9 +129,9 @@ export function AgentPage() {
             days={openCodeDays}
             onDaysChange={setOpenCodeDays}
           />
-        </div>
+        </DriftColumn>
 
-        <div className="grid min-h-0 grid-cols-1 gap-2.5 lg:grid-cols-[3fr_2fr]">
+        <DriftColumn index={1} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[3fr_2fr]">
           <GitProjectsStrip
             projects={projects}
             statuses={statuses}
@@ -150,16 +151,16 @@ export function AgentPage() {
             isLoading={telemetry.isLoading || projectsLoading}
             isError={telemetry.isError || projectsIsError}
           />
-        </div>
+        </DriftColumn>
 
-        <div className="min-h-0">
+        <DriftColumn index={2} total={3} className="min-h-0">
           <AgentLogPanel
             projectName={activeProject?.name ?? null}
             telemetry={telemetry.data}
             isLoading={telemetry.isLoading || projectsLoading}
             isError={telemetry.isError || projectsIsError}
           />
-        </div>
+        </DriftColumn>
       </div>
     </div>
   );

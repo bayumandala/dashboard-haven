@@ -1,7 +1,13 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { IconButton } from "../../components/ui/IconButton";
+import { SectionHeader } from "../../components/ui/SectionHeader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { addDays, parseLocalDate, toLocalDate } from "../../lib/dates";
@@ -62,43 +68,64 @@ export function HabitsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-semibold text-forest">Habits</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Habits</h1>
         <Button variant="primary" onClick={() => setManagerOpen(true)}>
+          <SlidersHorizontal size={14} aria-hidden />
           Kelola Habit
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" aria-label="Navigasi minggu">
-        <Button type="button" variant="soft" onClick={() => shiftWeek(-7)}>
-          Minggu Lalu
-        </Button>
-        <Button
-          type="button"
-          variant="soft"
-          onClick={() => setWeekStart(mondayOfWeek(today))}
-        >
-          Minggu Ini
-        </Button>
-        <Button type="button" variant="soft" onClick={() => shiftWeek(7)}>
-          Minggu Depan
-        </Button>
-        <span className="text-sm text-forest-muted">
+      <Card compact className="flex flex-wrap items-center gap-2" aria-label="Navigasi minggu">
+        <div className="flex items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton aria-label="Minggu lalu" onClick={() => shiftWeek(-7)}>
+                <ChevronLeft size={16} aria-hidden />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Minggu lalu</TooltipContent>
+          </Tooltip>
+          <Button
+            type="button"
+            variant="soft"
+            onClick={() => setWeekStart(mondayOfWeek(today))}
+          >
+            Minggu Ini
+          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton aria-label="Minggu depan" onClick={() => shiftWeek(7)}>
+                <ChevronRight size={16} aria-hidden />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Minggu depan</TooltipContent>
+          </Tooltip>
+        </div>
+        <span className="px-1 text-sm font-medium tabular-nums text-forest-muted">
           {weekStart} – {weekEnd}
         </span>
-      </div>
+      </Card>
 
       <Card compact className="flex flex-col gap-3">
+        <SectionHeader
+          title="Matriks Habit Mingguan"
+          right={<Badge variant="category">{habits.length} habit</Badge>}
+        />
         {isPending ? (
           <p className="text-sm text-forest-muted">Memuat habit…</p>
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat habit.</p>
         ) : habits.length === 0 ? (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-sm text-forest-muted">Belum ada habit aktif.</p>
-            <Button type="button" variant="soft" onClick={() => setManagerOpen(true)}>
-              Tambah habit
-            </Button>
-          </div>
+          <EmptyState
+            compact
+            title="Belum ada habit aktif"
+            description="Tambahkan habit harian untuk mulai memantau konsistensi mingguan."
+            action={
+              <Button type="button" variant="soft" onClick={() => setManagerOpen(true)}>
+                Tambah habit
+              </Button>
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
@@ -135,7 +162,7 @@ export function HabitsPage() {
                           {routine}
                         </th>
                       </tr>
-                      {group.map((habit) => {
+                      {group.map((habit, hi) => {
                         const doneCount = days.filter((date) =>
                           completedSet.has(`${habit.id}:${date}`),
                         ).length;
@@ -144,7 +171,11 @@ export function HabitsPage() {
                             ? Math.min(100, Math.round((doneCount / habit.targetPerWeek) * 100))
                             : 0;
                         return (
-                          <tr key={habit.id} className="border-b border-sand/60">
+                          <tr
+                            key={habit.id}
+                            style={{ animationDelay: `${Math.min(hi, 8) * 40}ms` }}
+                            className="task-row-in border-b border-sand/60 transition-colors hover:bg-sand/25"
+                          >
                             <td className="max-w-40 px-2 py-1.5">
                               <span className="block truncate text-forest" title={habit.name}>
                                 {habit.name}
@@ -169,7 +200,7 @@ export function HabitsPage() {
                                       })
                                     }
                                     className={cn(
-                                      "inline-flex size-8 items-center justify-center rounded-[var(--radius-control)] border text-sm disabled:opacity-50",
+                                      "pressable inline-flex size-8 items-center justify-center rounded-[var(--radius-control)] border text-sm transition-colors disabled:opacity-50",
                                       done
                                         ? "border-[var(--color-sage-strong)] bg-sage text-forest"
                                         : "border-[var(--color-control-border)] bg-cream text-forest-muted hover:bg-sand/60",
@@ -193,8 +224,13 @@ export function HabitsPage() {
                                 aria-valuemax={100}
                               >
                                 <div
-                                  className="h-full rounded-full bg-sage-strong"
-                                  style={{ width: `${pct}%` }}
+                                  className="progress-fill h-full w-full rounded-full bg-sage-strong"
+                                  style={
+                                    {
+                                      transform: `scaleX(${pct / 100})`,
+                                      "--progress": pct / 100,
+                                    } as CSSProperties
+                                  }
                                 />
                               </div>
                             </td>

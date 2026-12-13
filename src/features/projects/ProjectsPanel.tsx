@@ -1,10 +1,7 @@
 import {
-  useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
 } from "react";
@@ -13,6 +10,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
 import { swapProjectIds } from "../../lib/projectMath";
 import type { ID, LocalDate, Project, ProjectCardData } from "../../types/domain";
@@ -24,7 +22,7 @@ import { useProjectCards, useReorderProjects } from "./useProjects";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 
 const FILTERS: readonly ProjectFilter[] = ["Kerja", "Pribadi", "Semua"];
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const FILTER_OPTIONS = FILTERS.map((option) => ({ value: option, label: option }));
 
 export interface ProjectsPanelProps {
   today: LocalDate;
@@ -37,7 +35,6 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
   const [focusTaskInput, setFocusTaskInput] = useState(false);
   const [draggingId, setDraggingId] = useState<ID | null>(null);
   const [dragOverId, setDragOverId] = useState<ID | null>(null);
-  const filterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const dragStateRef = useRef<{
     id: ID;
     startX: number;
@@ -123,98 +120,6 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
     e.stopPropagation();
   }
 
-  function handleFilterKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
-    const isNext = e.key === "ArrowRight" || e.key === "ArrowDown";
-    const isPrev = e.key === "ArrowLeft" || e.key === "ArrowUp";
-    if (!isNext && !isPrev) return;
-    e.preventDefault();
-    const index = FILTERS.indexOf(filter);
-    const next = isNext
-      ? (index + 1) % FILTERS.length
-      : (index - 1 + FILTERS.length) % FILTERS.length;
-    setFilter(FILTERS[next]);
-    filterRefs.current[next]?.focus();
-  }
-
-  // Pill indikator aktif bergeser mengikuti gaya motion TabNav (menu Home–Daily Review).
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const filterIndex = FILTERS.indexOf(filter);
-  const [pill, setPill] = useState<{ left: number; right: number; top: number; height: number } | null>(
-    null,
-  );
-  const [pillTransition, setPillTransition] = useState("none");
-  const [hoverPill, setHoverPill] = useState<{
-    index: number;
-    left: number;
-    width: number;
-    top: number;
-    height: number;
-  } | null>(null);
-  const prevIndexRef = useRef<number | null>(null);
-  const trackWidthRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
-
-  const measurePill = useCallback(
-    (animate: boolean) => {
-      const track = trackRef.current;
-      const el = filterRefs.current[filterIndex];
-      if (!track || !el || filterIndex < 0) return;
-      const left = el.offsetLeft;
-      const right = track.clientWidth - (el.offsetLeft + el.offsetWidth);
-      trackWidthRef.current = track.clientWidth;
-      const prev = prevIndexRef.current;
-      prevIndexRef.current = filterIndex;
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      if (!animate || reduced || prev === null || prev === filterIndex) {
-        setPillTransition("none");
-        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
-        return;
-      }
-      setPillTransition(
-        filterIndex > prev
-          ? `right 240ms ${EASE} 0ms, left 260ms ${EASE} 45ms`
-          : `left 240ms ${EASE} 0ms, right 260ms ${EASE} 45ms`,
-      );
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null;
-        setPill({ left, right, top: el.offsetTop, height: el.offsetHeight });
-      });
-    },
-    [filterIndex],
-  );
-
-  const measurePillRef = useRef(measurePill);
-  useLayoutEffect(() => {
-    measurePillRef.current = measurePill;
-  }, [measurePill]);
-
-  useLayoutEffect(() => {
-    measurePill(true);
-  }, [measurePill, filterIndex]);
-
-  useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!track || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      if (track.clientWidth === trackWidthRef.current) return;
-      setHoverPill(null);
-      measurePillRef.current(false);
-    });
-    ro.observe(track);
-    return () => ro.disconnect();
-  }, []);
-
-  useLayoutEffect(
-    () => () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    },
-    [],
-  );
-
   function openCreate(): void {
     setEditingProject(null);
     setFocusTaskInput(false);
@@ -272,70 +177,14 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
             </Tooltip>
           }
         />
-        <div
-          ref={trackRef}
-          role="radiogroup"
+        <SegmentedControl
           aria-label="Filter kategori proyek"
-          onKeyDown={handleFilterKeyDown}
-          onMouseLeave={() => setHoverPill(null)}
-          className="relative grid w-full grid-cols-3 gap-0.5 rounded-full border border-sand bg-cream p-0.5"
-        >
-          {hoverPill && hoverPill.index !== filterIndex ? (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute z-0 rounded-full bg-sand/60"
-              style={{
-                left: hoverPill.left,
-                width: hoverPill.width,
-                top: hoverPill.top,
-                height: hoverPill.height,
-              }}
-            />
-          ) : null}
-          {pill ? (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute z-0 rounded-full bg-[#1E252E] motion-reduce:transition-none"
-              style={{
-                left: pill.left,
-                right: pill.right,
-                top: pill.top,
-                height: pill.height,
-                transition: pillTransition,
-              }}
-            />
-          ) : null}
-          {FILTERS.map((option, i) => (
-            <button
-              key={option}
-              ref={(el) => {
-                filterRefs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={filter === option}
-              tabIndex={filter === option ? 0 : -1}
-              onClick={() => setFilter(option)}
-              onMouseEnter={(e) =>
-                setHoverPill({
-                  index: i,
-                  left: e.currentTarget.offsetLeft,
-                  width: e.currentTarget.offsetWidth,
-                  top: e.currentTarget.offsetTop,
-                  height: e.currentTarget.offsetHeight,
-                })
-              }
-              className={cn(
-                "relative z-10 h-5 w-full rounded-full bg-transparent px-2.5 text-xs transition-colors duration-200",
-                filter === option
-                  ? "font-medium text-[#F7F5F0]"
-                  : "text-forest-muted hover:text-forest",
-              )}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+          size="xs"
+          fullWidth
+          value={filter}
+          options={FILTER_OPTIONS}
+          onValueChange={setFilter}
+        />
       </div>
 
       {isPending ? (

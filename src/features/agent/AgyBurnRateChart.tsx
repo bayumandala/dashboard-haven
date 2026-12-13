@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Card } from "../../components/ui/Card";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import type { AgyQuotaSnapshot } from "../../db/repos/agentRepo";
 
 const CHART_W = 420;
@@ -148,8 +149,18 @@ export function AgyBurnRateChart({
             const area = `${x(s.points[0].recordedAt)},${y(0)} ${points} ${x(s.points[s.points.length - 1].recordedAt)},${y(0)}`;
             return (
               <g key={s.key}>
-                {si === 0 ? <polygon points={area} fill={s.color} opacity={0.18} /> : null}
-                <polyline points={points} fill="none" stroke={s.color} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                {si === 0 ? (
+                  <polygon points={area} fill={s.color} opacity={0.18} className="chart-area-fade" />
+                ) : null}
+                <polyline
+                  points={points}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  pathLength={1}
+                  className="chart-line-draw"
+                />
                 {s.points.map((p) => (
                   <circle
                     key={p.id}
@@ -157,6 +168,7 @@ export function AgyBurnRateChart({
                     cy={y(p.remainingPct)}
                     r={3}
                     fill={s.color}
+                    className="chart-area-fade"
                   >
                     <title>{`${s.label} · ${formatTime(p.recordedAt)} · ${p.remainingPct}%`}</title>
                   </circle>
@@ -171,28 +183,29 @@ export function AgyBurnRateChart({
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display truncate text-sm font-semibold text-forest">
-          Burn Rate AGY
-        </h2>
-        {series.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {series.map((s) => (
-              <span
-                key={s.key}
-                className="inline-flex items-center gap-1 text-[10px] text-forest-muted"
-              >
+      <SectionHeader
+        className="flex-wrap"
+        title="Burn Rate AGY"
+        right={
+          series.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {series.map((s) => (
                 <span
-                  aria-hidden
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: s.color }}
-                />
-                <span className="truncate">{s.label}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </div>
+                  key={s.key}
+                  className="inline-flex items-center gap-1 text-[10px] text-forest-muted"
+                >
+                  <span
+                    aria-hidden
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  <span className="truncate">{s.label}</span>
+                </span>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
       {chart}
     </Card>
   );

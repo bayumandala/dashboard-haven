@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Card } from "../../components/ui/Card";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
   extractAgentCards,
   formatDurationSec,
@@ -80,17 +81,19 @@ export function AgentStatusPanel({
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
-      <div className="flex min-w-0 items-center gap-2">
-        <h2 className="font-display shrink-0 text-sm font-semibold text-forest">Status Agent</h2>
-        {projectName ? (
-          <span className="min-w-0 flex-1 truncate text-[11px] text-forest-muted">
-            · {projectName}
+      <SectionHeader
+        title={
+          <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <span className="shrink-0">Status Agent</span>
+            {projectName ? (
+              <span className="min-w-0 truncate font-sans text-[11px] font-normal text-forest-muted">
+                · {projectName}
+              </span>
+            ) : null}
           </span>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <StateBadge state={pipelineState(telemetry)} />
-      </div>
+        }
+        right={<StateBadge state={pipelineState(telemetry)} />}
+      />
 
       {telemetry?.isStale ? (
         <p className="truncate rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 text-[11px] font-medium text-warn-text">
@@ -118,10 +121,11 @@ export function AgentStatusPanel({
               : "flex flex-1 min-h-0 flex-col gap-1.5 overflow-y-auto pr-0.5"
           }
         >
-          {cards.map((card) => (
+          {cards.map((card, i) => (
             <div
               key={card.key}
-              className="flex min-h-0 flex-col justify-center gap-0.5 rounded-[var(--radius-control)] border border-sand bg-cream/70 px-2.5 py-1.5"
+              style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
+              className="task-row-in flex min-h-0 flex-col justify-center gap-0.5 rounded-[var(--radius-control)] border border-sand bg-cream/70 px-2.5 py-1.5 transition-colors hover:bg-sand/25"
             >
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="shrink-0 text-xs font-semibold text-forest">{card.title}</span>

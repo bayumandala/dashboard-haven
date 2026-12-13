@@ -1,5 +1,7 @@
+import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { useToday } from "../../hooks/useToday";
 import type { HabitConsistencyPoint, ScoreLevelCorrelation } from "../../lib/analyticsMath";
 import { useAnalytics } from "./useAnalytics";
@@ -24,9 +26,11 @@ function HabitTrendChart({ series }: { series: HabitConsistencyPoint[] }) {
   const values = series.filter((point) => point.pct !== null);
   if (values.length === 0) {
     return (
-      <p className="text-sm text-forest-muted">
-        Belum ada data habit. Konsistensi akan muncul setelah habit dan catatan harian tercatat.
-      </p>
+      <EmptyState
+        compact
+        title="Belum ada data habit"
+        description="Konsistensi akan muncul setelah habit dan catatan harian tercatat."
+      />
     );
   }
   const n = series.length;
@@ -52,13 +56,29 @@ function HabitTrendChart({ series }: { series: HabitConsistencyPoint[] }) {
       <line x1={PAD} y1={y(0)} x2={CHART_W - PAD} y2={y(0)} stroke="var(--color-sand)" />
       <line x1={PAD} y1={y(50)} x2={CHART_W - PAD} y2={y(50)} stroke="var(--color-sand)" strokeDasharray="4 4" />
       <line x1={PAD} y1={y(100)} x2={CHART_W - PAD} y2={y(100)} stroke="var(--color-sand)" strokeDasharray="4 4" />
-      {area ? <polygon points={area} fill="var(--color-sage-soft)" opacity={0.45} /> : null}
+      {area ? (
+        <polygon points={area} fill="var(--color-sage-soft)" opacity={0.45} className="chart-area-fade" />
+      ) : null}
       {points ? (
-        <polyline points={points} fill="none" stroke="var(--color-sage-strong)" strokeWidth={2.5} />
+        <polyline
+          points={points}
+          fill="none"
+          stroke="var(--color-sage-strong)"
+          strokeWidth={2.5}
+          pathLength={1}
+          className="chart-line-draw"
+        />
       ) : null}
       {series.map((point, i) =>
         point.pct === null ? null : (
-          <circle key={point.date} cx={x(i)} cy={y(point.pct)} r={3} fill="var(--color-sage-strong)">
+          <circle
+            key={point.date}
+            cx={x(i)}
+            cy={y(point.pct)}
+            r={3}
+            fill="var(--color-sage-strong)"
+            className="chart-area-fade"
+          >
             <title>{`${point.date}: ${point.completed}/${point.total} habit (${point.pct}%)`}</title>
           </circle>
         ),
@@ -84,10 +104,11 @@ function CorrelationBars({
     byEnergy.some((g) => g.avgMitPct !== null) || byFocus.some((g) => g.avgMitPct !== null);
   if (!hasData) {
     return (
-      <p className="text-sm text-forest-muted">
-        Belum ada korelasi yang bisa dihitung. Catat skor energi/fokus dan selesaikan MIT untuk
-        melihat pola di sini.
-      </p>
+      <EmptyState
+        compact
+        title="Belum ada korelasi yang bisa dihitung"
+        description="Catat skor energi/fokus dan selesaikan MIT untuk melihat pola di sini."
+      />
     );
   }
   const baseline = CHART_H - 32;
@@ -115,7 +136,16 @@ function CorrelationBars({
           const by = baseline - h;
           return (
             <g key={`${group.label}-${item.score}`}>
-              <rect x={bx} y={by} width={barW} height={h} rx={3} fill={group.color}>
+              <rect
+                x={bx}
+                y={by}
+                width={barW}
+                height={h}
+                rx={3}
+                fill={group.color}
+                className="chart-bar-grow"
+                style={{ animationDelay: `${idx * 35}ms` }}
+              >
                 <title>{`${group.label} ${item.score}: ${formatPct(item.avgMitPct)} dari ${item.days} hari`}</title>
               </rect>
               <text x={bx + barW / 2} y={baseline + 14} fontSize={11} textAnchor="middle" fill="var(--color-forest-muted)">
@@ -153,13 +183,21 @@ export function AnalyticsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-xl font-semibold text-forest">Analytics</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-xl font-bold text-forest">Analytics</h1>
+        <Badge variant="category">30 Hari Terakhir</Badge>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indikator kunci 30 hari">
-        {kpis.map((kpi) => (
-          <Card key={kpi.label} compact className="flex flex-col gap-1">
+        {kpis.map((kpi, i) => (
+          <Card
+            key={kpi.label}
+            compact
+            style={{ animationDelay: `${i * 55}ms` }}
+            className="task-row-in flex flex-col gap-1"
+          >
             <span className="text-xs font-medium text-forest-muted">{kpi.label}</span>
-            <span className="font-display text-xl font-semibold text-forest tabular-nums">
+            <span className="font-display text-kpi font-bold leading-tight text-forest tabular-nums">
               {kpi.value}
             </span>
           </Card>
@@ -184,57 +222,58 @@ export function AnalyticsPage() {
       ) : (
         <>
           <Card compact className="flex flex-col gap-3">
-            <h2 className="font-display text-sm font-semibold text-forest">
-              Tren Konsistensi Habit 30 Hari
-            </h2>
-            <HabitTrendChart series={data.habitSeries} />
+            <SectionHeader title="Tren Konsistensi Habit 30 Hari" />
+            <div className="drift-fade">
+              <HabitTrendChart series={data.habitSeries} />
+            </div>
           </Card>
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <Card compact className="flex flex-col gap-3">
-              <h2 className="font-display text-sm font-semibold text-forest">
-                Korelasi Energi &amp; Fokus vs Penyelesaian MIT
-              </h2>
-              <CorrelationBars byEnergy={data.correlation.byEnergy} byFocus={data.correlation.byFocus} />
+              <SectionHeader title="Korelasi Energi & Fokus vs Penyelesaian MIT" />
+              <div className="drift-fade">
+                <CorrelationBars byEnergy={data.correlation.byEnergy} byFocus={data.correlation.byFocus} />
+              </div>
               <p className="text-xs text-forest-muted">
                 E = Energi, F = Fokus. Angka di atas batang adalah rata-rata penyelesaian MIT
                 harian pada hari dengan skor tersebut.
               </p>
             </Card>
 
-            <Card compact className="flex flex-col gap-2" aria-label="Laporan mingguan">
-              <h2 className="font-display text-sm font-semibold text-forest">
-                Laporan Mingguan (7 Hari Terakhir)
-              </h2>
+            <Card compact className="flex flex-col gap-3" aria-label="Laporan mingguan">
+              <SectionHeader
+                title="Laporan Mingguan"
+                right={<Badge variant="category">7 Hari</Badge>}
+              />
               {weekly ? (
-                <dl className="flex flex-col gap-1.5 text-sm text-forest">
-                  <div className="flex justify-between gap-2">
+                <dl className="flex flex-col divide-y divide-sand/60 text-sm text-forest">
+                  <div className="flex justify-between gap-2 py-1.5 first:pt-0 last:pb-0">
                     <dt className="text-forest-muted">Periode</dt>
                     <dd className="tabular-nums">
                       {weekly.from ?? "—"} – {weekly.to ?? "—"}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 py-1.5">
                     <dt className="text-forest-muted">MIT selesai</dt>
-                    <dd className="tabular-nums">
+                    <dd className="font-medium tabular-nums">
                       {weekly.doneMit}/{weekly.totalMit} ({formatPct(weekly.mitPct)})
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 py-1.5">
                     <dt className="text-forest-muted">Durasi fokus</dt>
-                    <dd className="tabular-nums">{formatHours(data.weeklyFocusMinutes)}</dd>
+                    <dd className="font-medium tabular-nums">{formatHours(data.weeklyFocusMinutes)}</dd>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 py-1.5">
                     <dt className="text-forest-muted">Rata-rata energi</dt>
-                    <dd className="tabular-nums">{formatScore(weekly.avgEnergy)}/5</dd>
+                    <dd className="font-medium tabular-nums">{formatScore(weekly.avgEnergy)}/5</dd>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 py-1.5">
                     <dt className="text-forest-muted">Rata-rata fokus</dt>
-                    <dd className="tabular-nums">{formatScore(weekly.avgFocus)}/5</dd>
+                    <dd className="font-medium tabular-nums">{formatScore(weekly.avgFocus)}/5</dd>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 py-1.5 last:pb-0">
                     <dt className="text-forest-muted">Hari review tercatat</dt>
-                    <dd className="tabular-nums">{weekly.reviewDays}</dd>
+                    <dd className="font-medium tabular-nums">{weekly.reviewDays}</dd>
                   </div>
                 </dl>
               ) : (

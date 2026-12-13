@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { RefreshCw } from "lucide-react";
 import { Card } from "../../components/ui/Card";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { cn } from "../../lib/cn";
 import type { QuotaItem } from "../quota/quotaParser";
@@ -26,29 +27,29 @@ export function AgyQuotaCompactCard({
 }) {
   return (
     <Card compact className="flex h-full min-h-0 flex-col justify-between gap-2 overflow-hidden">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display truncate text-sm font-semibold text-forest">
-          Kuota AGY Pro
-        </h2>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isFetching}
-              aria-label="Refresh kuota"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60 lg:h-7 lg:w-7"
-            >
-              <RefreshCw
-                size={12}
-                aria-hidden
-                className={isFetching ? "animate-spin" : undefined}
-              />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Refresh kuota</TooltipContent>
-        </Tooltip>
-      </div>
+      <SectionHeader
+        title="Kuota AGY Pro"
+        right={
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isFetching}
+                aria-label="Refresh kuota"
+                className="pressable inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60 lg:h-7 lg:w-7"
+              >
+                <RefreshCw
+                  size={12}
+                  aria-hidden
+                  className={isFetching ? "animate-spin" : undefined}
+                />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Refresh kuota</TooltipContent>
+          </Tooltip>
+        }
+      />
 
       {isLoading && items.length === 0 ? (
         <p className="text-xs text-forest-muted">Memuat kuota…</p>

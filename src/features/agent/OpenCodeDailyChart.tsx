@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Card } from "../../components/ui/Card";
+import { SectionHeader } from "../../components/ui/SectionHeader";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { formatCompactTokens, formatUsd } from "../../lib/agentFormat";
-import { cn } from "../../lib/cn";
 import type { OpenCodeDailyPoint, OpenCodeDailyStatsResponse } from "../../types/ipc";
 
 const CHART_W = 420;
@@ -9,7 +10,16 @@ const CHART_H = 120;
 type Metric = "tokens" | "cost";
 type Days = 7 | 14 | 30;
 
-const DAY_OPTIONS: Days[] = [7, 14, 30];
+const DAY_OPTIONS = [
+  { value: "7", label: "7H" },
+  { value: "14", label: "14H" },
+  { value: "30", label: "30H" },
+] as const;
+
+const METRIC_OPTIONS = [
+  { value: "tokens", label: "Tokens" },
+  { value: "cost", label: "Cost" },
+] as const;
 
 const EMPTY_POINT = (date: string): OpenCodeDailyPoint => ({
   date,
@@ -56,32 +66,6 @@ function tooltipText(p: OpenCodeDailyPoint): string {
     `${p.messageCount} pesan`,
     `Cost ${formatUsd(p.costUsd)}`,
   ].join(" · ");
-}
-
-function SegmentedButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-9 items-center justify-center rounded-full px-2 py-0.5 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97] lg:min-h-6",
-        active
-          ? "bg-sage-strong font-semibold text-cream"
-          : "text-forest-muted hover:bg-sage-soft/70 hover:text-forest",
-      )}
-    >
-      {children}
-    </button>
-  );
 }
 
 export function OpenCodeDailyChart({
@@ -190,13 +174,15 @@ export function OpenCodeDailyChart({
             const by = CHART_H - 2 - h;
             return (
               <rect
-                key={p.date}
+                key={`${days}-${metric}-${p.date}`}
                 x={bx}
                 y={by}
                 width={barW}
                 height={h}
                 rx={2}
                 fill={metric === "tokens" ? "var(--color-sage-strong)" : "var(--color-warn-strong)"}
+                className="chart-bar-grow"
+                style={{ animationDelay: `${Math.min(i, 12) * 20}ms` }}
               >
                 <title>{tooltipText(p)}</title>
               </rect>
@@ -213,43 +199,37 @@ export function OpenCodeDailyChart({
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div className="flex min-w-0 items-baseline gap-1.5">
-          <h2 className="font-display truncate text-sm font-semibold text-forest">
-            OpenCode Harian
-          </h2>
-          {stats?.status === "ok" ? (
-            <span className="shrink-0 text-[11px] text-forest-muted tabular-nums">
-              {totalLabel}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-sand bg-cream p-0.5"
-            role="group"
-            aria-label="Rentang hari"
-          >
-            {DAY_OPTIONS.map((d) => (
-              <SegmentedButton key={d} active={days === d} onClick={() => onDaysChange(d)}>
-                {d}H
-              </SegmentedButton>
-            ))}
+      <SectionHeader
+        className="flex-wrap gap-y-1"
+        title={
+          <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate">OpenCode Harian</span>
+            {stats?.status === "ok" ? (
+              <span className="shrink-0 font-sans text-[11px] font-normal text-forest-muted tabular-nums">
+                {totalLabel}
+              </span>
+            ) : null}
+          </span>
+        }
+        right={
+          <div className="flex shrink-0 items-center gap-1.5">
+            <SegmentedControl
+              aria-label="Rentang hari"
+              size="xs"
+              value={String(days) as "7" | "14" | "30"}
+              options={DAY_OPTIONS}
+              onValueChange={(next) => onDaysChange(Number(next) as Days)}
+            />
+            <SegmentedControl
+              aria-label="Metrik"
+              size="xs"
+              value={metric}
+              options={METRIC_OPTIONS}
+              onValueChange={setMetric}
+            />
           </div>
-          <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-sand bg-cream p-0.5"
-            role="group"
-            aria-label="Metrik"
-          >
-            <SegmentedButton active={metric === "tokens"} onClick={() => setMetric("tokens")}>
-              Tokens
-            </SegmentedButton>
-            <SegmentedButton active={metric === "cost"} onClick={() => setMetric("cost")}>
-              Cost
-            </SegmentedButton>
-          </div>
-        </div>
-      </div>
+        }
+      />
       {body}
     </Card>
   );

@@ -167,6 +167,14 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   from { transform: scaleX(0); }
   to { transform: scaleX(var(--progress, 0)); }
 }
+@keyframes chart-line-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes chart-bar-grow {
+  from { transform: scaleY(0); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
 @keyframes today-pop {
   0% { transform: scale(0.86); opacity: 0.6; }
   70% { transform: scale(1.05); opacity: 1; }
@@ -207,6 +215,19 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   transform-origin: left;
   transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
   animation: progress-fill 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+}
+.chart-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: chart-line-draw 620ms var(--ease-haven) 80ms backwards;
+}
+.chart-area-fade {
+  animation: drift-fade 520ms var(--ease-haven) 160ms backwards;
+}
+.chart-bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chart-bar-grow 420ms var(--ease-haven) backwards;
 }
 .today-pop { animation: today-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both; }
 .month-wave-next, .month-wave-prev {
@@ -450,7 +471,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 @media (prefers-reduced-motion: reduce) {
   .drift-from-right, .drift-from-left { animation-name: drift-fade; animation-duration: 120ms !important; }
   .drift-from-right, .drift-from-left, .drift-fade { animation-delay: 0ms !important; }
-  .progress-fill, .today-pop, .reminder-reveal { animation: none !important; transition: none !important; }
+  .progress-fill, .today-pop, .reminder-reveal, .chart-line-draw, .chart-area-fade, .chart-bar-grow { animation: none !important; transition: none !important; }
+  .chart-line-draw { stroke-dashoffset: 0 !important; }
   .email-row-in, .task-row-in { animation-name: drift-fade; animation-duration: 100ms !important; animation-delay: 0ms !important; }
   .month-wave-next, .month-wave-prev, .month-title-next, .month-title-prev {
     animation-name: drift-fade;
