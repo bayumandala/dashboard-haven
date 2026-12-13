@@ -76,7 +76,13 @@ fn read_tail_lines(path: &Path, max_lines: usize) -> Vec<String> {
         match result {
             Ok(lines) => return lines,
             Err(_) if attempt < 2 => std::thread::sleep(Duration::from_millis(25)),
-            Err(_) => return vec![],
+            Err(e) => {
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("log");
+                return vec![format!("[ERR] Gagal membaca {name}: {e}")];
+            }
         }
     }
     vec![]
@@ -126,6 +132,70 @@ fn is_pid_alive(pid: u32) -> bool {
     Path::new(&format!("/proc/{pid}")).exists()
 }
 
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = y - if m <= 2 { 1 } else { 0 };
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let m = m as i64;
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+fn parse_iso_to_epoch_sec(raw: &str) -> Option<i64> {
+    let s = raw.trim();
+    if s.len() < 19 {
+        return None;
+    }
+    let bytes = s.as_bytes();
+    if bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || (bytes[10] != b'T' && bytes[10] != b' ')
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+    {
+        return None;
+    }
+    let year: i64 = s[0..4].parse().ok()?;
+    let month: u32 = s[5..7].parse().ok()?;
+    let day: u32 = s[8..10].parse().ok()?;
+    let hour: i64 = s[11..13].parse().ok()?;
+    let minute: i64 = s[14..16].parse().ok()?;
+    let second: i64 = s[17..19].parse().ok()?;
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || !(0..=23).contains(&hour)
+        || !(0..=59).contains(&minute)
+        || !(0..=60).contains(&second)
+    {
+        return None;
+    }
+
+    let mut rest = &s[19..];
+    if let Some(after_dot) = rest.strip_prefix('.') {
+        let digits = after_dot.bytes().take_while(|b| b.is_ascii_digit()).count();
+        rest = &after_dot[digits..];
+    }
+
+    let tz_offset_sec: i64 = if rest.is_empty() || rest == "Z" || rest == "z" {
+        0
+    } else if rest.len() >= 6 && (rest.starts_with('+') || rest.starts_with('-')) {
+        let sign: i64 = if rest.starts_with('-') { -1 } else { 1 };
+        let tz_h: i64 = rest[1..3].parse().ok()?;
+        let tz_m: i64 = if rest.as_bytes()[3] == b':' {
+            rest[4..6].parse().ok()?
+        } else {
+            rest[3..5].parse().ok()?
+        };
+        sign * (tz_h * 3600 + tz_m * 60)
+    } else {
+        return None;
+    };
+
+    let days = days_from_civil(year, month, day);
+    Some(days * 86_400 + hour * 3600 + minute * 60 + second - tz_offset_sec)
+}
+
 fn evaluate_stale_guard(
     agent_states: Option<&serde_json::Value>,
     agent_states_path: &Path,
@@ -144,11 +214,24 @@ fn evaluate_stale_guard(
         .and_then(|v| v.as_u64())
         .map(|v| v as u32);
     let pid_alive = owner_pid.map(is_pid_alive).unwrap_or(false);
-    let heartbeat_age_sec = std::fs::metadata(agent_states_path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|mtime| SystemTime::now().duration_since(mtime).ok())
-        .map(|d| d.as_secs());
+    let heartbeat_age_sec = meta
+        .and_then(|m| m.get("updated_at"))
+        .and_then(|v| v.as_str())
+        .and_then(parse_iso_to_epoch_sec)
+        .and_then(|ts| {
+            let now = SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .ok()?
+                .as_secs() as i64;
+            Some(now.saturating_sub(ts).max(0) as u64)
+        })
+        .or_else(|| {
+            std::fs::metadata(agent_states_path)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|mtime| SystemTime::now().duration_since(mtime).ok())
+                .map(|d| d.as_secs())
+        });
 
     let mut reasons: Vec<String> = Vec::new();
     if let Some(pid) = owner_pid {
@@ -250,4 +333,19 @@ pub async fn get_agent_telemetry(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_iso_to_epoch_sec;
+
+    #[test]
+    fn parses_iso_utc_and_offset() {
+        assert_eq!(parse_iso_to_epoch_sec("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(
+            parse_iso_to_epoch_sec("2026-12-13T07:47:37.123456+00:00"),
+            parse_iso_to_epoch_sec("2026-12-13T15:47:37+08:00")
+        );
+        assert_eq!(parse_iso_to_epoch_sec("invalid"), None);
+    }
 }

@@ -59,8 +59,7 @@ fn run_git(
                 if Instant::now() >= deadline {
                     let _ = child.kill();
                     let _ = child.wait();
-                    let _ = stdout_handle.join();
-                    let _ = stderr_handle.join();
+                    // Detach pipe reader threads so a grandchild holding stdout/stderr cannot block past deadline.
                     return Err("git command timed out".to_string());
                 }
                 std::thread::sleep(Duration::from_millis(50));
@@ -68,8 +67,6 @@ fn run_git(
             Err(e) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = stdout_handle.join();
-                let _ = stderr_handle.join();
                 return Err(format!("failed to wait for git: {e}"));
             }
         }
@@ -188,12 +185,15 @@ fn inspect_repo(path_str: String) -> GitRepoStatus {
         );
     }
 
+    let has_git_marker = repo_path.join(".git").exists();
     let last_fetched_ms = read_last_fetched_ms(repo_path);
 
     let status_output = match run_git(repo_path, &["--no-optional-locks", "status", "--porcelain=v2", "--branch"], LOCAL_GIT_TIMEOUT, &[]) {
         Ok(output) => output,
         Err(e) => {
+            let is_not_repo_err = e.to_ascii_lowercase().contains("not a git repository");
             let mut status = empty_status(path_str, Some(e));
+            status.is_git_repo = has_git_marker && !is_not_repo_err;
             status.last_fetched_ms = last_fetched_ms;
             return status;
         }
