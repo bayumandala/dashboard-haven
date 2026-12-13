@@ -6,18 +6,13 @@ import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { cn } from "../../lib/cn";
 import { fetchAndRecordAgyQuota } from "../agent/useAgentData";
+import { barColorClass } from "../agent/AgyQuotaCompactCard";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
-
-function barColorClass(percent: number): string {
-  if (percent <= 20) return "bg-danger";
-  if (percent <= 40) return "bg-warn";
-  return "bg-sage";
-}
 
 export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string }) {
   const { data: items = [], isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ["agy-quota"],
-    queryFn: fetchAndRecordAgyQuota,
+    queryFn: () => fetchAndRecordAgyQuota(),
     refetchInterval: 60_000,
     staleTime: 30_000,
     retry: 1,

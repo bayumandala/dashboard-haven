@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card } from "../../components/ui/Card";
 import {
   extractAgentCards,
@@ -29,15 +30,29 @@ function toneOf(state: string): keyof typeof TONES {
   return "neutral";
 }
 
-function StateBadge({ state }: { state: string }) {
+export type StateBadgeTone = keyof typeof TONES;
+
+export function StateBadge({
+  state,
+  tone,
+  title,
+  children,
+}: {
+  state?: string;
+  tone?: StateBadgeTone;
+  title?: string;
+  children?: ReactNode;
+}) {
+  const resolved = tone ?? (state ? toneOf(state) : "neutral");
   return (
     <span
+      title={title}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-        TONES[toneOf(state)],
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+        TONES[resolved],
       )}
     >
-      {state}
+      {children ?? state}
     </span>
   );
 }
@@ -53,10 +68,12 @@ export function AgentStatusPanel({
   projectName,
   telemetry,
   isLoading,
+  isError = false,
 }: {
   projectName: string | null;
   telemetry: AgentTelemetryResponse | undefined;
   isLoading: boolean;
+  isError?: boolean;
 }) {
   const cards = extractAgentCards(telemetry);
   const dense = cards.length <= 4;
@@ -64,7 +81,7 @@ export function AgentStatusPanel({
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
       <div className="flex min-w-0 items-center gap-2">
-        <h3 className="font-display shrink-0 text-sm font-semibold text-forest">Status Agent</h3>
+        <h2 className="font-display shrink-0 text-sm font-semibold text-forest">Status Agent</h2>
         {projectName ? (
           <span className="min-w-0 flex-1 truncate text-[11px] text-forest-muted">
             · {projectName}
@@ -81,7 +98,9 @@ export function AgentStatusPanel({
         </p>
       ) : null}
 
-      {isLoading && !telemetry ? (
+      {isError && !telemetry ? (
+        <p className="text-xs text-danger">Gagal memuat status agent.</p>
+      ) : isLoading && !telemetry ? (
         <p className="text-xs text-forest-muted">Memuat status agent…</p>
       ) : !projectName ? (
         <p className="text-xs text-forest-muted">
@@ -95,7 +114,7 @@ export function AgentStatusPanel({
         <div
           className={
             dense
-              ? "grid flex-1 min-h-0 grid-rows-4 gap-1.5 overflow-hidden"
+              ? "grid flex-1 min-h-0 grid-rows-4 gap-1.5 overflow-y-auto pr-0.5"
               : "flex flex-1 min-h-0 flex-col gap-1.5 overflow-y-auto pr-0.5"
           }
         >
@@ -132,5 +151,3 @@ export function AgentStatusPanel({
     </Card>
   );
 }
-
-export default AgentStatusPanel;

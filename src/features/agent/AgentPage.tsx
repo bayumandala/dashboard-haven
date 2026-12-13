@@ -19,7 +19,7 @@ import {
 
 export function AgentPage() {
   const [openCodeDays, setOpenCodeDays] = useState<7 | 14 | 30>(7);
-  const [fetchingRepoPath, setFetchingRepoPath] = useState<string | null>(null);
+  const [fetchingRepoPaths, setFetchingRepoPaths] = useState<Set<string>>(new Set());
 
   const quota = useAgyQuotaQuery();
   const burnRate = useAgyBurnRateQuery(168);
@@ -32,6 +32,7 @@ export function AgentPage() {
     removeProject,
     selectProject,
     isLoading: projectsLoading,
+    isError: projectsIsError,
   } = useAgentProjects();
 
   const activeProject =
@@ -68,7 +69,7 @@ export function AgentPage() {
   };
 
   const handleFetchRepo = async (path: string) => {
-    setFetchingRepoPath(path);
+    setFetchingRepoPaths((prev) => new Set(prev).add(path));
     try {
       const result = await gitStatus.fetchRepo(path);
       if (result.ok) toast.success("Fetch berhasil");
@@ -77,12 +78,35 @@ export function AgentPage() {
       const detail = err instanceof Error ? err.message : typeof err === "string" ? err : null;
       toast.error(detail ? `Fetch gagal: ${detail}` : "Fetch gagal");
     } finally {
-      setFetchingRepoPath(null);
+      setFetchingRepoPaths((prev) => {
+        const next = new Set(prev);
+        next.delete(path);
+        return next;
+      });
+    }
+  };
+
+  const handleSelectProject = async (id: string) => {
+    try {
+      await selectProject(id);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : typeof err === "string" ? err : null;
+      toast.error(detail ? `Gagal memilih proyek: ${detail}` : "Gagal memilih proyek");
+    }
+  };
+
+  const handleRemoveProject = async (id: string) => {
+    try {
+      await removeProject(id);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : typeof err === "string" ? err : null;
+      toast.error(detail ? `Gagal menghapus proyek: ${detail}` : "Gagal menghapus proyek");
     }
   };
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-3 pb-3 pt-2 lg:h-[calc(100dvh-60px)] lg:overflow-y-auto">
+      <h1 className="sr-only">AI Agent</h1>
       <div className="grid gap-2.5 lg:h-full lg:min-h-[640px] lg:grid-rows-[minmax(160px,26fr)_minmax(256px,42fr)_minmax(190px,32fr)]">
         <div className="grid min-h-0 grid-cols-1 gap-2.5 lg:grid-cols-[2fr_4fr_4fr]">
           <AgyQuotaCompactCard
@@ -95,10 +119,12 @@ export function AgentPage() {
           <AgyBurnRateChart
             snapshots={burnRate.data ?? []}
             isLoading={burnRate.isLoading}
+            isError={burnRate.isError}
           />
           <OpenCodeDailyChart
             stats={openCodeStats.data}
             isLoading={openCodeStats.isLoading}
+            isError={openCodeStats.isError}
             days={openCodeDays}
             onDaysChange={setOpenCodeDays}
           />
@@ -110,10 +136,11 @@ export function AgentPage() {
             statuses={statuses}
             activeProjectId={activeProject?.id ?? null}
             isFetchingStatus={gitStatus.isFetching}
-            fetchingRepoPath={fetchingRepoPath}
-            onSelectProject={(id) => void selectProject(id)}
+            isError={gitStatus.isError || projectsIsError}
+            fetchingRepoPaths={fetchingRepoPaths}
+            onSelectProject={(id) => void handleSelectProject(id)}
             onAddFolder={() => void handleAddFolder()}
-            onRemoveProject={(id) => void removeProject(id)}
+            onRemoveProject={(id) => void handleRemoveProject(id)}
             onRefreshAll={() => void gitStatus.refetch()}
             onFetchRepo={(path) => void handleFetchRepo(path)}
           />
@@ -121,6 +148,7 @@ export function AgentPage() {
             projectName={activeProject?.name ?? null}
             telemetry={telemetry.data}
             isLoading={telemetry.isLoading || projectsLoading}
+            isError={telemetry.isError || projectsIsError}
           />
         </div>
 
@@ -129,6 +157,7 @@ export function AgentPage() {
             projectName={activeProject?.name ?? null}
             telemetry={telemetry.data}
             isLoading={telemetry.isLoading || projectsLoading}
+            isError={telemetry.isError || projectsIsError}
           />
         </div>
       </div>

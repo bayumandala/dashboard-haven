@@ -31,8 +31,13 @@ fn resolve_tmp_dir(project_path: &str) -> Result<PathBuf, String> {
     Ok(canonical.join(".tmp"))
 }
 
+const MAX_JSON_BYTES: u64 = 2 * 1024 * 1024;
+
 fn read_json_with_retry(path: &Path) -> Option<serde_json::Value> {
     if !path.is_file() {
+        return None;
+    }
+    if std::fs::metadata(path).map(|m| m.len()).unwrap_or(0) > MAX_JSON_BYTES {
         return None;
     }
     for attempt in 0..3 {
@@ -144,6 +149,9 @@ fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
 
 fn parse_iso_to_epoch_sec(raw: &str) -> Option<i64> {
     let s = raw.trim();
+    if !s.is_ascii() {
+        return None;
+    }
     if s.len() < 19 {
         return None;
     }
@@ -179,14 +187,17 @@ fn parse_iso_to_epoch_sec(raw: &str) -> Option<i64> {
 
     let tz_offset_sec: i64 = if rest.is_empty() || rest == "Z" || rest == "z" {
         0
-    } else if rest.len() >= 6 && (rest.starts_with('+') || rest.starts_with('-')) {
+    } else if rest.len() >= 5 && (rest.starts_with('+') || rest.starts_with('-')) {
         let sign: i64 = if rest.starts_with('-') { -1 } else { 1 };
         let tz_h: i64 = rest[1..3].parse().ok()?;
-        let tz_m: i64 = if rest.as_bytes()[3] == b':' {
+        let tz_m: i64 = if rest.len() >= 6 && rest.as_bytes()[3] == b':' {
             rest[4..6].parse().ok()?
         } else {
             rest[3..5].parse().ok()?
         };
+        if !(0..=23).contains(&tz_h) || !(0..=59).contains(&tz_m) {
+            return None;
+        }
         sign * (tz_h * 3600 + tz_m * 60)
     } else {
         return None;
@@ -212,7 +223,7 @@ fn evaluate_stale_guard(
     let owner_pid = meta
         .and_then(|m| m.get("owner_pid"))
         .and_then(|v| v.as_u64())
-        .map(|v| v as u32);
+        .and_then(|v| u32::try_from(v).ok());
     let pid_alive = owner_pid.map(is_pid_alive).unwrap_or(false);
     let heartbeat_age_sec = meta
         .and_then(|m| m.get("updated_at"))
@@ -295,7 +306,7 @@ pub async fn get_agent_telemetry(
 
         let live_stream_path = tmp_dir.join("live_stream.log");
         let last_run_path = tmp_dir.join("last_run.log");
-        let (active_log_source, log_lines) = if is_running {
+        let (active_log_source, log_lines) = if is_running || is_stale {
             if live_stream_path.is_file() {
                 (
                     "live_stream".to_string(),
@@ -347,5 +358,11 @@ mod tests {
             parse_iso_to_epoch_sec("2026-12-13T15:47:37+08:00")
         );
         assert_eq!(parse_iso_to_epoch_sec("invalid"), None);
+        assert_eq!(
+            parse_iso_to_epoch_sec("2026-12-13T15:47:37+0800"),
+            parse_iso_to_epoch_sec("2026-12-13T15:47:37+08:00")
+        );
+        assert_eq!(parse_iso_to_epoch_sec("２０２６-12-13T15:47:37+08:00"), None);
+        assert_eq!(parse_iso_to_epoch_sec("2026-12-13T15:47:37+24:00"), None);
     }
 }

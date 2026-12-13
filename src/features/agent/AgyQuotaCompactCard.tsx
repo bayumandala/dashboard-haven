@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Too
 import { cn } from "../../lib/cn";
 import type { QuotaItem } from "../quota/quotaParser";
 
-function barColorClass(percent: number): string {
+export function barColorClass(percent: number): string {
   if (percent <= 20) return "bg-danger";
   if (percent <= 40) return "bg-warn";
   return "bg-sage";
@@ -27,9 +27,9 @@ export function AgyQuotaCompactCard({
   return (
     <Card compact className="flex h-full min-h-0 flex-col justify-between gap-2 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display truncate text-sm font-semibold text-forest">
+        <h2 className="font-display truncate text-sm font-semibold text-forest">
           Kuota AGY Pro
-        </h3>
+        </h2>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -37,7 +37,7 @@ export function AgyQuotaCompactCard({
               onClick={onRefresh}
               disabled={isFetching}
               aria-label="Refresh kuota"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60 lg:h-7 lg:w-7"
             >
               <RefreshCw
                 size={12}
@@ -57,7 +57,7 @@ export function AgyQuotaCompactCard({
       ) : items.length === 0 ? (
         <p className="text-xs text-forest-muted">Kuota belum tersedia</p>
       ) : (
-        <div className="flex min-h-0 flex-col gap-1.5 overflow-hidden">
+        <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto pr-0.5">
           {items.map((item) => {
             const pct = Math.max(0, Math.min(100, item.percent));
             return (
@@ -104,5 +104,3 @@ export function AgyQuotaCompactCard({
     </Card>
   );
 }
-
-export default AgyQuotaCompactCard;

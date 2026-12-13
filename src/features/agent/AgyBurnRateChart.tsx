@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card } from "../../components/ui/Card";
 import type { AgyQuotaSnapshot } from "../../db/repos/agentRepo";
 
@@ -63,29 +64,54 @@ function buildSeries(snapshots: AgyQuotaSnapshot[]): Series[] {
 export function AgyBurnRateChart({
   snapshots,
   isLoading,
+  isError = false,
 }: {
   snapshots: AgyQuotaSnapshot[];
   isLoading: boolean;
+  isError?: boolean;
 }) {
-  const series = buildSeries(snapshots);
+  const series = useMemo(() => buildSeries(snapshots), [snapshots]);
+  let hasValidTime = false;
+  for (const s of series) {
+    for (const p of s.points) {
+      if (!Number.isNaN(Date.parse(p.recordedAt))) {
+        hasValidTime = true;
+        break;
+      }
+    }
+    if (hasValidTime) break;
+  }
 
   let chart: React.ReactNode;
-  if (isLoading && snapshots.length === 0) {
+  if (isError && snapshots.length === 0) {
+    chart = (
+      <p className="flex flex-1 items-center justify-center text-center text-xs text-danger">
+        Gagal memuat tren burn rate.
+      </p>
+    );
+  } else if (isLoading && snapshots.length === 0) {
     chart = (
       <p className="flex flex-1 items-center justify-center text-center text-xs text-forest-muted">
         Memuat tren burn rate…
       </p>
     );
-  } else if (snapshots.length < 2 || series.length === 0) {
+  } else if (snapshots.length < 2 || series.length === 0 || !hasValidTime) {
     chart = (
       <p className="flex flex-1 items-center justify-center px-2 text-center text-xs text-forest-muted">
         {EMPTY_MESSAGE}
       </p>
     );
   } else {
-    const times = series.flatMap((s) => s.points.map((p) => Date.parse(p.recordedAt)));
-    const minT = Math.min(...times.filter((t) => !Number.isNaN(t)));
-    const maxT = Math.max(...times.filter((t) => !Number.isNaN(t)));
+    let minT = Infinity;
+    let maxT = -Infinity;
+    for (const s of series) {
+      for (const p of s.points) {
+        const t = Date.parse(p.recordedAt);
+        if (Number.isNaN(t)) continue;
+        if (t < minT) minT = t;
+        if (t > maxT) maxT = t;
+      }
+    }
     const span = maxT > minT ? maxT - minT : 1;
     const x = (iso: string) => {
       const t = Date.parse(iso);
@@ -96,7 +122,7 @@ export function AgyBurnRateChart({
       CHART_H - PAD_Y - (Math.max(0, Math.min(100, pct)) / 100) * (CHART_H - PAD_Y * 2);
 
     chart = (
-      <div className="min-h-0 flex-1">
+      <div className="min-h-[120px] flex-1 lg:min-h-0">
         <svg
           viewBox={`0 0 ${CHART_W} ${CHART_H}`}
           preserveAspectRatio="none"
@@ -114,6 +140,7 @@ export function AgyBurnRateChart({
               stroke="var(--color-sand)"
               strokeDasharray={pct === 50 ? "4 4" : undefined}
               strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
             />
           ))}
           {series.map((s, si) => {
@@ -122,7 +149,7 @@ export function AgyBurnRateChart({
             return (
               <g key={s.key}>
                 {si === 0 ? <polygon points={area} fill={s.color} opacity={0.18} /> : null}
-                <polyline points={points} fill="none" stroke={s.color} strokeWidth={2} />
+                <polyline points={points} fill="none" stroke={s.color} strokeWidth={2} vectorEffect="non-scaling-stroke" />
                 {s.points.map((p) => (
                   <circle
                     key={p.id}
@@ -144,12 +171,12 @@ export function AgyBurnRateChart({
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display truncate text-sm font-semibold text-forest">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display truncate text-sm font-semibold text-forest">
           Burn Rate AGY
-        </h3>
+        </h2>
         {series.length > 0 ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {series.map((s) => (
               <span
                 key={s.key}
@@ -170,5 +197,3 @@ export function AgyBurnRateChart({
     </Card>
   );
 }
-
-export default AgyBurnRateChart;

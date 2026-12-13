@@ -117,6 +117,7 @@ export async function recordAgyQuotaSnapshots(
     const modelGroup = item.modelGroup.trim();
     const windowLabel = item.windowLabel.trim();
     if (!modelGroup || !windowLabel) continue;
+    if (!Number.isFinite(item.remainingPct)) continue;
 
     const remainingPct = Math.max(0, Math.min(100, Math.round(item.remainingPct)));
     const resetAt = item.resetAt ?? null;
@@ -168,8 +169,10 @@ export async function recordAgyQuotaSnapshots(
 export async function listAgyQuotaSnapshots(
   hoursBack = 168,
 ): Promise<AgyQuotaSnapshot[]> {
+  const safeHoursBack =
+    Number.isFinite(hoursBack) && hoursBack > 0 ? hoursBack : 168;
   const db = await getDb();
-  const sinceIso = new Date(Date.now() - hoursBack * HOUR_MS).toISOString();
+  const sinceIso = new Date(Date.now() - safeHoursBack * HOUR_MS).toISOString();
   const rows = await db.select<QuotaRow[]>(
     `SELECT id, model_group, window_label, remaining_pct, reset_at, recorded_at
      FROM agy_quota_snapshots
@@ -216,7 +219,7 @@ export async function addAgentProject(input: {
     "SELECT MAX(sort_order) AS max_order FROM agent_projects",
   );
   const sortOrder = maxRows[0]?.max_order != null ? maxRows[0].max_order + 1 : 0;
-  const name = input.name?.trim() || deriveProjectName(normalizedPath);
+  const name = (input.name?.trim() || deriveProjectName(normalizedPath)).slice(0, 200);
   const id = newId();
   const timestamp = nowIso();
   const linkedProjectId = input.linkedProjectId ?? null;

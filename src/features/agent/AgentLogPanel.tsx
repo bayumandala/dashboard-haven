@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import {
@@ -11,15 +12,16 @@ import {
 } from "../../lib/agentFormat";
 import { cn } from "../../lib/cn";
 import type { AgentTelemetryResponse } from "../../types/ipc";
+import { StateBadge, type StateBadgeTone } from "./AgentStatusPanel";
 
 type Mode = "log" | "history";
 type LogView = "table" | "raw";
 
-const TAG_TONES: Record<ParsedLogRow["tag"], string> = {
-  RELAY_EVENT: "bg-sage-soft/70 text-forest",
-  ERR: "bg-danger-soft text-danger",
-  OUT: "bg-sand/70 text-forest-muted",
-  SYS: "bg-warn-soft text-warn-text",
+const TAG_TONES: Record<ParsedLogRow["tag"], StateBadgeTone> = {
+  RELAY_EVENT: "sage",
+  ERR: "danger",
+  OUT: "neutral",
+  SYS: "warn",
 };
 
 const SOURCE_LABEL: Record<AgentTelemetryResponse["activeLogSource"], string> = {
@@ -28,40 +30,18 @@ const SOURCE_LABEL: Record<AgentTelemetryResponse["activeLogSource"], string> = 
   none: "Belum ada log",
 };
 
-function Chip({
-  children,
-  className,
-  title,
-}: {
-  children: ReactNode;
-  className?: string;
-  title?: string;
-}) {
-  return (
-    <span
-      title={title}
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function stateTone(value: string): string {
+function stateTone(value: string): StateBadgeTone {
   const v = value.toUpperCase();
   if (v === "PASS" || v === "OK" || v === "DONE" || v === "SUCCESS" || v.startsWith("READY_")) {
-    return "bg-sage-soft/70 text-forest";
+    return "sage";
   }
   if (v === "FAIL" || v === "REJECTED" || v === "TIMEOUT" || v.endsWith("ERROR")) {
-    return "bg-danger-soft text-danger";
+    return "danger";
   }
   if (v === "BLOCKED" || v === "RETRYING" || v === "PARTIAL") {
-    return "bg-warn-soft text-warn-text";
+    return "warn";
   }
-  return "bg-sand/70 text-forest-muted";
+  return "neutral";
 }
 
 function ToggleButton({
@@ -79,7 +59,7 @@ function ToggleButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-[var(--radius-control)] px-2 py-1 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97]",
+        "inline-flex min-h-9 items-center justify-center rounded-[var(--radius-control)] px-2 py-1 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97] lg:min-h-6",
         active
           ? "bg-sage-strong font-semibold text-cream"
           : "text-forest-muted hover:bg-sand/60 hover:text-forest",
@@ -108,6 +88,7 @@ const TD_CLASS = "px-2 py-1 align-top";
 
 function LogTable({ rows }: { rows: ParsedLogRow[] }) {
   return (
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-left text-[11px]">
       <thead>
         <tr>
@@ -127,7 +108,7 @@ function LogTable({ rows }: { rows: ParsedLogRow[] }) {
           <tr key={row.index} className="border-t border-sand/60">
             <td className={cn(TD_CLASS, "tabular-nums text-forest-muted")}>{row.index}</td>
             <td className={cn(TD_CLASS, "whitespace-nowrap")}>
-              <Chip className={TAG_TONES[row.tag]}>{row.tag}</Chip>
+              <StateBadge tone={TAG_TONES[row.tag]}>{row.tag}</StateBadge>
             </td>
             <td className={cn(TD_CLASS, "font-mono text-[11px] break-words text-forest")}>
               {row.message}
@@ -136,11 +117,13 @@ function LogTable({ rows }: { rows: ParsedLogRow[] }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
 function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
   return (
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-left text-[11px]">
       <thead>
         <tr>
@@ -171,10 +154,10 @@ function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
               {row.taskName}
             </td>
             <td className={cn(TD_CLASS, "whitespace-nowrap")}>
-              <Chip className={stateTone(row.status)}>{row.status}</Chip>
+              <StateBadge tone={stateTone(row.status)}>{row.status}</StateBadge>
             </td>
             <td className={cn(TD_CLASS, "whitespace-nowrap")}>
-              <Chip className={stateTone(row.relayStatus)}>{row.relayStatus}</Chip>
+              <StateBadge tone={stateTone(row.relayStatus)}>{row.relayStatus}</StateBadge>
             </td>
             <td className={cn(TD_CLASS, "whitespace-nowrap tabular-nums text-forest-muted")}>
               {formatDurationSec(row.durationSec)}
@@ -189,6 +172,7 @@ function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -196,10 +180,12 @@ export function AgentLogPanel({
   projectName,
   telemetry,
   isLoading,
+  isError = false,
 }: {
   projectName: string | null;
   telemetry: AgentTelemetryResponse | undefined;
   isLoading: boolean;
+  isError?: boolean;
 }) {
   const [activeMode, setActiveMode] = useState<Mode>("log");
   const [logView, setLogView] = useState<LogView>("table");
@@ -210,10 +196,15 @@ export function AgentLogPanel({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const copiedTimer = useRef<number | null>(null);
 
-  const logRows = parseLogLines(telemetry?.logLines ?? [], onlyRelayEvents);
-  const rawLines = logRows.map((row) => row.raw);
-  const taskRuns = extractTaskRuns(telemetry?.taskRuns);
-  const lineCount = telemetry?.logLines.length ?? 0;
+  const logRows = useMemo(
+    () => parseLogLines(telemetry?.logLines ?? [], onlyRelayEvents),
+    [telemetry?.logLines, onlyRelayEvents],
+  );
+  const rawLines = useMemo(() => logRows.map((row) => row.raw), [logRows]);
+  const taskRuns = useMemo(
+    () => extractTaskRuns(telemetry?.taskRuns),
+    [telemetry?.taskRuns],
+  );
   const logSource = telemetry?.activeLogSource ?? "none";
   const hasTmpDir = telemetry?.hasTmpDir ?? false;
   const hasTelemetry = telemetry?.hasTelemetry ?? false;
@@ -222,7 +213,7 @@ export function AgentLogPanel({
     if (!autoScroll || activeMode !== "log") return;
     const el = containerRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [autoScroll, activeMode, logView, onlyRelayEvents, lineCount]);
+  }, [autoScroll, activeMode, logView, onlyRelayEvents, telemetry?.logLines]);
 
   useEffect(
     () => () => {
@@ -238,7 +229,7 @@ export function AgentLogPanel({
       if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
       copiedTimer.current = window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard bisa ditolak WebView; biarkan tombol tanpa feedback.
+      toast.error("Gagal menyalin log");
     }
   };
 
@@ -247,7 +238,9 @@ export function AgentLogPanel({
     : "Belum ada baris log.";
 
   let emptyMessage: string | null = null;
-  if (!projectName) {
+  if (isError && !telemetry) {
+    emptyMessage = "Gagal memuat log dan riwayat task.";
+  } else if (!projectName) {
     emptyMessage = "Pilih proyek Git untuk melihat log dan riwayat task.";
   } else if (!telemetry && isLoading) {
     emptyMessage = "Memuat log dan riwayat task…";
@@ -342,7 +335,8 @@ export function AgentLogPanel({
             <button
               type="button"
               onClick={() => void copyLogs()}
-              className="rounded-[var(--radius-control)] border border-[var(--color-control-border)] px-2 py-1 text-[11px] leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 motion-safe:active:scale-[0.97]"
+              disabled={rawLines.length === 0}
+              className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-control-border)] px-2 py-1 text-[11px] leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-6"
             >
               {copied ? "Tersalin" : "Copy"}
             </button>
@@ -352,12 +346,10 @@ export function AgentLogPanel({
 
       <div
         ref={containerRef}
-        className="min-h-0 flex-1 overflow-y-auto rounded-[var(--radius-control)] border border-sand bg-cream/50"
+        className="max-h-[420px] min-h-0 flex-1 overflow-y-auto rounded-[var(--radius-control)] border border-sand bg-cream/50 lg:max-h-none"
       >
         {content}
       </div>
     </Card>
   );
 }
-
-export default AgentLogPanel;

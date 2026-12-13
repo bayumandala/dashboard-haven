@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "../../components/ui/Card";
 import { formatCompactTokens, formatUsd } from "../../lib/agentFormat";
 import { cn } from "../../lib/cn";
@@ -73,7 +73,7 @@ function SegmentedButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97]",
+        "inline-flex min-h-9 items-center justify-center rounded-full px-2 py-0.5 text-[11px] leading-tight transition-colors duration-150 motion-safe:active:scale-[0.97] lg:min-h-6",
         active
           ? "bg-sage-strong font-semibold text-cream"
           : "text-forest-muted hover:bg-sage-soft/70 hover:text-forest",
@@ -87,17 +87,22 @@ function SegmentedButton({
 export function OpenCodeDailyChart({
   stats,
   isLoading,
+  isError = false,
   days,
   onDaysChange,
 }: {
   stats: OpenCodeDailyStatsResponse | undefined;
   isLoading: boolean;
+  isError?: boolean;
   days: Days;
   onDaysChange: (d: Days) => void;
 }) {
   const [metric, setMetric] = useState<Metric>("tokens");
 
-  const filled = stats?.status === "ok" ? fillDays(stats.days, days) : [];
+  const filled = useMemo(
+    () => (stats?.status === "ok" ? fillDays(stats.days, days) : []),
+    [stats, days],
+  );
   const totalTokens = filled.reduce((sum, p) => sum + p.totalTokens, 0);
   const totalCost = filled.reduce((sum, p) => sum + p.costUsd, 0);
   const totalLabel = metric === "tokens" ? formatCompactTokens(totalTokens) : formatUsd(totalCost);
@@ -133,6 +138,12 @@ export function OpenCodeDailyChart({
         {stats.error ?? "Gagal memuat statistik OpenCode."}
       </p>
     );
+  } else if (isError && !stats) {
+    body = (
+      <p className="flex flex-1 items-center justify-center px-2 text-center text-xs text-danger">
+        Gagal memuat statistik OpenCode.
+      </p>
+    );
   } else if (!stats) {
     body = (
       <p className="flex flex-1 items-center justify-center px-2 text-center text-xs text-forest-muted">
@@ -147,12 +158,15 @@ export function OpenCodeDailyChart({
     );
   } else {
     const values = filled.map((p) => (metric === "tokens" ? p.totalTokens : p.costUsd));
-    const max = Math.max(...values, 0);
+    let max = 0;
+    for (const v of values) {
+      if (Number.isFinite(v) && v > max) max = v;
+    }
     const slotW = CHART_W / filled.length;
     const barW = Math.max(2, slotW * 0.62);
     const chartH = CHART_H - 4;
     body = (
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-[120px] flex-1 flex-col lg:min-h-0">
         <svg
           viewBox={`0 0 ${CHART_W} ${CHART_H}`}
           preserveAspectRatio="none"
@@ -167,6 +181,7 @@ export function OpenCodeDailyChart({
             y2={CHART_H - 2}
             stroke="var(--color-sand)"
             strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
           />
           {filled.map((p, i) => {
             const v = values[i] ?? 0;
@@ -200,12 +215,14 @@ export function OpenCodeDailyChart({
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-baseline gap-1.5">
-          <h3 className="font-display truncate text-sm font-semibold text-forest">
+          <h2 className="font-display truncate text-sm font-semibold text-forest">
             OpenCode Harian
-          </h3>
-          <span className="shrink-0 text-[11px] text-forest-muted tabular-nums">
-            {totalLabel}
-          </span>
+          </h2>
+          {stats?.status === "ok" ? (
+            <span className="shrink-0 text-[11px] text-forest-muted tabular-nums">
+              {totalLabel}
+            </span>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <div
@@ -237,5 +254,3 @@ export function OpenCodeDailyChart({
     </Card>
   );
 }
-
-export default OpenCodeDailyChart;

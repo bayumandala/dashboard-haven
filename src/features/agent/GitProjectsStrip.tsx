@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { CloudDownload, FolderPlus, GitBranch, RefreshCw, Trash2 } from "lucide-react";
 import { Card } from "../../components/ui/Card";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
@@ -7,40 +6,14 @@ import type { AgentProject } from "../../db/repos/agentRepo";
 import { formatRelativeTime } from "../../lib/agentFormat";
 import { cn } from "../../lib/cn";
 import type { GitRepoStatus } from "../../types/ipc";
-
-function stripBadgeClass(tone: "sage" | "warn" | "neutral"): string {
-  if (tone === "sage") return "bg-sage-soft/70 text-forest";
-  if (tone === "warn") return "bg-warn-soft text-warn-text";
-  return "bg-sand/70 text-forest-muted";
-}
-
-function StateBadge({
-  tone,
-  children,
-  title,
-}: {
-  tone: "sage" | "warn" | "neutral";
-  children: ReactNode;
-  title?: string;
-}) {
-  return (
-    <span
-      title={title}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-        stripBadgeClass(tone),
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+import { StateBadge } from "./AgentStatusPanel";
 
 function RepoCard({
   project,
   status,
   isActive,
   isFetching,
+  isStatusError = false,
   onSelect,
   onRemove,
   onFetch,
@@ -49,6 +22,7 @@ function RepoCard({
   status: GitRepoStatus | undefined;
   isActive: boolean;
   isFetching: boolean;
+  isStatusError?: boolean;
   onSelect: () => void;
   onRemove: () => void;
   onFetch: () => void;
@@ -62,28 +36,23 @@ function RepoCard({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={isActive}
-      aria-label={`Pilih proyek ${project.name}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
       className={cn(
-        "flex w-[270px] shrink-0 cursor-pointer flex-col justify-between gap-2 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors",
+        "flex w-[270px] shrink-0 flex-col justify-between gap-2 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors",
         isActive
           ? "border-sage-strong bg-sage-soft/25"
           : "border-sand bg-cream hover:border-sage",
       )}
     >
       <div className="flex items-start justify-between gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-forest">
+        <button
+          type="button"
+          aria-pressed={isActive}
+          aria-label={`Pilih proyek ${project.name}`}
+          onClick={onSelect}
+          className="min-h-9 min-w-0 flex-1 truncate rounded-[var(--radius-control)] text-left text-sm font-semibold text-forest lg:min-h-6"
+        >
           {project.name}
-        </span>
+        </button>
         <div className="flex shrink-0 items-center gap-0.5">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -95,7 +64,7 @@ function RepoCard({
                   event.stopPropagation();
                   onFetch();
                 }}
-                className="pressable inline-flex h-6 w-6 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60"
+                className="pressable inline-flex h-11 w-11 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60 lg:h-6 lg:w-6"
               >
                 {isFetching ? (
                   <RefreshCw size={12} aria-hidden className="animate-spin" />
@@ -113,7 +82,7 @@ function RepoCard({
               event.stopPropagation();
               onRemove();
             }}
-            className="pressable inline-flex h-6 w-6 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-danger-soft hover:text-danger"
+            className="pressable inline-flex h-11 w-11 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-danger-soft hover:text-danger lg:h-6 lg:w-6"
           >
             <Trash2 size={12} aria-hidden />
           </button>
@@ -121,7 +90,9 @@ function RepoCard({
       </div>
 
       {!status ? (
-        <p className="text-[10px] text-forest-muted">Memuat status…</p>
+        <p className="text-[10px] text-forest-muted">
+          {isStatusError ? "Gagal memuat status repo." : "Memuat status…"}
+        </p>
       ) : !status.isGitRepo ? (
         <StateBadge tone="warn">Bukan repo Git</StateBadge>
       ) : status.error ? (
@@ -142,7 +113,7 @@ function RepoCard({
                   <button
                     type="button"
                     onClick={(event) => event.stopPropagation()}
-                    className="inline-flex shrink-0 items-center rounded-full bg-sand/70 px-1.5 py-0.5 text-[10px] font-medium text-forest-muted transition-colors hover:bg-sand"
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-sand/70 px-1.5 py-0.5 text-[10px] font-medium text-forest-muted transition-colors hover:bg-sand lg:min-h-6"
                   >
                     +{extraBranches} branch
                   </button>
@@ -217,7 +188,8 @@ export function GitProjectsStrip({
   statuses,
   activeProjectId,
   isFetchingStatus,
-  fetchingRepoPath,
+  isError = false,
+  fetchingRepoPaths,
   onSelectProject,
   onAddFolder,
   onRemoveProject,
@@ -228,7 +200,8 @@ export function GitProjectsStrip({
   statuses: Map<string, GitRepoStatus>;
   activeProjectId: string | null;
   isFetchingStatus: boolean;
-  fetchingRepoPath: string | null;
+  isError?: boolean;
+  fetchingRepoPaths: Set<string>;
   onSelectProject: (id: string) => void;
   onAddFolder: () => void;
   onRemoveProject: (id: string) => void;
@@ -238,7 +211,7 @@ export function GitProjectsStrip({
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
       <div className="flex items-center gap-2">
-        <h3 className="font-display shrink-0 text-sm font-semibold text-forest">Proyek Git</h3>
+        <h2 className="font-display shrink-0 text-sm font-semibold text-forest">Proyek Git</h2>
         <span className="inline-flex shrink-0 items-center rounded-full bg-sage-soft/70 px-1.5 py-0.5 text-[10px] font-medium text-forest tabular-nums">
           {projects.length}
         </span>
@@ -246,7 +219,7 @@ export function GitProjectsStrip({
           <button
             type="button"
             onClick={onAddFolder}
-            className="pressable inline-flex h-7 items-center gap-1 rounded-full bg-sage-soft/70 px-2 text-xs font-medium text-forest transition-colors hover:bg-sage-soft"
+            className="pressable inline-flex h-11 items-center gap-1 rounded-full bg-sage-soft/70 px-2 text-xs font-medium text-forest transition-colors hover:bg-sage-soft lg:h-7"
           >
             <FolderPlus size={12} aria-hidden />
             + Folder
@@ -258,7 +231,7 @@ export function GitProjectsStrip({
                 onClick={onRefreshAll}
                 disabled={isFetchingStatus}
                 aria-label="Refresh status repo"
-                className="pressable inline-flex h-7 w-7 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60"
+                className="pressable inline-flex h-11 w-11 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest disabled:opacity-60 lg:h-7 lg:w-7"
               >
                 <RefreshCw
                   size={12}
@@ -294,7 +267,8 @@ export function GitProjectsStrip({
               project={project}
               status={statuses.get(project.path)}
               isActive={project.id === activeProjectId}
-              isFetching={fetchingRepoPath === project.path}
+              isFetching={fetchingRepoPaths.has(project.path)}
+              isStatusError={isError}
               onSelect={() => onSelectProject(project.id)}
               onRemove={() => onRemoveProject(project.id)}
               onFetch={() => onFetchRepo(project.path)}
@@ -305,5 +279,3 @@ export function GitProjectsStrip({
     </Card>
   );
 }
-
-export default GitProjectsStrip;

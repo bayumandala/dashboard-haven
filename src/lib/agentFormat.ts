@@ -21,12 +21,14 @@ export function formatCompactTokens(n: number): string {
 
 export function formatUsd(cost: number): string {
   if (!Number.isFinite(cost) || cost === 0) return "$0.00";
-  if (Math.abs(cost) < 0.01) return `$${cost.toFixed(4)}`;
-  return `$${cost.toFixed(2)}`;
+  const prefix = cost < 0 ? "-$" : "$";
+  const abs = Math.abs(cost);
+  if (abs < 0.01) return `${prefix}${abs.toFixed(4)}`;
+  return `${prefix}${abs.toFixed(2)}`;
 }
 
 export function formatDurationSec(sec: number | null | undefined): string {
-  if (sec === null || sec === undefined || Number.isNaN(sec)) return EM_DASH;
+  if (sec === null || sec === undefined || !Number.isFinite(sec)) return EM_DASH;
   const s = Math.max(0, sec);
   if (s < 60) return `${s.toFixed(1)} dtk`;
   const mins = Math.floor(s / 60);
@@ -97,12 +99,9 @@ export function parseLogLines(lines: string[], onlyRelayEvents = false): ParsedL
 export interface AgentCardViewModel {
   key: string;
   title: string;
-  role: string;
   displayState: string;
   activeTaskId: string | null;
   activity: string;
-  currentRetry: number;
-  elapsedSec: number | null;
   lastTaskId: string | null;
   lastVerdict: string | null;
   lastFinishedAt: string | null;
@@ -112,11 +111,11 @@ export interface AgentCardViewModel {
 
 const DEFAULT_AGENT_KEYS = ["relay", "worker-coder", "worker-tester", "agy-neon"] as const;
 
-const AGENT_META: Record<string, { title: string; role: string }> = {
-  relay: { title: "Relay", role: "Router & Telemetry" },
-  "worker-coder": { title: "Worker Coder", role: "Implementasi Kode" },
-  "worker-tester": { title: "Worker Tester", role: "Audit QA & Diff" },
-  "agy-neon": { title: "AGY Neon", role: "Architect & Gatekeeper" },
+const AGENT_META: Record<string, { title: string }> = {
+  relay: { title: "Relay" },
+  "worker-coder": { title: "Worker Coder" },
+  "worker-tester": { title: "Worker Tester" },
+  "agy-neon": { title: "AGY Neon" },
 };
 
 const ACTIVE_STATES = new Set(["WORKING", "RETRYING", "WAITING_SUBAGENT", "WAITING_OPENCODE"]);
@@ -149,7 +148,7 @@ function toCard(
   entry: Record<string, unknown> | null,
   isStale: boolean,
 ): AgentCardViewModel {
-  const meta = AGENT_META[key] ?? { title: key, role: "Subagent" };
+  const meta = AGENT_META[key] ?? { title: key };
   const rawState = (entry ? strField(entry, ["state"]) : null) ?? "STANDBY";
   const displayState = rawState.toUpperCase();
   const activeTaskId = entry ? strField(entry, ["active_task_id", "activeTaskId"]) : null;
@@ -158,14 +157,11 @@ function toCard(
   return {
     key,
     title: meta.title,
-    role: meta.role,
     displayState: isInterrupted ? "INTERRUPTED" : displayState,
     activeTaskId,
     activity: isInterrupted
       ? `Terhenti mendadak saat mengerjakan ${activeTaskId ?? "-"}.`
       : ((entry ? strField(entry, ["current_activity", "currentActivity"]) : null) ?? "Standby"),
-    currentRetry: (entry ? numField(entry, ["current_retry", "currentRetry"]) : null) ?? 0,
-    elapsedSec: entry ? numField(entry, ["elapsed_sec", "elapsedSec"]) : null,
     lastTaskId: entry ? strField(entry, ["last_task_id", "lastTaskId"]) : null,
     lastVerdict: entry ? strField(entry, ["last_verdict", "lastVerdict"]) : null,
     lastFinishedAt: entry ? strField(entry, ["last_finished_at", "lastFinishedAt"]) : null,

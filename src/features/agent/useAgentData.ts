@@ -21,7 +21,9 @@ import { parseAgyQuota, type QuotaItem } from "../quota/quotaParser";
 
 const AGENT_PROJECTS_KEY = ["agent-projects"] as const;
 
-export async function fetchAndRecordAgyQuota(): Promise<QuotaItem[]> {
+export async function fetchAndRecordAgyQuota(
+  onRecorded?: (() => void) | unknown,
+): Promise<QuotaItem[]> {
   const raw = await invoke<unknown>("get_agy_quota");
   const items = parseAgyQuota(raw);
 
@@ -32,15 +34,24 @@ export async function fetchAndRecordAgyQuota(): Promise<QuotaItem[]> {
     resetAt: item.resetAt ?? null,
   }));
   // Fire-and-forget: kegagalan pencatatan tidak boleh menggagalkan tampilan kuota.
-  void recordAgyQuotaSnapshots(snapshots).catch(() => undefined);
+  const notify = typeof onRecorded === "function" ? onRecorded : undefined;
+  void recordAgyQuotaSnapshots(snapshots)
+    .then((inserted) => {
+      if (inserted > 0) notify?.();
+    })
+    .catch(() => undefined);
 
   return items;
 }
 
 export function useAgyQuotaQuery() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ["agy-quota"],
-    queryFn: fetchAndRecordAgyQuota,
+    queryFn: () =>
+      fetchAndRecordAgyQuota(() => {
+        void qc.invalidateQueries({ queryKey: ["agy-quota-snapshots"] });
+      }),
     refetchInterval: 300_000,
     staleTime: 30_000,
     retry: 1,
@@ -92,7 +103,13 @@ export function useAgentProjects() {
     onSuccess: invalidateProjects,
   });
   const removeMutation = useMutation({
-    mutationFn: (id: string) => removeAgentProject(id),
+    mutationFn: async (id: string) => {
+      const activeId = await getActiveAgentProjectId().catch(() => null);
+      await removeAgentProject(id);
+      if (activeId === id) {
+        await setActiveAgentProjectId(null);
+      }
+    },
     onSuccess: invalidateProjects,
   });
   const selectMutation = useMutation({

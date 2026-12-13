@@ -39,7 +39,62 @@ struct CachedEntry {
 }
 
 #[derive(Default)]
-pub struct OpenCodeStatsCache(Mutex<HashMap<(PathBuf, u32), CachedEntry>>);
+pub struct OpenCodeStatsCache(Mutex<HashMap<(PathBuf, u32, String), CachedEntry>>);
+
+const MAX_CACHE_ENTRIES: usize = 16;
+
+#[cfg(windows)]
+fn local_today_key() -> String {
+    #[repr(C)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        _day_of_week: u16,
+        day: u16,
+        _hour: u16,
+        _minute: u16,
+        _second: u16,
+        _milliseconds: u16,
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetLocalTime(system_time: *mut SystemTime);
+    }
+    let mut st = SystemTime {
+        year: 0,
+        month: 0,
+        _day_of_week: 0,
+        day: 0,
+        _hour: 0,
+        _minute: 0,
+        _second: 0,
+        _milliseconds: 0,
+    };
+    unsafe { GetLocalTime(&mut st) };
+    format!("{}-{:02}-{:02}", st.year, st.month, st.day)
+}
+
+#[cfg(not(windows))]
+fn local_today_key() -> String {
+    // Fallback UTC: non-Windows tidak punya GetLocalTime di modul ini.
+    let secs = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let z = secs.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    if m <= 2 {
+        y += 1;
+    }
+    format!("{y}-{m:02}-{d:02}")
+}
 
 fn env_path_buf(var: &str) -> Option<PathBuf> {
     std::env::var_os(var)
@@ -270,7 +325,7 @@ pub async fn get_opencode_daily_stats(
     }
 
     let stamp = file_stamp(&path);
-    let cache_key = (path.clone(), clamped_days);
+    let cache_key = (path.clone(), clamped_days, local_today_key());
     {
         let entries = cache
             .0
@@ -290,6 +345,10 @@ pub async fn get_opencode_daily_stats(
                     .0
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
+                // shortcut: clear-all saat penuh, upgrade ke LRU bila cache sering miss.
+                if !entries.contains_key(&cache_key) && entries.len() >= MAX_CACHE_ENTRIES {
+                    entries.clear();
+                }
                 entries.insert(
                     cache_key,
                     CachedEntry {

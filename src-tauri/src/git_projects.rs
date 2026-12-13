@@ -4,7 +4,112 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
 
 #[cfg(windows)]
-use std::os::windows::process::CommandExt;
+use std::os::windows::{io::AsRawHandle, process::CommandExt};
+
+#[cfg(windows)]
+struct JobGuard(*mut std::ffi::c_void);
+
+#[cfg(windows)]
+impl JobGuard {
+    fn attach(child: &std::process::Child) -> Option<Self> {
+        const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS: u32 = 9;
+        const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+
+        #[repr(C)]
+        #[derive(Default)]
+        struct JobObjectBasicLimitInformation {
+            per_process_user_time_limit: i64,
+            per_job_user_time_limit: i64,
+            limit_flags: u32,
+            minimum_working_set_size: usize,
+            maximum_working_set_size: usize,
+            active_process_limit: u32,
+            affinity: usize,
+            priority_class: u32,
+            scheduling_class: u32,
+        }
+
+        #[repr(C)]
+        #[derive(Default)]
+        struct IoCounters {
+            read_operation_count: u64,
+            write_operation_count: u64,
+            other_operation_count: u64,
+            read_transfer_count: u64,
+            write_transfer_count: u64,
+            other_transfer_count: u64,
+        }
+
+        #[repr(C)]
+        #[derive(Default)]
+        struct JobObjectExtendedLimitInformation {
+            basic_limit_information: JobObjectBasicLimitInformation,
+            io_info: IoCounters,
+            process_memory_limit: usize,
+            job_memory_limit: usize,
+            peak_process_memory_used: usize,
+            peak_job_memory_used: usize,
+        }
+
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn CreateJobObjectW(
+                lp_job_attributes: *const std::ffi::c_void,
+                lp_name: *const u16,
+            ) -> *mut std::ffi::c_void;
+            fn SetInformationJobObject(
+                h_job: *mut std::ffi::c_void,
+                job_object_information_class: u32,
+                lp_job_object_information: *const std::ffi::c_void,
+                cb_job_object_information_length: u32,
+            ) -> i32;
+            fn AssignProcessToJobObject(
+                h_job: *mut std::ffi::c_void,
+                h_process: *mut std::ffi::c_void,
+            ) -> i32;
+            fn CloseHandle(h_object: *mut std::ffi::c_void) -> i32;
+        }
+
+        let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        if job.is_null() {
+            return None;
+        }
+
+        let mut info = JobObjectExtendedLimitInformation::default();
+        info.basic_limit_information.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let ok_set = unsafe {
+            SetInformationJobObject(
+                job,
+                JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+                (&info as *const JobObjectExtendedLimitInformation).cast(),
+                std::mem::size_of::<JobObjectExtendedLimitInformation>() as u32,
+            )
+        };
+        if ok_set == 0 {
+            unsafe { CloseHandle(job) };
+            return None;
+        }
+
+        let ok_assign = unsafe { AssignProcessToJobObject(job, child.as_raw_handle()) };
+        if ok_assign == 0 {
+            unsafe { CloseHandle(job) };
+            return None;
+        }
+
+        Some(Self(job))
+    }
+}
+
+#[cfg(windows)]
+impl Drop for JobGuard {
+    fn drop(&mut self) {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn CloseHandle(h_object: *mut std::ffi::c_void) -> i32;
+        }
+        unsafe { CloseHandle(self.0) };
+    }
+}
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const LOCAL_GIT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -34,6 +139,9 @@ fn run_git(
         .spawn()
         .map_err(|e| format!("failed to run git: {e}"))?;
 
+    #[cfg(windows)]
+    let job = JobGuard::attach(&child);
+
     let stdout_pipe = child.stdout.take();
     let stderr_pipe = child.stderr.take();
     let stdout_handle = std::thread::spawn(move || {
@@ -57,14 +165,24 @@ fn run_git(
             Ok(Some(status)) => break status,
             Ok(None) => {
                 if Instant::now() >= deadline {
+                    #[cfg(windows)]
+                    let has_job = job.is_some();
+                    #[cfg(windows)]
+                    drop(job);
                     let _ = child.kill();
                     let _ = child.wait();
-                    // Detach pipe reader threads so a grandchild holding stdout/stderr cannot block past deadline.
+                    #[cfg(windows)]
+                    if has_job {
+                        let _ = stdout_handle.join();
+                        let _ = stderr_handle.join();
+                    }
                     return Err("git command timed out".to_string());
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
             Err(e) => {
+                #[cfg(windows)]
+                drop(job);
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(format!("failed to wait for git: {e}"));
@@ -330,7 +448,23 @@ pub async fn get_git_repos_status(paths: Vec<String>) -> Result<Vec<GitRepoStatu
 #[tauri::command]
 pub async fn fetch_git_repo(path: String) -> Result<GitFetchResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if path.trim().is_empty() {
+            return GitFetchResult {
+                path,
+                ok: false,
+                last_fetched_ms: None,
+                error: Some("path kosong".to_string()),
+            };
+        }
         let repo_path = Path::new(&path);
+        if !repo_path.is_dir() {
+            return GitFetchResult {
+                path,
+                ok: false,
+                last_fetched_ms: None,
+                error: Some("path bukan direktori".to_string()),
+            };
+        }
         match run_git(repo_path, &["fetch", "--quiet"], FETCH_GIT_TIMEOUT, &[("GCM_INTERACTIVE", "never")]) {
             Ok(_) => GitFetchResult {
                 path: path.clone(),
@@ -348,4 +482,28 @@ pub async fn fetch_git_repo(path: String) -> Result<GitFetchResult, String> {
     })
     .await
     .map_err(|e| format!("fetch task failed: {e}"))
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::{CREATE_NO_WINDOW, JobGuard};
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn job_guard_attaches_and_terminates_child_on_drop() {
+        let started = Instant::now();
+        let mut child = Command::new("cmd")
+            .args(["/C", "ping -n 6 127.0.0.1 >nul"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn cmd");
+        let job = JobGuard::attach(&child).expect("attach JobGuard");
+        drop(job);
+        let _ = child.wait().expect("wait child");
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
 }

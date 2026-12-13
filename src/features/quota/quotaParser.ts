@@ -89,7 +89,7 @@ export function parseAgyQuota(payload: unknown, nowMs = Date.now()): QuotaItem[]
     for (const b of g.buckets ?? []) {
       const frac =
         b.remaining_fraction ?? b.remainingFraction ?? b.remaining?.remainingFraction;
-      if (typeof frac !== "number" || Number.isNaN(frac)) continue;
+      if (typeof frac !== "number" || !Number.isFinite(frac)) continue;
 
       const win = b.window ?? "";
       const id = b.id || b.bucketId || `${label}-${win || items.length}`;
