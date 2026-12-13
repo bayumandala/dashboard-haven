@@ -1,30 +1,44 @@
 ---
-task_id: T01
-title: "<judul_singkat_tugas>"
-depends_on: []
+task_id: T01_nama_singkat_task
 worker_sequence:
   - worker-coder
   - worker-tester
 max_retries: 2
 allowed_files:
-  - "<path/file_yang_boleh_diubah_1>"
-  - "<path/file_yang_boleh_dibuat_2>"
-verification_command: "<perintah_test_atau_lint_atau_none>"
+  - path/ke/file_utama.py
+  - tests/test_file_utama.py
+verification_command: pytest tests/test_file_utama.py -q
 ---
 
-## 1. Tujuan Mikro
-<Jelaskan 1 tujuan spesifik yang ingin dicapai pada langkah ini. Maksimal 2-3 kalimat.>
+# Task: <Judul Singkat dan Spesifik>
 
-## 2. Konteks & Referensi (Read-Only)
-- `<path/file_referensi_jika_ada>` — <alasan kenapa perlu dibaca>
+## 1. Tujuan
+<Jelaskan dalam 1-2 kalimat apa yang diubah dan kenapa perubahan ini diperlukan. Hindari narasi latar belakang panjang yang tidak berdampak ke kode.>
 
-## 3. Instruksi Implementasi Detail
-1. <Langkah teknis konkret 1>
-2. <Langkah teknis konkret 2>
-3. <Batasan/edge-case yang wajib ditangani>
+## 2. Referensi Konteks (Read-Only)
+File berikut BOLEH dibaca oleh `worker-coder` dan `worker-tester` untuk mencocokkan signature, tipe data, dan pola kode eksisting, tetapi **DILARANG diedit**:
+- `<path/ke/file_referensi_1>` — <bagian spesifik yang perlu dilihat, mis. skema tabel / tipe data / helper>
+- `<path/ke/file_referensi_2>` — <opsional, hapus baris ini jika tidak ada>
 
-## 4. Kriteria Selesai (Acceptance Criteria)
-- [ ] <Kondisi objektif 1 yang bisa dicek>
-- [ ] <Kondisi objektif 2 yang bisa dicek>
-- [ ] Tidak ada file yang diubah di luar `allowed_files`.
-- [ ] `verification_command` berjalan dengan exit code `0`.
+## 3. Spesifikasi Teknis (Per File di `allowed_files`)
+
+### `<path/ke/file_utama.py>`
+- <Perubahan spesifik: nama fungsi/class, parameter, tipe kembalian, dan logika yang diharapkan>
+- <Penanganan kondisi kosong/error secara eksplisit: jika kondisi X terjadi maka kembalikan/raise Y>
+- <Nilai default atau konstanta baku yang harus dipakai agar coder tidak menebak>
+
+### `<tests/test_file_utama.py>`
+- <Skenario normal yang wajib diuji>
+- <Skenario edge case / error handling yang wajib diuji>
+
+## 4. Batasan Ruang Lingkup (Out of Scope)
+- Dilarang membuat, mengubah, atau menghapus file di luar `allowed_files`.
+- Dilarang melakukan refactor atau memformat ulang baris kode yang tidak terkait Bagian 3.
+- <Tambahkan larangan spesifik lain jika perlu, mis. "Jangan ubah signature fungsi publik lama">
+
+## 5. Acceptance Criteria (Checklist Audit `worker-tester`)
+Setiap item di bawah ini wajib diverifikasi satu per satu oleh `worker-tester` ke dalam field `criteria_check`:
+- [ ] **AC-1:** <Kriteria fungsional objektif pertama yang dapat dibuktikan dari kode/tes>
+- [ ] **AC-2:** <Kriteria fungsional objektif kedua>
+- [ ] **AC-3:** <Kriteria penanganan edge case / error handling>
+- [ ] **AC-4:** Perintah `verification_command` lulus dengan exit code `0` tanpa pelemahan assertion atau skip tes.
