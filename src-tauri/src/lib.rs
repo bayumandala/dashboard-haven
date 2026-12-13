@@ -1,3 +1,4 @@
+mod activity_heatmap;
 mod agent_telemetry;
 mod ai_summary;
 mod backup;
@@ -53,7 +54,8 @@ pub fn run() {
             opencode_stats::get_opencode_daily_stats,
             git_projects::get_git_repos_status,
             git_projects::fetch_git_repo,
-            agent_telemetry::get_agent_telemetry
+            agent_telemetry::get_agent_telemetry,
+            activity_heatmap::get_agent_activity_heatmap
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

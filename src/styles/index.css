@@ -444,6 +444,12 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 [data-slot="tooltip-content"]:has(> [data-slot="kbd"]) { padding-right: 6px; }
 /* Panah segitiga 14x7: alas rata di bibir kotak, ujung menghadap tombol (sisi lain diputar wrapper Radix) */
 [data-slot="tooltip-arrow"] { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* Tooltip rata kanan: panah (wrapper span Radix) dipaksa ke ujung kanan konten. */
+.tooltip-arrow-end > span {
+  left: auto !important;
+  right: 12px !important;
+  transform: rotate(180deg) !important;
+}
 [data-slot="tooltip-content"] [data-slot="kbd"] {
   display: inline-flex;
   align-items: center;

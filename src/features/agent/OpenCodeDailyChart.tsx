@@ -65,7 +65,7 @@ function tooltipText(p: OpenCodeDailyPoint): string {
     `Cache Write ${formatCompactTokens(p.cacheWriteTokens)}`,
     `${p.messageCount} pesan`,
     `Cost ${formatUsd(p.costUsd)}`,
-  ].join(" · ");
+  ].join("\n");
 }
 
 export function OpenCodeDailyChart({
@@ -189,9 +189,19 @@ export function OpenCodeDailyChart({
             );
           })}
         </svg>
-        <div className="flex justify-between pt-0.5 text-[10px] text-forest-muted">
-          <span>{filled[0]?.date.slice(5)}</span>
-          <span>{filled[filled.length - 1]?.date.slice(5)}</span>
+        <div className="relative mt-0.5 h-4 text-[10px] text-forest-muted">
+          <span
+            className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+            style={{ left: `${(0.5 / filled.length) * 100}%` }}
+          >
+            {filled[0]?.date.slice(5)}
+          </span>
+          <span
+            className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+            style={{ left: `${(1 - 0.5 / filled.length) * 100}%` }}
+          >
+            {filled[filled.length - 1]?.date.slice(5)}
+          </span>
         </div>
       </div>
     );
@@ -206,7 +216,7 @@ export function OpenCodeDailyChart({
             <span className="truncate">OpenCode Harian</span>
             {stats?.status === "ok" ? (
               <span className="shrink-0 font-sans text-[11px] font-normal text-forest-muted tabular-nums">
-                {totalLabel}
+                · {totalLabel}
               </span>
             ) : null}
           </span>

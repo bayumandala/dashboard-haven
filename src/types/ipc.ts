@@ -79,6 +79,10 @@ export interface GitRepoStatus {
   untrackedCount: number;
   isDirty: boolean;
   recentCommits: GitCommitInfo[];
+  totalCommitCount: number;
+  latestTag: string | null;
+  commitsSinceTag: number;
+  repoSizeBytes: number;
   lastFetchedMs: number | null;
   error: string | null;
 }
@@ -101,4 +105,24 @@ export interface AgentTelemetryResponse {
   taskRuns: Record<string, unknown> | null;
   activeLogSource: "live_stream" | "last_run" | "none";
   logLines: string[];
+}
+
+export type ActivitySourceFilter = "all" | "agy" | "opencode" | "haven";
+
+export interface ActivityHeatmapDay {
+  date: string;
+  opencodeMessages: number;
+  opencodeTokens: number;
+  opencodeCost: number;
+  havenTasks: number;
+  agySteps: number;
+  agyFallbackUsed: boolean;
+}
+
+export interface ActivityHeatmapResponse {
+  days: ActivityHeatmapDay[];
+  agySource: "transcripts" | "quota_fallback" | "none";
+  opencodeStatus: "ok" | "missing" | "schema_unsupported" | "error";
+  projectsScanned: number;
+  updatedAt: string;
 }

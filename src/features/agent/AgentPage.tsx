@@ -3,7 +3,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { DriftColumn } from "../../components/layout/DriftColumn";
 import type { GitRepoStatus } from "../../types/ipc";
-import { AgentLogPanel } from "./AgentLogPanel";
+import { ActivityHeatmapCard } from "./ActivityHeatmapCard";
+import { AgentHistoryPanel, AgentLogPanel } from "./AgentLogPanel";
 import { AgentStatusPanel } from "./AgentStatusPanel";
 import { AgyBurnRateChart } from "./AgyBurnRateChart";
 import { AgyQuotaCompactCard } from "./AgyQuotaCompactCard";
@@ -12,6 +13,7 @@ import { OpenCodeDailyChart } from "./OpenCodeDailyChart";
 import {
   useAgentProjects,
   useAgentTelemetryQuery,
+  useAgentActivityHeatmapQuery,
   useAgyBurnRateQuery,
   useAgyQuotaQuery,
   useGitReposStatusQuery,
@@ -21,10 +23,12 @@ import {
 export function AgentPage() {
   const [openCodeDays, setOpenCodeDays] = useState<7 | 14 | 30>(7);
   const [fetchingRepoPaths, setFetchingRepoPaths] = useState<Set<string>>(new Set());
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const quota = useAgyQuotaQuery();
   const burnRate = useAgyBurnRateQuery(168);
   const openCodeStats = useOpenCodeStatsQuery(openCodeDays);
+  const activityHeatmap = useAgentActivityHeatmapQuery();
 
   const {
     projects,
@@ -131,7 +135,7 @@ export function AgentPage() {
           />
         </DriftColumn>
 
-        <DriftColumn index={1} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[3fr_2fr]">
+        <DriftColumn index={1} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[30fr_40fr_30fr]">
           <GitProjectsStrip
             projects={projects}
             statuses={statuses}
@@ -151,14 +155,29 @@ export function AgentPage() {
             isLoading={telemetry.isLoading || projectsLoading}
             isError={telemetry.isError || projectsIsError}
           />
-        </DriftColumn>
-
-        <DriftColumn index={2} total={3} className="min-h-0">
           <AgentLogPanel
             projectName={activeProject?.name ?? null}
             telemetry={telemetry.data}
             isLoading={telemetry.isLoading || projectsLoading}
             isError={telemetry.isError || projectsIsError}
+          />
+        </DriftColumn>
+
+        <DriftColumn index={2} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2">
+          <ActivityHeatmapCard
+            data={activityHeatmap.data}
+            isLoading={activityHeatmap.isLoading}
+            isError={activityHeatmap.isError}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+          />
+          <AgentHistoryPanel
+            projectName={activeProject?.name ?? null}
+            telemetry={telemetry.data}
+            isLoading={telemetry.isLoading || projectsLoading}
+            isError={telemetry.isError || projectsIsError}
+            selectedDate={selectedDate}
+            onClearDate={() => setSelectedDate(null)}
           />
         </DriftColumn>
       </div>

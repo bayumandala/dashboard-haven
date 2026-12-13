@@ -229,6 +229,10 @@ pub struct GitRepoStatus {
     pub untracked_count: u32,
     pub is_dirty: bool,
     pub recent_commits: Vec<GitCommitInfo>,
+    pub total_commit_count: u32,
+    pub latest_tag: Option<String>,
+    pub commits_since_tag: u32,
+    pub repo_size_bytes: u64,
     pub last_fetched_ms: Option<u64>,
     pub error: Option<String>,
 }
@@ -255,6 +259,10 @@ fn empty_status(path: String, error: Option<String>) -> GitRepoStatus {
         untracked_count: 0,
         is_dirty: false,
         recent_commits: Vec::new(),
+        total_commit_count: 0,
+        latest_tag: None,
+        commits_since_tag: 0,
+        repo_size_bytes: 0,
         last_fetched_ms: None,
         error,
     }
@@ -292,6 +300,56 @@ fn read_last_fetched_ms(repo_path: &Path) -> Option<u64> {
     let modified = std::fs::metadata(&fetch_head).ok()?.modified().ok()?;
     let duration: Duration = modified.duration_since(SystemTime::UNIX_EPOCH).ok()?;
     Some(duration.as_millis() as u64)
+}
+
+fn git_common_dir(repo_path: &Path) -> PathBuf {
+    let git_path = repo_path.join(".git");
+    if git_path.is_dir() {
+        return git_path;
+    }
+    if let Ok(content) = std::fs::read_to_string(&git_path) {
+        if let Some(value) = content.strip_prefix("gitdir:") {
+            let gitdir = PathBuf::from(value.trim());
+            let resolved = if gitdir.is_absolute() {
+                gitdir
+            } else {
+                repo_path.join(gitdir)
+            };
+            if let Ok(commondir) = std::fs::read_to_string(resolved.join("commondir")) {
+                let common_path = PathBuf::from(commondir.trim());
+                return if common_path.is_absolute() {
+                    common_path
+                } else {
+                    resolved.join(common_path)
+                };
+            }
+            return resolved;
+        }
+    }
+    git_path
+}
+
+fn dir_size_bytes(path: &Path) -> u64 {
+    let mut total = 0u64;
+    let mut stack = vec![path.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_dir() {
+                stack.push(entry.path());
+            } else if file_type.is_file() {
+                if let Ok(metadata) = entry.metadata() {
+                    total += metadata.len();
+                }
+            }
+        }
+    }
+    total
 }
 
 fn inspect_repo(path_str: String) -> GitRepoStatus {
@@ -394,6 +452,29 @@ fn inspect_repo(path_str: String) -> GitRepoStatus {
     })
     .unwrap_or_default();
 
+    let total_commit_count: u32 = run_git(repo_path, &["--no-optional-locks", "rev-list", "--count", "HEAD"], LOCAL_GIT_TIMEOUT, &[])
+        .ok()
+        .and_then(|output| output.trim().parse().ok())
+        .unwrap_or(0);
+
+    let latest_tag: Option<String> = run_git(repo_path, &["--no-optional-locks", "describe", "--tags", "--abbrev=0", "HEAD"], LOCAL_GIT_TIMEOUT, &[])
+        .ok()
+        .map(|output| output.trim().to_string())
+        .filter(|tag| !tag.is_empty());
+
+    let commits_since_tag: u32 = match &latest_tag {
+        Some(tag) => {
+            let range = format!("{tag}..HEAD");
+            run_git(repo_path, &["--no-optional-locks", "rev-list", "--count", &range], LOCAL_GIT_TIMEOUT, &[])
+                .ok()
+                .and_then(|output| output.trim().parse().ok())
+                .unwrap_or(0)
+        }
+        None => 0,
+    };
+
+    let repo_size_bytes = dir_size_bytes(&git_common_dir(repo_path));
+
     GitRepoStatus {
         path: path_str,
         is_git_repo: true,
@@ -406,6 +487,10 @@ fn inspect_repo(path_str: String) -> GitRepoStatus {
         untracked_count,
         is_dirty,
         recent_commits,
+        total_commit_count,
+        latest_tag,
+        commits_since_tag,
+        repo_size_bytes,
         last_fetched_ms,
         error: None,
     }

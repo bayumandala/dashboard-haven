@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import type { AgyQuotaSnapshot } from "../../db/repos/agentRepo";
@@ -18,11 +18,10 @@ interface Series {
   color: string;
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function legendLabel(s: Series): string {
+  if (/weekly/i.test(s.label)) return "Weekly";
+  if (/5h|5\s*j/i.test(s.label)) return "5 Hours";
+  return s.label;
 }
 
 function buildSeries(snapshots: AgyQuotaSnapshot[]): Series[] {
@@ -49,8 +48,12 @@ function buildSeries(snapshots: AgyQuotaSnapshot[]): Series[] {
   const drawable = all
     .filter((s) => s.points.length >= 2)
     .sort((a, b) => Number(is5h(b)) - Number(is5h(a)));
+  const gemini5h = drawable.find((s) => /^gemini/i.test(s.label) && is5h(s));
+  const geminiWeekly = drawable.find((s) => /^gemini/i.test(s.label) && /weekly/i.test(s.label));
+  const selected =
+    gemini5h && geminiWeekly ? [geminiWeekly, gemini5h] : drawable.slice(0, 2);
   const used = new Set<string>();
-  return drawable.slice(0, 2).map((s, i) => {
+  return selected.map((s, i) => {
     const preferred = /^gemini/i.test(s.label)
       ? SERIES_COLORS[0]
       : /^claude/i.test(s.label)
@@ -72,6 +75,23 @@ export function AgyBurnRateChart({
   isError?: boolean;
 }) {
   const series = useMemo(() => buildSeries(snapshots), [snapshots]);
+  const [axisWidth, setAxisWidth] = useState(0);
+  const axisObserverRef = useRef<ResizeObserver | null>(null);
+
+  const setAxisEl = useCallback((el: HTMLDivElement | null) => {
+    axisObserverRef.current?.disconnect();
+    if (!el) return;
+    setAxisWidth(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width) setAxisWidth(width);
+    });
+    observer.observe(el);
+    axisObserverRef.current = observer;
+  }, []);
+
+  useEffect(() => () => axisObserverRef.current?.disconnect(), []);
   let hasValidTime = false;
   for (const s of series) {
     for (const p of s.points) {
@@ -120,16 +140,33 @@ export function AgyBurnRateChart({
       return PAD_X + ratio * (CHART_W - PAD_X * 2);
     };
     const y = (pct: number) =>
-      CHART_H - PAD_Y - (Math.max(0, Math.min(100, pct)) / 100) * (CHART_H - PAD_Y * 2);
+      CHART_H - 2 - (Math.max(0, Math.min(100, pct)) / 100) * (CHART_H - 2 - PAD_Y);
+
+    const hourTicks: number[] = [];
+    for (
+      let t = Math.ceil(minT / 3_600_000) * 3_600_000;
+      t <= maxT;
+      t += 3_600_000
+    ) {
+      hourTicks.push(t);
+    }
+    const labelStepHours = span <= 24 * 3_600_000 ? 1 : span <= 72 * 3_600_000 ? 6 : 24;
+    const dayFmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
+    const hourLabel = (t: number, index: number): string | null => {
+      if (index % labelStepHours !== 0) return null;
+      if (labelStepHours >= 24) return dayFmt.format(new Date(t));
+      const d = new Date(t);
+      return `${String(d.getHours()).padStart(2, "0")}:00`;
+    };
 
     chart = (
-      <div className="min-h-[120px] flex-1 lg:min-h-0">
+      <div className="flex min-h-[137px] flex-1 flex-col lg:min-h-0">
         <svg
           viewBox={`0 0 ${CHART_W} ${CHART_H}`}
           preserveAspectRatio="none"
-          className="h-full w-full"
+          className="min-h-0 w-full flex-1"
           role="img"
-          aria-label="Grafik burn rate kuota AGY"
+          aria-label="Grafik burn rate Gemini"
         >
           {[0, 50, 100].map((pct) => (
             <line
@@ -140,6 +177,19 @@ export function AgyBurnRateChart({
               y2={y(pct)}
               stroke="var(--color-sand)"
               strokeDasharray={pct === 50 ? "4 4" : undefined}
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {hourTicks.map((t) => (
+            <line
+              key={t}
+              x1={PAD_X + ((t - minT) / span) * (CHART_W - PAD_X * 2)}
+              y1={PAD_Y}
+              x2={PAD_X + ((t - minT) / span) * (CHART_W - PAD_X * 2)}
+              y2={CHART_H - 2}
+              stroke="var(--color-sand)"
+              opacity={0.45}
               strokeWidth={1}
               vectorEffect="non-scaling-stroke"
             />
@@ -161,22 +211,34 @@ export function AgyBurnRateChart({
                   pathLength={1}
                   className="chart-line-draw"
                 />
-                {s.points.map((p) => (
-                  <circle
-                    key={p.id}
-                    cx={x(p.recordedAt)}
-                    cy={y(p.remainingPct)}
-                    r={3}
-                    fill={s.color}
-                    className="chart-area-fade"
-                  >
-                    <title>{`${s.label} · ${formatTime(p.recordedAt)} · ${p.remainingPct}%`}</title>
-                  </circle>
-                ))}
               </g>
             );
           })}
         </svg>
+        <div
+          ref={setAxisEl}
+          className="relative mt-0.5 h-[15px] text-[10px] text-forest-muted tabular-nums"
+        >
+          {hourTicks.map((t, i) => {
+            const label = hourLabel(t, i);
+            if (!label || axisWidth === 0) return null;
+            const center =
+              ((PAD_X + ((t - minT) / span) * (CHART_W - PAD_X * 2)) / CHART_W) * axisWidth;
+            const halfWidth = label.length * 3;
+            const plotLeft = (PAD_X / CHART_W) * axisWidth;
+            const plotRight = ((CHART_W - PAD_X) / CHART_W) * axisWidth;
+            if (center - halfWidth < plotLeft || center + halfWidth > plotRight) return null;
+            return (
+              <span
+                key={t}
+                className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+                style={{ left: `${(center / axisWidth) * 100}%` }}
+              >
+                {label}
+              </span>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -185,7 +247,14 @@ export function AgyBurnRateChart({
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
       <SectionHeader
         className="flex-wrap"
-        title="Burn Rate AGY"
+        title={
+          <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <span className="shrink-0">Burn Rate</span>
+            <span className="min-w-0 truncate font-sans text-[11px] font-normal text-forest-muted">
+              · Gemini
+            </span>
+          </span>
+        }
         right={
           series.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +268,7 @@ export function AgyBurnRateChart({
                     className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: s.color }}
                   />
-                  <span className="truncate">{s.label}</span>
+                  <span className="truncate">{legendLabel(s)}</span>
                 </span>
               ))}
             </div>

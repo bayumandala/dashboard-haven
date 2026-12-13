@@ -7,11 +7,13 @@ import {
   listAgyQuotaSnapshots,
   recordAgyQuotaSnapshots,
   removeAgentProject,
+  reorderAgentProjects,
   setActiveAgentProjectId,
   type AgentProject,
 } from "../../db/repos/agentRepo";
 import { getSetting } from "../../db/repos/settingsRepo";
 import type {
+  ActivityHeatmapResponse,
   AgentTelemetryResponse,
   GitFetchResult,
   GitRepoStatus,
@@ -127,6 +129,14 @@ export function useAgentProjects() {
   };
 }
 
+export function useReorderAgentProjects() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderedIds: string[]) => reorderAgentProjects(orderedIds),
+    onSuccess: () => qc.invalidateQueries({ queryKey: AGENT_PROJECTS_KEY }),
+  });
+}
+
 export function useGitReposStatusQuery(paths: string[]) {
   const qc = useQueryClient();
 
@@ -157,6 +167,21 @@ export function useAgentTelemetryQuery(projectPath: string | null) {
       invoke<AgentTelemetryResponse>("get_agent_telemetry", { projectPath }),
     enabled: Boolean(projectPath),
     refetchInterval: (query) => (query.state.data?.isRunning ? 2_000 : 10_000),
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useAgentActivityHeatmapQuery() {
+  return useQuery({
+    queryKey: ["agent-activity-heatmap"],
+    queryFn: async () => {
+      const opencodeOverridePath = await getSetting("opencode_db_path");
+      return invoke<ActivityHeatmapResponse>("get_agent_activity_heatmap", {
+        opencodeOverridePath,
+      });
+    },
+    refetchInterval: 300_000,
+    staleTime: 60_000,
     refetchIntervalInBackground: false,
   });
 }

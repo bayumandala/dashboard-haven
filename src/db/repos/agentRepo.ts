@@ -247,6 +247,18 @@ export async function removeAgentProject(id: string): Promise<void> {
   await db.execute("DELETE FROM agent_projects WHERE id = $1", [id]);
 }
 
+export async function reorderAgentProjects(orderedIds: string[]): Promise<void> {
+  const db = await getDb();
+  const now = nowIso();
+  for (const [index, id] of orderedIds.entries()) {
+    await db.execute("UPDATE agent_projects SET sort_order = $2, updated_at = $3 WHERE id = $1", [
+      id,
+      index + 1,
+      now,
+    ]);
+  }
+}
+
 export async function getActiveAgentProjectId(): Promise<string | null> {
   const value = await getSetting(ACTIVE_AGENT_PROJECT_KEY);
   return value && value.length > 0 ? value : null;

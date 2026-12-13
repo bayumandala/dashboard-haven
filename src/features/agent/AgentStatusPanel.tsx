@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RotateCw } from "lucide-react";
 import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
@@ -77,7 +78,6 @@ export function AgentStatusPanel({
   isError?: boolean;
 }) {
   const cards = extractAgentCards(telemetry);
-  const dense = cards.length <= 4;
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
@@ -114,42 +114,64 @@ export function AgentStatusPanel({
           Belum ada telemetry OpenCode (.tmp/) di proyek ini.
         </p>
       ) : (
-        <div
-          className={
-            dense
-              ? "grid flex-1 min-h-0 grid-rows-4 gap-1.5 overflow-y-auto pr-0.5"
-              : "flex flex-1 min-h-0 flex-col gap-1.5 overflow-y-auto pr-0.5"
-          }
-        >
-          {cards.map((card, i) => (
-            <div
-              key={card.key}
-              style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
-              className="task-row-in flex min-h-0 flex-col justify-center gap-0.5 rounded-[var(--radius-control)] border border-sand bg-cream/70 px-2.5 py-1.5 transition-colors hover:bg-sand/25"
-            >
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span className="shrink-0 text-xs font-semibold text-forest">{card.title}</span>
-                <StateBadge state={card.displayState} />
-                <span className="shrink-0 font-mono text-[10px] text-forest-muted">
-                  {card.activeTaskId ?? "—"}
-                </span>
-                <span className="min-w-0 truncate text-[11px] text-forest-muted">
-                  {card.activity}
-                </span>
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-x-hidden overflow-y-auto md:grid-cols-2 lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable]">
+          {cards.map((card, i) => {
+            const showActiveDetail =
+              card.activeTaskId !== null ||
+              card.activity !== "Standby" ||
+              ["WORKING", "RETRYING", "WAITING_SUBAGENT", "WAITING_OPENCODE", "INTERRUPTED", "BLOCKED"].includes(
+                card.displayState,
+              );
+            return (
+              <div
+                key={card.key}
+                style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
+                className="task-row-in flex min-h-0 min-w-0 flex-col justify-center gap-1.5 rounded-[var(--radius-control)] border border-sand bg-cream/70 px-2.5 py-1.5 transition-colors hover:bg-sand/25"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-1.5">
+                  <span className="min-w-0 truncate text-xs font-semibold text-forest">
+                    {card.title}
+                  </span>
+                  <StateBadge state={card.displayState} />
+                </div>
+                {showActiveDetail ? (
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    {card.activeTaskId ? (
+                      <span className="inline-flex max-w-full shrink-0 items-center truncate self-start rounded-full bg-sand/70 px-1.5 py-0.5 font-mono text-[10px] text-forest">
+                        {card.activeTaskId}
+                      </span>
+                    ) : null}
+                    <p className="line-clamp-2 min-w-0 text-[11px] leading-snug text-forest-muted">
+                      {card.activity}
+                    </p>
+                  </div>
+                ) : null}
+                <div className="border-t border-sand/70" />
+                <div className="flex min-w-0 flex-col gap-0.5 text-[10px] text-forest-muted">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0">Terakhir:</span>
+                    <span className="min-w-0 truncate font-mono">
+                      {card.lastTaskId ?? "belum ada"}
+                    </span>
+                    {card.lastVerdict ? <StateBadge state={card.lastVerdict} /> : null}
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
+                    <span className="shrink-0">{formatRelativeTime(card.lastFinishedAt)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">{formatDurationSec(card.lastDurationSec)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className="inline-flex shrink-0 items-center gap-0.5"
+                      title={`Retry ${card.lastRetryCount ?? "—"}`}
+                    >
+                      <RotateCw size={10} aria-hidden />
+                      {card.lastRetryCount ?? "—"}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-forest-muted">
-                <span className="shrink-0">Terakhir:</span>
-                <span className="min-w-0 truncate font-mono">
-                  {card.lastTaskId ?? "belum ada"}
-                </span>
-                {card.lastVerdict ? <StateBadge state={card.lastVerdict} /> : null}
-                <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums">
-                  {formatRelativeTime(card.lastFinishedAt)} ·{" "}
-                  {formatDurationSec(card.lastDurationSec)} · retry {card.lastRetryCount ?? "—"}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Card>

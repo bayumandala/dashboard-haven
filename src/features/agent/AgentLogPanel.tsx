@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import {
   extractTaskRuns,
@@ -11,11 +12,11 @@ import {
   type ParsedLogRow,
   type TaskRunRow,
 } from "../../lib/agentFormat";
+import { taskRunMatchesDate } from "../../lib/activityHeatmap";
 import { cn } from "../../lib/cn";
 import type { AgentTelemetryResponse } from "../../types/ipc";
 import { StateBadge, type StateBadgeTone } from "./AgentStatusPanel";
 
-type Mode = "log" | "history";
 type LogView = "table" | "raw";
 
 const TAG_TONES: Record<ParsedLogRow["tag"], StateBadgeTone> = {
@@ -44,11 +45,6 @@ function stateTone(value: string): StateBadgeTone {
   }
   return "neutral";
 }
-
-const MODE_OPTIONS = [
-  { value: "log", label: "Log" },
-  { value: "history", label: "Riwayat Task" },
-] as const;
 
 const LOG_VIEW_OPTIONS = [
   { value: "table", label: "Tabel" },
@@ -175,6 +171,32 @@ function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
   );
 }
 
+function panelEmptyMessage({
+  projectName,
+  telemetry,
+  isLoading,
+  isError = false,
+}: {
+  projectName: string | null;
+  telemetry: AgentTelemetryResponse | undefined;
+  isLoading: boolean;
+  isError?: boolean;
+}): string | null {
+  if (isError && !telemetry) {
+    return "Gagal memuat log dan riwayat task.";
+  }
+  if (!projectName) {
+    return "Pilih proyek Git untuk melihat log dan riwayat task.";
+  }
+  if (!telemetry && isLoading) {
+    return "Memuat log dan riwayat task…";
+  }
+  if (telemetry && !telemetry.hasTmpDir && !telemetry.hasTelemetry) {
+    return "Belum ada folder .tmp/ pada proyek ini.";
+  }
+  return null;
+}
+
 export function AgentLogPanel({
   projectName,
   telemetry,
@@ -186,7 +208,6 @@ export function AgentLogPanel({
   isLoading: boolean;
   isError?: boolean;
 }) {
-  const [activeMode, setActiveMode] = useState<Mode>("log");
   const [logView, setLogView] = useState<LogView>("table");
   const [onlyRelayEvents, setOnlyRelayEvents] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -200,19 +221,13 @@ export function AgentLogPanel({
     [telemetry?.logLines, onlyRelayEvents],
   );
   const rawLines = useMemo(() => logRows.map((row) => row.raw), [logRows]);
-  const taskRuns = useMemo(
-    () => extractTaskRuns(telemetry?.taskRuns),
-    [telemetry?.taskRuns],
-  );
   const logSource = telemetry?.activeLogSource ?? "none";
-  const hasTmpDir = telemetry?.hasTmpDir ?? false;
-  const hasTelemetry = telemetry?.hasTelemetry ?? false;
 
   useEffect(() => {
-    if (!autoScroll || activeMode !== "log") return;
+    if (!autoScroll) return;
     const el = containerRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [autoScroll, activeMode, logView, onlyRelayEvents, telemetry?.logLines]);
+  }, [autoScroll, logView, onlyRelayEvents, telemetry?.logLines]);
 
   useEffect(
     () => () => {
@@ -236,60 +251,31 @@ export function AgentLogPanel({
     ? "Belum ada baris [RELAY_EVENT]."
     : "Belum ada baris log.";
 
-  let emptyMessage: string | null = null;
-  if (isError && !telemetry) {
-    emptyMessage = "Gagal memuat log dan riwayat task.";
-  } else if (!projectName) {
-    emptyMessage = "Pilih proyek Git untuk melihat log dan riwayat task.";
-  } else if (!telemetry && isLoading) {
-    emptyMessage = "Memuat log dan riwayat task…";
-  } else if (telemetry && !hasTmpDir && !hasTelemetry) {
-    emptyMessage = "Belum ada folder .tmp/ pada proyek ini.";
-  }
+  const emptyMessage = panelEmptyMessage({ projectName, telemetry, isLoading, isError });
 
-  let content: ReactNode;
-  if (emptyMessage) {
-    content = <p className="p-3 text-xs text-forest-muted">{emptyMessage}</p>;
-  } else if (activeMode === "log" && logView === "table") {
-    content =
+  const logContent =
+    logView === "table" ? (
       logRows.length === 0 ? (
         <p className="p-3 text-xs text-forest-muted">{logEmptyMessage}</p>
       ) : (
         <LogTable rows={logRows} />
-      );
-  } else if (activeMode === "log") {
-    content =
-      rawLines.length === 0 ? (
-        <p className="p-3 text-xs text-forest-muted">{logEmptyMessage}</p>
-      ) : (
-        <pre className="p-2.5 font-mono text-[11px] leading-relaxed text-forest whitespace-pre-wrap break-words">
-          {rawLines.join("\n")}
-        </pre>
-      );
-  } else {
-    content =
-      taskRuns.length === 0 ? (
-        <p className="p-3 text-xs text-forest-muted">
-          Belum ada riwayat eksekusi di .tmp/task_runs.json.
-        </p>
-      ) : (
-        <HistoryTable rows={taskRuns} />
-      );
-  }
+      )
+    ) : rawLines.length === 0 ? (
+      <p className="p-3 text-xs text-forest-muted">{logEmptyMessage}</p>
+    ) : (
+      <pre className="p-2.5 font-mono text-[11px] leading-relaxed text-forest whitespace-pre-wrap break-words">
+        {rawLines.join("\n")}
+      </pre>
+    );
 
   return (
     <Card compact className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <SegmentedControl
-            aria-label="Mode panel"
-            size="xs"
-            value={activeMode}
-            options={MODE_OPTIONS}
-            onValueChange={setActiveMode}
-          />
-          {activeMode === "log" ? (
-            <Badge
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <h3 className="shrink-0 text-xs font-semibold tracking-wider text-forest uppercase">
+                  Log
+                </h3>
+                <Badge
               variant={logSource === "live_stream" ? "category" : "med"}
               className={cn(
                 "text-[10px]",
@@ -298,12 +284,9 @@ export function AgentLogPanel({
               )}
             >
               {SOURCE_LABEL[logSource]}
-            </Badge>
-          ) : null}
-        </div>
-
-        {activeMode === "log" ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
             <SegmentedControl
               aria-label="Tampilan log"
               size="xs"
@@ -328,15 +311,79 @@ export function AgentLogPanel({
             >
               {copied ? "Tersalin" : "Copy"}
             </button>
-          </div>
-        ) : null}
-      </div>
+              </div>
+            </div>
+            <div
+              ref={containerRef}
+              className="max-h-[420px] min-h-0 flex-1 overflow-y-auto lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable] rounded-[var(--radius-control)] border border-sand bg-cream/50 lg:max-h-none"
+            >
+              {emptyMessage ? (
+                <p className="p-3 text-xs text-forest-muted">{emptyMessage}</p>
+              ) : (
+                logContent
+              )}
+            </div>
+    </Card>
+  );
+}
 
-      <div
-        ref={containerRef}
-        className="max-h-[420px] min-h-0 flex-1 overflow-y-auto rounded-[var(--radius-control)] border border-sand bg-cream/50 lg:max-h-none"
-      >
-        {content}
+export function AgentHistoryPanel({
+  projectName,
+  telemetry,
+  isLoading,
+  isError = false,
+  selectedDate = null,
+  onClearDate,
+}: {
+  projectName: string | null;
+  telemetry: AgentTelemetryResponse | undefined;
+  isLoading: boolean;
+  isError?: boolean;
+  selectedDate?: string | null;
+  onClearDate?: () => void;
+}) {
+  const taskRuns = useMemo(
+    () => extractTaskRuns(telemetry?.taskRuns),
+    [telemetry?.taskRuns],
+  );
+  const filteredTaskRuns = useMemo(
+    () => taskRuns.filter((row) => taskRunMatchesDate(row, selectedDate)),
+    [taskRuns, selectedDate],
+  );
+  const emptyMessage = panelEmptyMessage({ projectName, telemetry, isLoading, isError });
+
+  return (
+    <Card compact className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
+      <SectionHeader
+        title="Riwayat task"
+        right={
+          selectedDate ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sand bg-cream px-2 py-0.5 text-[10px] text-forest-muted">
+              <span className="tabular-nums">Filter: {selectedDate}</span>
+              <button
+                type="button"
+                aria-label="Hapus filter tanggal"
+                onClick={() => onClearDate?.()}
+                className="pressable inline-flex h-4 w-4 items-center justify-center rounded-full leading-none hover:bg-sand/60 hover:text-forest"
+              >
+                ×
+              </button>
+            </span>
+          ) : undefined
+        }
+      />
+      <div className="max-h-[420px] min-h-0 flex-1 overflow-y-auto lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable] rounded-[var(--radius-control)] border border-sand bg-cream/50 lg:max-h-none">
+        {emptyMessage ? (
+          <p className="p-3 text-xs text-forest-muted">{emptyMessage}</p>
+        ) : filteredTaskRuns.length === 0 ? (
+          <p className="p-3 text-xs text-forest-muted">
+            {selectedDate
+              ? `Tidak ada task pada proyek ini di tanggal ${selectedDate}.`
+              : "Belum ada riwayat eksekusi di .tmp/task_runs.json."}
+          </p>
+        ) : (
+          <HistoryTable rows={filteredTaskRuns} />
+        )}
       </div>
     </Card>
   );

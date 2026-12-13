@@ -557,6 +557,53 @@ def load_or_init_agent_states(path: Path, extra_agents: list[str] | None = None)
     return data
 
 
+def finish_agy_review(agent_states_path: Path, verdict: str = "PASS") -> int:
+    """Tutup status READY_TO_REVIEW / NEEDS_FIX milik agy-neon menjadi STANDBY."""
+    if not agent_states_path.is_file():
+        print("SKIP: agent_states.json belum ada")
+        return 0
+
+    agent_states = load_or_init_agent_states(agent_states_path)
+    entry = agent_states["agents"].get("agy-neon")
+    if not entry or entry.get("state") not in ("READY_TO_REVIEW", "NEEDS_FIX"):
+        print(f"SKIP: agy-neon sedang {entry.get('state') if entry else 'UNKNOWN'}")
+        return 0
+
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    duration_sec = entry.get("last_duration_sec")
+    started = entry.get("started_at")
+    if started:
+        try:
+            dt = datetime.fromisoformat(started.replace("Z", "+00:00"))
+            duration_sec = round(max(0.0, (now - dt).total_seconds()), 2)
+        except ValueError:
+            pass
+
+    task_id = entry.get("active_task_id") or entry.get("last_task_id")
+    task_file = entry.get("active_task_file") or entry.get("last_task_file")
+
+    entry.update({
+        "state": "STANDBY",
+        "active_task_id": None,
+        "active_task_file": None,
+        "current_retry": 0,
+        "started_at": None,
+        "elapsed_sec": 0.0,
+        "current_activity": "Standby",
+        "last_task_id": task_id,
+        "last_task_file": task_file,
+        "last_verdict": verdict,
+        "last_retry_count": 0,
+        "last_duration_sec": duration_sec,
+        "last_finished_at": now_iso,
+    })
+    agent_states["meta"]["updated_at"] = now_iso
+    atomic_write_json(agent_states_path, agent_states)
+    print(f"OK: agy-neon -> STANDBY ({verdict}, task={task_id})")
+    return 0
+
+
 def update_task_runs_history(log_dir: Path, task_rel: str, record: dict[str, Any]) -> None:
     history_path = log_dir / "task_runs.json"
     data: dict[str, Any] = {}
@@ -703,7 +750,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--task-file",
-        required=True,
+        default=None,
         help="Path relatif ke file micro-task .md (contoh: .tasks/01_schema.md).",
     )
     parser.add_argument(
@@ -749,6 +796,17 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_LOG_DIR,
         help=f"Folder penyimpanan log, status live, dan review pack (default: {DEFAULT_LOG_DIR}).",
     )
+    parser.add_argument(
+        "--finish-review",
+        action="store_true",
+        help="Tutup status review agy-neon menjadi STANDBY setelah review selesai.",
+    )
+    parser.add_argument(
+        "--verdict",
+        choices=["PASS", "FAIL"],
+        default="PASS",
+        help="Verdict hasil review AGY Neon untuk --finish-review (default: PASS).",
+    )
     return parser.parse_args()
 
 
@@ -758,6 +816,17 @@ def main() -> int:
     log_dir = repo_root / args.log_dir
     live_status_path = log_dir / "live_status.json"
     agent_states_path = log_dir / "agent_states.json"
+
+    if args.finish_review:
+        return finish_agy_review(agent_states_path, verdict=args.verdict)
+
+    if not args.task_file:
+        emit_json({
+            "verdict": "SETUP_ERROR",
+            "dispatcher_status": "SETUP_ERROR",
+            "error_tail": "Argumen --task-file wajib diisi kecuali saat menjalankan --finish-review.",
+        })
+        return 2
 
     task_path = (
         (repo_root / args.task_file).resolve()

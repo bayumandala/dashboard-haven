@@ -102,7 +102,7 @@ fn env_path_buf(var: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-fn resolve_opencode_db_path(override_path: Option<String>) -> Option<PathBuf> {
+pub(crate) fn resolve_opencode_db_path(override_path: Option<String>) -> Option<PathBuf> {
     if let Some(raw) = override_path {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
@@ -204,7 +204,7 @@ fn rows_to_points(rows: Vec<SqliteRow>) -> Vec<OpenCodeDailyPoint> {
     points
 }
 
-async fn fetch_daily_stats(
+pub(crate) async fn fetch_daily_stats(
     path: &Path,
     days: u32,
 ) -> Result<OpenCodeDailyStatsResponse, String> {
