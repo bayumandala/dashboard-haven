@@ -37,7 +37,10 @@ export function AgentPage() {
   const activeProject =
     projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
 
-  const projectPaths = projects.map((project) => project.path);
+  const projectPaths = useMemo(
+    () => projects.map((project) => project.path),
+    [projects],
+  );
   const gitStatus = useGitReposStatusQuery(projectPaths);
   const statuses = useMemo(() => {
     const map = new Map<string, GitRepoStatus>();
@@ -58,8 +61,9 @@ export function AgentPage() {
       const created = await addProject(selected);
       await selectProject(created.id);
       toast.success(`${created.name} ditambahkan`);
-    } catch {
-      toast.error("Gagal menambah folder repo");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : typeof err === "string" ? err : null;
+      toast.error(detail ? `Gagal menambah folder repo: ${detail}` : "Gagal menambah folder repo");
     }
   };
 
@@ -69,8 +73,9 @@ export function AgentPage() {
       const result = await gitStatus.fetchRepo(path);
       if (result.ok) toast.success("Fetch berhasil");
       else toast.error(result.error ?? "Fetch gagal");
-    } catch {
-      toast.error("Fetch gagal");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : typeof err === "string" ? err : null;
+      toast.error(detail ? `Fetch gagal: ${detail}` : "Fetch gagal");
     } finally {
       setFetchingRepoPath(null);
     }
