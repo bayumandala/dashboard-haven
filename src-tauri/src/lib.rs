@@ -1,3 +1,4 @@
+mod agent_telemetry;
 mod ai_summary;
 mod backup;
 mod git_projects;
@@ -51,7 +52,8 @@ pub fn run() {
             ai_summary::summarize_masked_email,
             opencode_stats::get_opencode_daily_stats,
             git_projects::get_git_repos_status,
-            git_projects::fetch_git_repo
+            git_projects::fetch_git_repo,
+            agent_telemetry::get_agent_telemetry
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
