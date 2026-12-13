@@ -43,7 +43,7 @@ export function AppShell() {
           aria-labelledby={`tab-${activeTab}`}
         >
           <Suspense fallback={<div role="status" className="p-6 text-sm text-forest-muted">Memuat tampilan...</div>}>
-            {activeTab === "home" ? (
+            {activeTab === "home" || activeTab === "agent" ? (
               <Active key={activeTab} />
             ) : (
               <DriftColumn key={activeTab} className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
