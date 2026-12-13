@@ -21,6 +21,9 @@ export interface TrashDialogProps {
   onRestore: (id: string) => void;
   onPermanentDelete?: (id: string) => void;
   busy?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 function formatDeletedAt(deletedAt: string): string {
@@ -43,8 +46,17 @@ export function TrashDialog({
   onRestore,
   onPermanentDelete,
   busy = false,
+  open,
+  onOpenChange,
+  hideTrigger = false,
 }: TrashDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const dialogOpen = open ?? internalOpen;
+
+  function setDialogOpen(next: boolean): void {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  }
   const disabled = busy || isPending;
 
   const handlePermanentDelete = (item: TrashItem) => {
@@ -60,7 +72,8 @@ export function TrashDialog({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)} disabled={isPending}>
+      {!hideTrigger ? (
+      <Button variant="ghost" onClick={() => setDialogOpen(true)} disabled={isPending}>
         <Trash2 size={16} aria-hidden />
         {label}
         {items.length > 0 ? (
@@ -69,9 +82,10 @@ export function TrashDialog({
           </span>
         ) : null}
       </Button>
+      ) : null}
       <Dialog
-        open={open}
-        onOpenChange={setOpen}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
         title={label}
         description={description}
       >

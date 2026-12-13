@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EVENT_BAR_CLASS,
+  EVENT_CAPSULE_CLASS,
   EVENT_SOURCE_DOT_CLASS,
   eventBarKind,
   pickEventDotSources,
@@ -78,5 +79,15 @@ describe("EVENT_BAR_CLASS", () => {
     expect(EVENT_BAR_CLASS["work-tentative"]).toContain("var(--color-outlook)");
     expect(EVENT_BAR_CLASS.personal).toBe("bg-google");
     expect(EVENT_BAR_CLASS.declined).not.toBe("");
+  });
+});
+
+describe("EVENT_CAPSULE_CLASS", () => {
+  it("shades each kind with its accent at soft opacity", () => {
+    expect(EVENT_CAPSULE_CLASS.local).toBe("bg-sage-strong/15 hover:bg-sage-strong/25");
+    expect(EVENT_CAPSULE_CLASS["work-confirmed"]).toBe("bg-outlook/25 hover:bg-outlook/35");
+    expect(EVENT_CAPSULE_CLASS["work-tentative"]).toBe("bg-outlook/15 hover:bg-outlook/25");
+    expect(EVENT_CAPSULE_CLASS.personal).toBe("bg-google/25 hover:bg-google/35");
+    expect(EVENT_CAPSULE_CLASS.declined).toBe("bg-control-border/25 hover:bg-control-border/35");
   });
 });

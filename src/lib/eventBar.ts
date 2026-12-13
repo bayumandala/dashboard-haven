@@ -25,6 +25,15 @@ export const EVENT_BAR_CLASS: Record<EventBarKind, string> = {
   declined: "bg-control-border",
 };
 
+/** Shading kapsul agenda: aksen per sumber versi tipis (tentative lebih tipis). */
+export const EVENT_CAPSULE_CLASS: Record<EventBarKind, string> = {
+  local: "bg-sage-strong/15 hover:bg-sage-strong/25",
+  "work-confirmed": "bg-outlook/25 hover:bg-outlook/35",
+  "work-tentative": "bg-outlook/15 hover:bg-outlook/25",
+  personal: "bg-google/25 hover:bg-google/35",
+  declined: "bg-control-border/25 hover:bg-control-border/35",
+};
+
 export const EVENT_SOURCE_DOT_CLASS: Record<EventSource, string> = {
   local: "bg-sage-strong",
   outlook: "bg-outlook",

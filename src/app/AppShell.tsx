@@ -45,6 +45,10 @@ export function AppShell() {
           <Suspense fallback={<div role="status" className="p-6 text-sm text-forest-muted">Memuat tampilan...</div>}>
             {activeTab === "home" || activeTab === "agent" ? (
               <Active key={activeTab} />
+            ) : activeTab === "calendar" ? (
+              <DriftColumn key={activeTab}>
+                <Active />
+              </DriftColumn>
             ) : (
               <DriftColumn key={activeTab} className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
                 <Active />
