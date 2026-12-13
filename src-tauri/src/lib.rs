@@ -1,5 +1,6 @@
 mod ai_summary;
 mod backup;
+mod git_projects;
 mod opencode_stats;
 mod outlook;
 mod paths;
@@ -48,7 +49,9 @@ pub fn run() {
             secrets::has_ai_api_key,
             secrets::delete_ai_api_key,
             ai_summary::summarize_masked_email,
-            opencode_stats::get_opencode_daily_stats
+            opencode_stats::get_opencode_daily_stats,
+            git_projects::get_git_repos_status,
+            git_projects::fetch_git_repo
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
