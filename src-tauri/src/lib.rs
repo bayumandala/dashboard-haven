@@ -1,5 +1,6 @@
 mod ai_summary;
 mod backup;
+mod opencode_stats;
 mod outlook;
 mod paths;
 mod quota;
@@ -25,6 +26,7 @@ pub fn run() {
         .plugin(shortcut::plugin())
         .manage(runtime::RuntimeStatus::default())
         .manage(timer::TimerState::default())
+        .manage(opencode_stats::OpenCodeStatsCache::default())
         .setup(|app| {
             let _ = paths::db_path(app.handle())?;
             tray::build(app.handle())?;
@@ -45,7 +47,8 @@ pub fn run() {
             secrets::set_ai_api_key,
             secrets::has_ai_api_key,
             secrets::delete_ai_api_key,
-            ai_summary::summarize_masked_email
+            ai_summary::summarize_masked_email,
+            opencode_stats::get_opencode_daily_stats
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
