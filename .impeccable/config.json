@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/index.css"
+        ],
+        "createdAt": "2026-12-13T03:47:43.692Z",
+        "reason": "Bottom 3px toast countdown progress bar on [data-sonner-toast]::before, not a side-tab accent"
+      }
+    ]
+  }
+}
