@@ -38,3 +38,67 @@ export interface RestoreResult {
   restoredFrom: string;
   preRestoreBackup: string;
 }
+
+export interface OpenCodeDailyPoint {
+  date: string;
+  totalTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number;
+  messageCount: number;
+}
+
+export interface OpenCodeDailyStatsResponse {
+  status: "ok" | "missing" | "schema_unsupported" | "error";
+  dbPath: string | null;
+  schemaSource: string | null;
+  days: OpenCodeDailyPoint[];
+  error: string | null;
+}
+
+export interface GitCommitInfo {
+  hash: string;
+  shortHash: string;
+  subject: string;
+  author: string;
+  committedAt: string;
+}
+
+export interface GitRepoStatus {
+  path: string;
+  isGitRepo: boolean;
+  currentBranch: string;
+  localBranches: string[];
+  ahead: number;
+  behind: number;
+  stagedCount: number;
+  unstagedCount: number;
+  untrackedCount: number;
+  isDirty: boolean;
+  recentCommits: GitCommitInfo[];
+  lastFetchedMs: number | null;
+  error: string | null;
+}
+
+export interface GitFetchResult {
+  path: string;
+  ok: boolean;
+  lastFetchedMs: number | null;
+  error: string | null;
+}
+
+export interface AgentTelemetryResponse {
+  hasTmpDir: boolean;
+  hasTelemetry: boolean;
+  isRunning: boolean;
+  isStale: boolean;
+  staleReason: string | null;
+  agentStates: Record<string, unknown> | null;
+  liveStatus: Record<string, unknown> | null;
+  taskRuns: Record<string, unknown> | null;
+  activeLogSource: "live_stream" | "last_run" | "none";
+  logLines: string[];
+}
