@@ -11,7 +11,6 @@ pub struct TimerSyncPayload {
     pub status: String,
     pub session_id: Option<String>,
     pub end_ms: Option<i64>,
-    #[allow(dead_code)]
     pub remaining_ms: Option<i64>,
     pub label: String,
 }
@@ -38,14 +37,12 @@ pub fn timer_sync(
     Ok(())
 }
 
-#[allow(dead_code)]
 fn format_mmss(ms: i64) -> String {
     let total_ms = ms.max(0) as u64;
     let total_seconds = total_ms.div_ceil(1000);
     format!("{:02}:{:02}", total_seconds / 60, total_seconds % 60)
 }
 
-#[allow(dead_code)]
 fn truncate_label(label: &str) -> String {
     if label.chars().count() > 60 {
         let truncated: String = label.chars().take(60).collect();
@@ -55,7 +52,6 @@ fn truncate_label(label: &str) -> String {
     }
 }
 
-#[allow(dead_code)]
 pub fn tooltip_text(p: Option<&TimerSyncPayload>, now_ms: i64) -> String {
     let Some(p) = p else {
         return "Haven — Siap".to_string();

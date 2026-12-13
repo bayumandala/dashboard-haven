@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
@@ -22,6 +22,12 @@ export function AiSummaryDialog({ digest, open, onOpenChange }: AiSummaryDialogP
   const [byokResult, setByokResult] = useState<string | null>(null);
   const [apiKeyMissing, setApiKeyMissing] = useState(false);
   const [byokBusy, setByokBusy] = useState(false);
+
+  useEffect(() => {
+    setPastedSummary("");
+    setByokResult(null);
+    setApiKeyMissing(false);
+  }, [open, digest.id]);
 
   const mode = settings?.mode ?? "copy";
   const provider = settings?.provider ?? "gemini";

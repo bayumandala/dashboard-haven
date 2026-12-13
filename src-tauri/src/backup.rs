@@ -53,6 +53,46 @@ fn is_pre_migration_dir(dest: &Path, data_dir: &Path) -> bool {
             && dest.parent() == Some(data_dir))
 }
 
+fn is_same_file(a: &Path, b: &Path) -> bool {
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(a_c), Ok(b_c)) => a_c == b_c,
+        _ => false,
+    }
+}
+
+fn replace_file_safe(tmp_path: &Path, final_path: &Path) -> Result<(), String> {
+    let prev_path = sidecar_path(final_path, ".prev.tmp");
+    if prev_path.exists() {
+        if let Err(e) = std::fs::remove_file(&prev_path) {
+            let _ = std::fs::remove_file(tmp_path);
+            return Err(format!("IO:{e}"));
+        }
+    }
+    let mut moved_existing = false;
+    if final_path.exists() {
+        if let Err(e) = std::fs::rename(final_path, &prev_path) {
+            let _ = std::fs::remove_file(tmp_path);
+            return Err(format!("IO:{e}"));
+        }
+        moved_existing = true;
+    }
+    match std::fs::rename(tmp_path, final_path) {
+        Ok(()) => {
+            if moved_existing {
+                let _ = std::fs::remove_file(&prev_path);
+            }
+            Ok(())
+        }
+        Err(e) => {
+            if moved_existing {
+                let _ = std::fs::rename(&prev_path, final_path);
+            }
+            let _ = std::fs::remove_file(tmp_path);
+            Err(format!("IO:{e}"))
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn backup_database(
     app: AppHandle,
@@ -82,59 +122,18 @@ pub async fn backup_database(
     }
 
     let db_path = paths::db_path(&app)?;
-    let tmp_str = tmp_path.to_string_lossy().into_owned();
 
-    let vacuum_result = async {
-        let options = SqliteConnectOptions::new()
-            .filename(&db_path)
-            .create_if_missing(false);
-        let mut conn = SqliteConnection::connect_with(&options)
-            .await
-            .map_err(|e| format!("VACUUM_FAILED:{e}"))?;
-        sqlx::query("VACUUM INTO ?1")
-            .bind(&tmp_str)
-            .execute(&mut conn)
-            .await
-            .map_err(|e| format!("VACUUM_FAILED:{e}"))?;
-        conn.close().await.ok();
-        Ok::<(), String>(())
-    }
-    .await;
-
-    if let Err(err) = vacuum_result {
+    if let Err(err) = vacuum_into_file(&db_path, &tmp_path).await {
         let _ = std::fs::remove_file(&tmp_path);
         return Err(err);
     }
 
-    let integrity_result = async {
-        let options = SqliteConnectOptions::new()
-            .filename(&tmp_path)
-            .create_if_missing(false);
-        let mut conn = SqliteConnection::connect_with(&options)
-            .await
-            .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
-        let row = sqlx::query("SELECT * FROM pragma_integrity_check")
-            .fetch_one(&mut conn)
-            .await
-            .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
-        let value: String = row
-            .try_get(0)
-            .map_err(|e| format!("INTEGRITY_FAILED:{e}"))?;
-        conn.close().await.ok();
-        if value == "ok" {
-            Ok::<(), String>(())
-        } else {
-            Err(format!("INTEGRITY_FAILED:{value}"))
-        }
-    }
-    .await;
-
-    if let Err(err) = integrity_result {
+    if let Err(err) = check_integrity(&tmp_path).await {
         let _ = std::fs::remove_file(&tmp_path);
         return Err(err);
     }
 
-    std::fs::rename(&tmp_path, &final_path).map_err(|e| format!("IO:{e}"))?;
+    replace_file_safe(&tmp_path, &final_path)?;
 
     let size_bytes = std::fs::metadata(&final_path)
         .map_err(|e| format!("IO:{e}"))?
@@ -253,12 +252,18 @@ pub async fn restore_database(app: AppHandle, source_path: String) -> Result<Str
     let db_path = paths::db_path(&app)?;
     let data_dir = paths::data_dir(&app)?;
 
+    if db_path.exists() && is_same_file(&source, &db_path) {
+        return Err("RESTORE_SAME_DB".to_string());
+    }
+
+    let mut safety_path: Option<PathBuf> = None;
     if db_path.exists() {
-        let safety_path = data_dir.join(pre_restore_backup_name());
-        if let Err(err) = vacuum_into_file(&db_path, &safety_path).await {
-            let _ = std::fs::remove_file(&safety_path);
+        let safety = data_dir.join(pre_restore_backup_name());
+        if let Err(err) = vacuum_into_file(&db_path, &safety).await {
+            let _ = std::fs::remove_file(&safety);
             return Err(err);
         }
+        safety_path = Some(safety);
     }
 
     let tmp_path = data_dir.join(format!("haven_restore_{}.tmp.db", unix_millis_now()));
@@ -284,7 +289,13 @@ pub async fn restore_database(app: AppHandle, source_path: String) -> Result<Str
     }
     if let Err(e) = std::fs::rename(&tmp_path, &db_path) {
         let _ = std::fs::remove_file(&tmp_path);
-        return Err(format!("IO:{e}"));
+        let mut msg = format!("IO:{e}");
+        if let Some(ref safety) = safety_path {
+            if let Err(rb_e) = std::fs::copy(safety, &db_path) {
+                msg = format!("IO:{e}; rollback gagal: {rb_e}");
+            }
+        }
+        return Err(msg);
     }
 
     Ok(db_path.to_string_lossy().into_owned())
@@ -401,5 +412,30 @@ mod tests {
         });
         let _ = std::fs::remove_file(&valid);
         assert!(result.is_ok(), "result: {result:?}");
+    }
+
+    #[test]
+    fn is_same_file_detects_same_and_different() {
+        let a = temp_restore_path("same_a.db");
+        let b = temp_restore_path("same_b.db");
+        std::fs::write(&a, b"a").unwrap();
+        std::fs::write(&b, b"b").unwrap();
+        assert!(is_same_file(&a, &a));
+        assert!(!is_same_file(&a, &b));
+        let _ = std::fs::remove_file(&a);
+        let _ = std::fs::remove_file(&b);
+    }
+
+    #[test]
+    fn replace_file_safe_overwrites_existing() {
+        let final_path = temp_restore_path("replace_final.db");
+        let tmp_path = temp_restore_path("replace_tmp.db");
+        std::fs::write(&final_path, b"lama").unwrap();
+        std::fs::write(&tmp_path, b"baru").unwrap();
+        replace_file_safe(&tmp_path, &final_path).unwrap();
+        assert_eq!(std::fs::read(&final_path).unwrap(), b"baru");
+        assert!(!tmp_path.exists());
+        let _ = std::fs::remove_file(&final_path);
+        let _ = std::fs::remove_file(sidecar_path(&final_path, ".prev.tmp"));
     }
 }

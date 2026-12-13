@@ -78,7 +78,7 @@ export function BackupSection() {
     if (busy) return;
     setBusy(true);
     try {
-      const outcome = await runBackup("manual");
+      const outcome = await runBackup();
       if (outcome.status === "ok") {
         toast.success("Snapshot backup tersimpan");
       } else if (outcome.status === "not_configured") {

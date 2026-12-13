@@ -7,8 +7,12 @@
   --color-sage-soft: #b1c9a3;  /* highlight lembut, lencana kategori, habit terisi, aksi sekunder */
   --color-sage: #8fb28b;       /* Primary CTA, tab aktif, tanggal terpilih, progress bar */
   --color-forest: #2C362E;     /* teks utama, judul, KPI, ikon aktif */
+  --color-timer-pomodoro-text: #e59883;
+  --color-timer-pomodoro: #9c432d;
+  --color-timer-short-text: #9bc0d9;
+  --color-timer-short: #78a6cf;
 
-  /* Turunan & semantik (TAMBAHAN, butuh persetujuan) */
+  /* Turunan & semantik */
   --color-forest-muted: color-mix(in srgb, #2C362E 78%, #f7f2e8); /* metadata/sub-teks */
   --color-sand-strong: color-mix(in srgb, #e1ddc8 70%, #2C362E 8%);
   --color-control-border: #868b80; /* batas kontrol interaktif >= 3:1 di atas cream */
@@ -229,13 +233,13 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 .hijri-up { animation: hijri-up 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hijri-down { animation: hijri-down 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (hover: hover) {
-  .cal-cell:hover { background-color: rgba(30, 37, 46, 0.06); }
+  .cal-cell:hover { background-color: color-mix(in srgb, var(--color-forest) 6%, transparent); }
 }
 @media (pointer: coarse) {
   .cal-date-btn { min-height: 40px; }
 }
-.cal-today-btn--away { color: #2b332c; }
-.cal-today-btn--here { color: #646b63; }
+.cal-today-btn--away { color: var(--color-forest); }
+.cal-today-btn--here { color: var(--color-forest-muted); }
 .cal-today-icon { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes cal-today-dot-in {
   from { transform: scale(0.6); opacity: 0; }
@@ -248,8 +252,8 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 .cal-today-dot { animation: cal-today-dot-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .cal-today-ghost { animation: cal-today-ghost-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (hover: hover) {
-  .cal-today-btn--away:hover { background-color: rgba(30, 37, 46, 0.06); color: #1e252e; }
-  .cal-today-btn--here:hover { background-color: rgba(30, 37, 46, 0.05); color: #3f4740; }
+  .cal-today-btn--away:hover { background-color: color-mix(in srgb, var(--color-forest) 6%, transparent); color: var(--color-forest); }
+  .cal-today-btn--here:hover { background-color: color-mix(in srgb, var(--color-forest) 5%, transparent); color: var(--color-forest); }
   .cal-today-btn--away:hover .cal-today-icon { transform: rotate(-20deg); }
 }
 .reminder-reveal { animation: reminder-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
@@ -355,7 +359,7 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 .inbox-scroll { overflow-y: scroll; scrollbar-gutter: stable; }
 .inbox-scroll::-webkit-scrollbar { width: 8px; }
 .inbox-scroll::-webkit-scrollbar-track { background: transparent; }
-.inbox-scroll::-webkit-scrollbar-thumb { background: #8A8471; border-radius: 999px; }
+.inbox-scroll::-webkit-scrollbar-thumb { background: var(--color-control-border); border-radius: 999px; }
 .task-check-path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
@@ -444,14 +448,9 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
   .drift-from-right, .drift-from-left { animation-name: drift-fade; animation-duration: 120ms !important; }
   .drift-from-right, .drift-from-left, .drift-fade { animation-delay: 0ms !important; }
-  .progress-fill, .today-pop, .reminder-reveal { animation: none !important; }
+  .progress-fill, .today-pop, .reminder-reveal { animation: none !important; transition: none !important; }
   .email-row-in, .task-row-in { animation-name: drift-fade; animation-duration: 100ms !important; animation-delay: 0ms !important; }
   .month-wave-next, .month-wave-prev, .month-title-next, .month-title-prev {
     animation-name: drift-fade;
@@ -469,7 +468,9 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   [data-slot="dialog-content"][data-state="closed"],
   [data-slot="popover-content"][data-state="open"],
   [data-slot="popover-content"][data-state="closed"] { animation-duration: 100ms !important; }
-  .pressable:active:not(:disabled) { transform: none; }
+  .pressable, .collapsible-toggle, .expand-grid, .badge-exit, .badge-exit-inner, .task-check-path, .task-strike { transition: none !important; }
+  .pressable:active:not(:disabled), .collapsible-toggle:active:not(:disabled) { transform: none; }
+  .badge-enter, .badge-enter .badge-exit-inner { animation: none !important; }
   @keyframes haven-grow-down { from { opacity: 0; } to { opacity: 1; } }
   .grow-down { animation-duration: 100ms !important; }
   @keyframes haven-tooltip-in { from { opacity: 0; } to { opacity: 1; } }
@@ -477,4 +478,5 @@ h1,h2,h3,.font-display,.text-md,.text-lg,.text-xl,.text-kpi { font-family: var(-
   [data-slot="tooltip-content"][data-state="delayed-open"],
   [data-slot="tooltip-content"][data-state="instant-open"],
   [data-slot="tooltip-content"][data-state="closed"] { animation-duration: 100ms !important; }
+  .home-grid, .home-side { transition: none !important; }
 }

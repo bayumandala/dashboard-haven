@@ -16,15 +16,32 @@ function isTauriEnv(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-export function TopBar() {
-  const openSettings = useUiStore((s) => s.openSettings);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+function TopBarClock() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  return (
+    <div
+      aria-label="Tanggal dan jam saat ini"
+      className="hidden sm:flex flex-col items-end justify-center pl-1 leading-tight"
+    >
+      <span className="text-[11px] font-medium text-forest-muted">
+        {format(now, "EEE, d MMM yyyy", { locale: idLocale })}
+      </span>
+      <span className="text-xs font-bold text-forest tabular-nums">
+        {format(now, "HH:mm:ss")}
+      </span>
+    </div>
+  );
+}
+
+export function TopBar() {
+  const openSettings = useUiStore((s) => s.openSettings);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -89,14 +106,14 @@ export function TopBar() {
 
   return (
     <div className="sticky top-0 z-10 bg-cream px-3 pt-3">
-      <header className="relative flex min-h-12 items-center justify-between gap-2 rounded-[var(--radius-card)] border border-sand bg-cream px-3 shadow-[var(--shadow-card)] sm:px-4">
-        <div className="flex shrink-0 items-center">
+      <header className="relative flex min-h-12 items-center justify-between gap-2 rounded-[var(--radius-card)] border border-sand bg-cream px-3 shadow-[var(--shadow-card)] sm:px-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex shrink-0 items-center lg:justify-self-start">
           <img src={headerHaven} alt="Haven" className="h-8 w-auto object-contain" />
         </div>
-        <div className="lg:pointer-events-auto lg:absolute lg:left-[calc(50vw-0.5*clamp(var(--width-side-min),20vw,var(--width-side-max))-12px)] lg:-translate-x-1/2">
+        <div className="lg:justify-self-center">
           <TabNav />
         </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:justify-self-end">
           <TimerPill />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -116,23 +133,13 @@ export function TopBar() {
           <SyncButton />
           <Tooltip>
             <TooltipTrigger asChild>
-              <IconButton aria-label="Settings" onClick={() => openSettings()}>
+              <IconButton aria-label="Pengaturan" onClick={() => openSettings()}>
                 <Settings size={18} aria-hidden />
               </IconButton>
             </TooltipTrigger>
             <TooltipContent side="bottom">Pengaturan</TooltipContent>
           </Tooltip>
-          <div
-            aria-label="Tanggal dan jam saat ini"
-            className="hidden sm:flex flex-col items-end justify-center pl-1 leading-tight"
-          >
-            <span className="text-[11px] font-medium text-forest-muted">
-              {format(now, "EEE, d MMM yyyy", { locale: idLocale })}
-            </span>
-            <span className="text-xs font-bold text-forest tabular-nums">
-              {format(now, "HH:mm:ss")}
-            </span>
-          </div>
+          <TopBarClock />
         </div>
       </header>
     </div>

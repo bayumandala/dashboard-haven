@@ -41,7 +41,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
   async function handleCloseDay(): Promise<void> {
     try {
       await upsert.mutateAsync({ adjustmentNote: note, closedAt: nowIso() });
-      const res = await runBackup("close-day");
+      const res = await runBackup();
       if (res.status === "ok") {
         toast.success("Hari ditutup. Snapshot tersimpan.");
       } else if (res.status === "not_configured") {

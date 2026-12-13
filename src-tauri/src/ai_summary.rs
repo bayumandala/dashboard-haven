@@ -1,8 +1,23 @@
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use tauri_plugin_http::reqwest;
 
 use crate::secrets;
+
+static HTTP_CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+
+fn http_client() -> Result<&'static reqwest::Client, String> {
+    HTTP_CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
+                .build()
+                .map_err(|_| "HTTP_CLIENT_ERROR".to_string())
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
+}
 
 const MAX_MASKED_PROMPT_CHARS: usize = 12000;
 const REQUEST_TIMEOUT_SECS: u64 = 25;
@@ -174,21 +189,18 @@ pub async fn summarize_masked_email(
     provider: String,
     masked_prompt: String,
 ) -> Result<String, String> {
-    let api_key = secrets::get_provider_key(&provider)?
-        .ok_or_else(|| "API_KEY_MISSING".to_string())?;
-    validate_masked_prompt(&masked_prompt)?;
     let provider = secrets::validate_provider(&provider)?;
+    validate_masked_prompt(&masked_prompt)?;
+    let api_key = secrets::get_provider_key(provider)?
+        .ok_or_else(|| "API_KEY_MISSING".to_string())?;
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
-        .build()
-        .map_err(|_| "HTTP_CLIENT_ERROR".to_string())?;
+    let client = http_client()?;
 
     match provider {
         "gemini" => {
             let payload = build_gemini_payload(&masked_prompt);
             send_and_extract(
-                &client,
+                client,
                 GEMINI_ENDPOINT,
                 &api_key,
                 payload,
@@ -202,7 +214,7 @@ pub async fn summarize_masked_email(
                 "messages": [{ "role": "user", "content": masked_prompt }]
             });
             send_and_extract(
-                &client,
+                client,
                 OPENAI_ENDPOINT,
                 &api_key,
                 payload,

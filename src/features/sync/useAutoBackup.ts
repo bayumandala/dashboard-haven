@@ -18,7 +18,7 @@ export function useAutoBackup(): void {
         const lastAt = await getSetting("backup.last_at");
         const due = !lastAt || toLocalDate(new Date(lastAt)) !== todayLocal();
         if (due) {
-          await runBackup("auto");
+          await runBackup();
         }
       } catch {
         // Status kegagalan tampil lewat indikator sinkronisasi.

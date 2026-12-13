@@ -118,12 +118,6 @@ export class IcsCalendarProvider implements CalendarProvider {
   }
 }
 
-export function createIcsCalendarProvider(
-  source: IcsSource,
-): IcsCalendarProvider {
-  return new IcsCalendarProvider(source);
-}
-
 export function createIcsSyncSource(source: IcsSource): SyncSource {
   const id = SYNC_IDS[source];
   const label = LABELS[source];

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { MoreHorizontal, Play, Timer } from "lucide-react";
+import { toast } from "sonner";
 import { toastWithUndo } from "../../components/ui/createdToast";
 import { Badge } from "../../components/ui/Badge";
 import { IconButton } from "../../components/ui/IconButton";
@@ -122,7 +123,12 @@ export function TaskRow({
 
   function handleCheckedChange(done: boolean): void {
     if (variant !== "supporting" || pendingDone !== null || done === isDone) {
-      if (pendingDone === null && done !== isDone) setDone.mutate({ id: task.id, done });
+      if (pendingDone === null && done !== isDone) {
+        setDone.mutate(
+          { id: task.id, done },
+          { onError: () => toast.error("Gagal memperbarui status tugas.") },
+        );
+      }
       return;
     }
     setPendingDone(done);
@@ -131,7 +137,12 @@ export function TaskRow({
       () => {
         setDone.mutate(
           { id: task.id, done },
-          { onError: () => setPendingDone(null) },
+          {
+            onError: () => {
+              setPendingDone(null);
+              toast.error("Gagal memperbarui status tugas.");
+            },
+          },
         );
       },
       reduced ? 0 : TOGGLE_DELAY_MS,
@@ -249,7 +260,7 @@ export function TaskRow({
             <button
               type="button"
               role="menuitem"
-              className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60"
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60"
               onClick={() => {
                 setMenuOpen(false);
                 onEdit(task);
@@ -261,11 +272,13 @@ export function TaskRow({
               <button
                 type="button"
                 role="menuitem"
-                className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
                 disabled={demote.isPending}
                 onClick={() => {
                   setMenuOpen(false);
-                  demote.mutate(task.id);
+                  demote.mutate(task.id, {
+                    onError: () => toast.error("Gagal memindahkan tugas ke pendukung."),
+                  });
                 }}
               >
                 ↓ Pendukung
@@ -274,11 +287,14 @@ export function TaskRow({
               <button
                 type="button"
                 role="menuitem"
-                className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
                 disabled={promote.isPending}
                 onClick={() => {
                   setMenuOpen(false);
-                  promote.mutate({ id: task.id, today });
+                  promote.mutate(
+                    { id: task.id, today },
+                    { onError: () => toast.error("Gagal mempromosikan tugas ke MIT.") },
+                  );
                 }}
               >
                 ↑ MIT
@@ -288,11 +304,14 @@ export function TaskRow({
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                  className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
                   disabled={moveToToday.isPending}
                   onClick={() => {
                     setMenuOpen(false);
-                    moveToToday.mutate({ id: task.id, today });
+                    moveToToday.mutate(
+                      { id: task.id, today },
+                      { onError: () => toast.error("Gagal memindahkan tugas ke hari ini.") },
+                    );
                   }}
                 >
                   → Hari Ini
@@ -300,11 +319,14 @@ export function TaskRow({
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
+                  className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60 disabled:opacity-50"
                   disabled={promote.isPending}
                   onClick={() => {
                     setMenuOpen(false);
-                    promote.mutate({ id: task.id, today });
+                    promote.mutate(
+                      { id: task.id, today },
+                      { onError: () => toast.error("Gagal mempromosikan tugas ke MIT.") },
+                    );
                   }}
                 >
                   → MIT
@@ -314,7 +336,7 @@ export function TaskRow({
             <button
               type="button"
               role="menuitem"
-              className="flex h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-danger hover:bg-danger-soft/60 disabled:opacity-50"
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-danger hover:bg-danger-soft/60 disabled:opacity-50"
               disabled={deleteTask.isPending}
               onClick={() => {
                 setMenuOpen(false);
@@ -325,6 +347,7 @@ export function TaskRow({
                       task.title,
                       () => restoreTask.mutateAsync(task.id),
                     ),
+                  onError: () => toast.error("Gagal menghapus tugas."),
                 });
               }}
             >

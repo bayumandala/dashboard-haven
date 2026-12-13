@@ -72,7 +72,7 @@ export function HomePage() {
                       type="button"
                       onClick={openAdd}
                       aria-label="Tambah agenda"
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+                      className="inline-flex h-11 w-11 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
                     >
                       <Plus size={11} aria-hidden />
                     </button>

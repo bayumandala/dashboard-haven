@@ -43,7 +43,7 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
                   onClick={() => void refetch()}
                   disabled={isFetching}
                   aria-label="Refresh kuota"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
+                  className="inline-flex h-11 w-11 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
                 >
                   <RefreshCw
                     size={11}

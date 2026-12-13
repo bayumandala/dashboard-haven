@@ -126,7 +126,7 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
   }
 
   return (
-    <Card compact className="h-[156px] shrink-0">
+    <Card compact className="min-h-[156px] shrink-0">
       <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
       {isPending ? (
         <p className="text-sm text-forest-muted">Memuat ringkasan...</p>

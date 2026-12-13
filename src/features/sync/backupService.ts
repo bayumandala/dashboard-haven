@@ -6,8 +6,6 @@ import { getSetting, setSetting } from "../../db/repos/settingsRepo";
 import { nowIso, todayLocal } from "../../lib/dates";
 import type { AppPaths, BackupResult } from "../../types/ipc";
 
-export type BackupReason = "auto" | "manual" | "close-day" | "pre-migration";
-
 export type BackupOutcome =
   | { status: "ok"; path: string; removed: string[] }
   | { status: "not_configured" }
@@ -42,9 +40,7 @@ export function backupErrorMessage(code: string): string {
   }
 }
 
-export async function runBackup(
-  _reason: BackupReason,
-): Promise<BackupOutcome> {
+export async function runBackup(): Promise<BackupOutcome> {
   const dir = await getSetting("backup.dir");
   if (!dir) {
     return { status: "not_configured" };

@@ -1,7 +1,29 @@
 import { ExternalLink, Map, MapPin, Pencil } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { toast } from "sonner";
 import { Dialog } from "../../components/ui/Dialog";
 import type { CalendarEvent, ResponseStatus } from "../../types/domain";
+
+function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function openExternalSafe(url: string): Promise<void> {
+  if (!isSafeHttpUrl(url)) {
+    toast.error("Tautan tidak valid atau protokol tidak didukung.");
+    return;
+  }
+  try {
+    await openUrl(url);
+  } catch {
+    toast.error("Gagal membuka tautan eksternal.");
+  }
+}
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
@@ -110,7 +132,7 @@ export function EventDetailDialog({
             {sourceUrl ? (
               <button
                 type="button"
-                onClick={() => void openUrl(sourceUrl)}
+                onClick={() => void openExternalSafe(sourceUrl)}
                 className={`pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${sourceTag.className}`}
               >
                 <ExternalLink size={14} aria-hidden />
@@ -121,7 +143,7 @@ export function EventDetailDialog({
               <button
                 type="button"
                 onClick={() =>
-                  void openUrl(
+                  void openExternalSafe(
                     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location as string)}`,
                   )
                 }

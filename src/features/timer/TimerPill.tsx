@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Pause, RotateCcw, Timer } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { formatMMSS, remainingMs } from "../../lib/timerMath";
@@ -20,12 +20,12 @@ const MODE_OPTIONS: readonly { id: PomodoroMode; line1: string; line2?: string }
 
 const MODE_THEME: Record<PomodoroMode, { timer: string; button: string }> = {
   pomodoro: {
-    timer: "text-[#e59883]",
-    button: "bg-[#c96a53] text-cream hover:bg-[#c96a53]/90 active:bg-[#c96a53]/80",
+    timer: "text-timer-pomodoro-text",
+    button: "bg-timer-pomodoro text-cream hover:bg-timer-pomodoro/90 active:bg-timer-pomodoro/80",
   },
   short_break: {
-    timer: "text-[#9bc0d9]",
-    button: "bg-[#6b9ac4] text-forest hover:bg-[#6b9ac4]/90 active:bg-[#6b9ac4]/80",
+    timer: "text-timer-short-text",
+    button: "bg-timer-short text-forest hover:bg-timer-short/90 active:bg-timer-short/80",
   },
   long_break: {
     timer: "text-sage-soft",
@@ -50,6 +50,7 @@ export function TimerPill() {
   const settings = usePomodoroSettings();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const minutesForMode = (m: PomodoroMode): number => {
     if (m === "short_break") return settings.shortBreakMinutes;
@@ -62,7 +63,7 @@ export function TimerPill() {
     setNowMs(Date.now());
     const id = setInterval(() => {
       if (document.visibilityState === "visible") setNowMs(Date.now());
-    }, 250);
+    }, 1000);
     return () => clearInterval(id);
   }, [status]);
 
@@ -129,6 +130,17 @@ export function TimerPill() {
     void setMode(nextMode, minutesForMode(nextMode));
   }
 
+  function handleTabKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const currentIndex = MODE_OPTIONS.findIndex((o) => o.id === mode);
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const nextIndex = (currentIndex + delta + MODE_OPTIONS.length) % MODE_OPTIONS.length;
+    const nextMode = MODE_OPTIONS[nextIndex].id;
+    handleSelectMode(nextMode);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
   return (
     <span aria-live="off">
       <Tooltip>
@@ -156,15 +168,20 @@ export function TimerPill() {
             <div
               role="tablist"
               aria-label="Mode Focus"
+              onKeyDown={handleTabKeyDown}
               className="grid w-full grid-cols-3 gap-1 rounded-full bg-cream/15 p-1"
             >
-              {MODE_OPTIONS.map((option) => {
+              {MODE_OPTIONS.map((option, index) => {
                 const active = mode === option.id;
                 return (
                   <button
                     key={option.id}
+                    ref={(el) => {
+                      tabRefs.current[index] = el;
+                    }}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
                     onClick={() => handleSelectMode(option.id)}
                     className={cn(

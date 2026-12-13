@@ -182,7 +182,7 @@ function PrivacyAiSection() {
   const [apiKey, setApiKey] = useState("");
   const [keyBusy, setKeyBusy] = useState<"save" | "delete" | null>(null);
 
-  const { data: hasKey, refetch: refetchHasKey } = useQuery({
+  const { data: hasKey, isError: hasKeyError, refetch: refetchHasKey } = useQuery({
     queryKey: ["ai-api-key", provider],
     queryFn: () => invoke<boolean>("has_ai_api_key", { provider }),
     enabled: mode === "byok",
@@ -323,11 +323,13 @@ function PrivacyAiSection() {
             />
           </div>
           <p className="text-sm text-forest-muted">
-            {hasKey
-              ? "Tersimpan di Windows Credential Manager"
-              : hasKey === false
-                ? "Belum diatur"
-                : "Memuat status kunci…"}
+            {hasKeyError
+              ? "Gagal memuat status kunci"
+              : hasKey
+                ? "Tersimpan di Windows Credential Manager"
+                : hasKey === false
+                  ? "Belum diatur"
+                  : "Memuat status kunci…"}
           </p>
           <TextField
             label="Kunci API"

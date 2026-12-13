@@ -27,12 +27,17 @@ export function validateEventInput(i: LocalEventInput): ValidateEventInputResult
   }
 
   const meetingUrl = i.meetingUrl?.trim() ?? "";
-  if (
-    meetingUrl !== "" &&
-    !meetingUrl.startsWith("http://") &&
-    !meetingUrl.startsWith("https://")
-  ) {
-    errors.meetingUrl = "Link rapat harus diawali http:// atau https://.";
+  if (meetingUrl !== "") {
+    let validUrl = false;
+    try {
+      const parsed = new URL(meetingUrl);
+      validUrl = parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      validUrl = false;
+    }
+    if (!validUrl) {
+      errors.meetingUrl = "Link rapat harus berupa URL http:// atau https:// yang valid.";
+    }
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };

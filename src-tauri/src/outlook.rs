@@ -1,13 +1,19 @@
 use serde::{Deserialize, Serialize};
 
 #[cfg(windows)]
-use std::process::Command;
+use std::io::Read;
+#[cfg(windows)]
+use std::process::{Command, Output, Stdio};
+#[cfg(windows)]
+use std::time::{Duration, Instant};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+#[cfg(windows)]
+const SUBPROCESS_TIMEOUT: Duration = Duration::from_secs(25);
 
 const MAX_BODY_CHARS: usize = 8000;
 const MAX_ENTRY_ID_LEN: usize = 512;
@@ -196,6 +202,58 @@ try {
 "##;
 
 #[cfg(windows)]
+fn run_command_with_timeout(mut cmd: Command, timeout: Duration) -> Result<Output, String> {
+    let mut child = cmd
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|err| format!("failed to run powershell: {err}"))?;
+
+    let stdout_pipe = child.stdout.take();
+    let stderr_pipe = child.stderr.take();
+    let stdout_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stdout_pipe {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let stderr_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stderr_pipe {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+        buf
+    });
+
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stdout_handle.join();
+                    let _ = stderr_handle.join();
+                    return Err("SUBPROCESS_TIMEOUT".to_string());
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("failed to wait for powershell: {err}"));
+            }
+        }
+    };
+
+    let stdout = stdout_handle.join().unwrap_or_default();
+    let stderr = stderr_handle.join().unwrap_or_default();
+    Ok(Output { status, stdout, stderr })
+}
+
+#[cfg(windows)]
 fn run_fetch_outlook_emails(hours: u32) -> OutlookFetchResponse {
     let script = FETCH_SCRIPT_TEMPLATE.replace("__HAVEN_HOURS__", &hours.to_string());
     let mut cmd = Command::new("powershell.exe");
@@ -209,8 +267,8 @@ fn run_fetch_outlook_emails(hours: u32) -> OutlookFetchResponse {
     ])
     .creation_flags(CREATE_NO_WINDOW);
 
-    match cmd.output() {
-        Err(err) => error_response(format!("failed to run powershell: {err}")),
+    match run_command_with_timeout(cmd, SUBPROCESS_TIMEOUT) {
+        Err(err) => error_response(err),
         Ok(output) if !output.status.success() => {
             let stderr = String::from_utf8_lossy(&output.stderr);
             error_response(format!(
@@ -243,8 +301,8 @@ fn run_open_outlook_email(entry_id: &str) -> Result<(), String> {
     .env("HAVEN_OUTLOOK_ENTRY_ID", entry_id)
     .creation_flags(CREATE_NO_WINDOW);
 
-    match cmd.output() {
-        Err(err) => Err(format!("failed to run powershell: {err}")),
+    match run_command_with_timeout(cmd, SUBPROCESS_TIMEOUT) {
+        Err(err) => Err(err),
         Ok(output) if output.status.success() => Ok(()),
         Ok(output) => {
             let stderr = String::from_utf8_lossy(&output.stderr);
