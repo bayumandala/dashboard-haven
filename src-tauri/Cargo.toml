@@ -37,6 +37,10 @@ tauri-plugin-single-instance = "2"
 keyring = { version = "3", features = ["windows-native"] }
 
 
+# Shrink target/debug by skipping debug symbols for dependencies
+[profile.dev.package."*"]
+debug = false
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1

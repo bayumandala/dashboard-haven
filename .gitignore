@@ -42,3 +42,6 @@ dist-ssr
 
 # Vitest cache/output
 .vitest/
+
+# Release installers
+releases/
