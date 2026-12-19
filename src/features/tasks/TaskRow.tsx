@@ -30,6 +30,7 @@ export interface TaskRowProps {
   variant: TaskRowVariant;
   today: LocalDate;
   onEdit: (task: TaskWithProject) => void;
+  onSelect?: (task: TaskWithProject) => void;
   selected?: boolean;
   onSelectedChange?: (selected: boolean) => void;
   className?: string;
@@ -41,6 +42,7 @@ export function TaskRow({
   variant,
   today,
   onEdit,
+  onSelect,
   selected = false,
   onSelectedChange,
   className,
@@ -172,10 +174,22 @@ export function TaskRow({
 
   return (
     <div
+      onClick={
+        onSelect
+          ? (e) => {
+              const target = e.target as HTMLElement;
+              if (target.closest("button, a, input, [role='checkbox'], [role='menu'], [data-radix-popper-content-wrapper]")) {
+                return;
+              }
+              onSelect(task);
+            }
+          : undefined
+      }
       className={cn(
-        "relative flex items-center gap-2",
+        "relative flex items-center gap-2 rounded-[var(--radius-control)] transition-colors",
+        onSelect && "cursor-pointer hover:bg-sand/30",
         variant === "mit" ? "h-9" : "min-h-8 py-0",
-        variant === "inbox" && selected && "rounded-[var(--radius-control)] bg-sand/50",
+        variant === "inbox" && selected && "bg-sand/50",
         className,
       )}
       style={style}

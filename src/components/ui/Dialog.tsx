@@ -11,6 +11,7 @@ export interface DialogProps {
   title: string;
   description: string;
   children: ReactNode;
+  headerActions?: ReactNode;
   contentClassName?: string;
 }
 
@@ -20,6 +21,7 @@ export function Dialog({
   title,
   description,
   children,
+  headerActions,
   contentClassName,
 }: DialogProps) {
   const animatedRef = useAnimatedHeight<HTMLDivElement>();
@@ -44,11 +46,14 @@ export function Dialog({
                 {description}
               </DialogPrimitive.Description>
             </div>
-            <DialogPrimitive.Close asChild>
-              <IconButton aria-label="Tutup dialog">
-                <X size={18} aria-hidden />
-              </IconButton>
-            </DialogPrimitive.Close>
+            <div className="flex shrink-0 items-center gap-1">
+              {headerActions}
+              <DialogPrimitive.Close asChild>
+                <IconButton aria-label="Tutup dialog">
+                  <X size={18} aria-hidden />
+                </IconButton>
+              </DialogPrimitive.Close>
+            </div>
           </div>
           {children}
         </DialogPrimitive.Content>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { HomeGrid } from "../../components/layout/HomeGrid";
 import { Card } from "../../components/ui/Card";
@@ -8,20 +8,18 @@ import { AgendaList } from "../calendar/AgendaList";
 import { EventDetailDialog } from "../calendar/EventDetailDialog";
 import { EventDialog } from "../calendar/EventDialog";
 import { MiniCalendar } from "../calendar/MiniCalendar";
-import { useNearFullFill } from "../../hooks/useNearFullFill";
 import { useToday } from "../../hooks/useToday";
-import { cn } from "../../lib/cn";
 import { useUiStore } from "../../stores/uiStore";
 import { QuickCaptureBar } from "../tasks/QuickCaptureBar";
 import { TodayTasksPanel } from "../tasks/TodayTasksPanel";
 import { ProjectsPanel } from "../projects/ProjectsPanel";
-import { TodayNoteCard } from "../notes/TodayNoteCard";
 import { QuickNotesCard } from "../notes/QuickNotesCard";
 import { EmailDigestPanel } from "../email/EmailDigestPanel";
 import { ReminderHub } from "../reminders/ReminderHub";
 import { HabitTodayCard } from "../habits/HabitTodayCard";
 import { QuotaCard } from "../quota/QuotaCard";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
+import { GreetingCard } from "./GreetingCard";
 
 export function HomePage() {
   const focusMode = useUiStore((s) => s.focusMode);
@@ -42,10 +40,6 @@ export function HomePage() {
     setDialogOpen(true);
   }
 
-  const agendaRef = useRef<HTMLDivElement>(null);
-  const [agendaSignature, setAgendaSignature] = useState("");
-  const fillAgenda = useNearFullFill(agendaRef, { resetKey: agendaSignature });
-
   return (
     <HomeGrid
       focus={focusMode}
@@ -55,12 +49,8 @@ export function HomePage() {
             <MiniCalendar today={today} />
           </Card>
           <Card
-            ref={agendaRef}
             compact
-            className={cn(
-              "flex min-h-0 flex-col gap-3",
-              fillAgenda ? "lg:flex-1" : "lg:flex-initial",
-            )}
+            className="flex min-h-0 flex-col gap-3 lg:flex-1"
           >
             <SectionHeader
               className="shrink-0"
@@ -85,7 +75,6 @@ export function HomePage() {
               <AgendaList
                 selectedDate={selectedDate}
                 onOpenExternal={setViewingEvent}
-                onSignatureChange={setAgendaSignature}
               />
             </div>
           </Card>
@@ -120,7 +109,7 @@ export function HomePage() {
       }
       right={
         <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
-          <TodayNoteCard today={today} />
+          <GreetingCard />
           <ReminderHub today={today} />
           <div className="flex min-h-0 flex-1 flex-col gap-4">
             <HabitTodayCard today={today} shrunk={noteEditing} />

@@ -68,6 +68,7 @@ function RepoCard({
   index,
   status,
   isActive,
+  isExpanded,
   isFetching,
   isStatusError = false,
   onSelect,
@@ -82,6 +83,7 @@ function RepoCard({
   index: number;
   status: GitRepoStatus | undefined;
   isActive: boolean;
+  isExpanded: boolean;
   isFetching: boolean;
   isStatusError?: boolean;
   onSelect: () => void;
@@ -122,8 +124,12 @@ function RepoCard({
           <button
             type="button"
             aria-pressed={isActive}
+            aria-expanded={isExpanded}
             aria-label={`Pilih proyek ${project.name}`}
-            onClick={onSelect}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelect();
+            }}
             className="min-h-9 min-w-0 truncate rounded-[var(--radius-control)] text-left text-sm font-semibold text-forest lg:min-h-6"
           >
             {project.name}
@@ -265,7 +271,7 @@ function RepoCard({
               </StateBadge>
             ) : null}
           </div>
-          <div className="expand-grid" data-open={isActive}>
+          <div className="expand-grid" data-open={isExpanded}>
             <div>
               {status.recentCommits.length > 0 ? (
                 <ul className="flex min-w-0 flex-col gap-0.5">
@@ -275,7 +281,7 @@ function RepoCard({
                       style={{ animationDelay: `${Math.min(commitIndex, 8) * 90}ms` }}
                       className={cn(
                         "flex min-w-0 items-center gap-1 text-[10px]",
-                        isActive && "task-row-in",
+                        isExpanded && "task-row-in",
                       )}
                     >
                       <span className="shrink-0 font-mono text-forest-muted">
@@ -340,6 +346,16 @@ export function GitProjectsStrip({
   const [sortMode, setSortMode] = useState<GitProjectSortMode>("manual");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [sortOpen, setSortOpen] = useState(false);
+  const [collapsedId, setCollapsedId] = useState<string | null>(null);
+
+  function handleSelectCard(id: string): void {
+    if (id === activeProjectId) {
+      setCollapsedId((prev) => (prev === id ? null : id));
+      return;
+    }
+    setCollapsedId(null);
+    onSelectProject(id);
+  }
 
   function selectSort(option: GitProjectSortMode): void {
     if (option === sortMode) {
@@ -570,9 +586,10 @@ export function GitProjectsStrip({
               project={project}
               status={statuses.get(project.path)}
               isActive={project.id === activeProjectId}
+              isExpanded={project.id === activeProjectId && collapsedId !== project.id}
               isFetching={fetchingRepoPaths.has(project.path)}
               isStatusError={isError}
-              onSelect={() => onSelectProject(project.id)}
+              onSelect={() => handleSelectCard(project.id)}
               onRemove={() => onRemoveProject(project.id)}
               onFetch={() => onFetchRepo(project.path)}
               isDragging={draggingId === project.id}

@@ -16,6 +16,8 @@ function makeTask(
     dueDate: TODAY,
     estMinutes: 30,
     actualMinutes: 0,
+    note: null,
+    folderPath: null,
     isDone: false,
     completedAt: null,
     sortOrder: 0,

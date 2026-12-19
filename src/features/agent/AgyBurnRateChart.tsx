@@ -45,13 +45,9 @@ function buildSeries(snapshots: AgyQuotaSnapshot[]): Series[] {
     s.points.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   }
   const is5h = (s: Series) => /5h|5\s*j/i.test(s.label);
-  const drawable = all
-    .filter((s) => s.points.length >= 2)
-    .sort((a, b) => Number(is5h(b)) - Number(is5h(a)));
-  const gemini5h = drawable.find((s) => /^gemini/i.test(s.label) && is5h(s));
+  const drawable = all.filter((s) => s.points.length >= 2 && !is5h(s));
   const geminiWeekly = drawable.find((s) => /^gemini/i.test(s.label) && /weekly/i.test(s.label));
-  const selected =
-    gemini5h && geminiWeekly ? [geminiWeekly, gemini5h] : drawable.slice(0, 2);
+  const selected = geminiWeekly ? [geminiWeekly] : drawable.slice(0, 1);
   const used = new Set<string>();
   return selected.map((s, i) => {
     const preferred = /^gemini/i.test(s.label)

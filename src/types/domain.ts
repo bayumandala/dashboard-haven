@@ -22,6 +22,8 @@ export interface Task {
   dueDate: LocalDate | null;
   estMinutes: number;
   actualMinutes: number;
+  note: string | null;
+  folderPath: string | null;
   isDone: boolean;
   completedAt: IsoDateTime | null;
   sortOrder: number;

@@ -12,13 +12,14 @@ export interface SupportingTasksProps {
   today: LocalDate;
   onAdd: () => void;
   onEdit: (task: TaskWithProject) => void;
+  onSelect?: (task: TaskWithProject) => void;
 }
 
 // FLIP tukar tempat: turun lewat belakang (scale+opacity menyusut di tengah jalan), naik di depan (scale membesar sesaat).
 const FLIP_MS = 380;
 const FLIP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)"; // --ease-haven
 
-export function SupportingTasks({ tasks, today, onAdd, onEdit }: SupportingTasksProps) {
+export function SupportingTasks({ tasks, today, onAdd, onEdit, onSelect }: SupportingTasksProps) {
   const supportingOpen = useUiStore((s) => s.supportingOpen);
   const setSupportingOpen = useUiStore((s) => s.setSupportingOpen);
   const openCount = tasks.filter((t) => !t.isDone).length;
@@ -103,7 +104,7 @@ export function SupportingTasks({ tasks, today, onAdd, onEdit }: SupportingTasks
               className={cn("relative", supportingOpen && "task-row-in")}
               style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
             >
-              <TaskRow task={task} variant="supporting" today={today} onEdit={onEdit} />
+              <TaskRow task={task} variant="supporting" today={today} onEdit={onEdit} onSelect={onSelect} />
             </div>
           ))}
         </div>

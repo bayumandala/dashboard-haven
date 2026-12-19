@@ -12,9 +12,10 @@ export interface InboxTasksProps {
   tasks: TaskWithProject[];
   today: LocalDate;
   onEdit: (task: TaskWithProject) => void;
+  onSelect?: (task: TaskWithProject) => void;
 }
 
-export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
+export function InboxTasks({ tasks, today, onEdit, onSelect }: InboxTasksProps) {
   const [open, setOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<ID>>(() => new Set());
   const moveToToday = useMoveTaskToToday();
@@ -66,9 +67,14 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
   return (
     <Card
       compact
+      onClick={(e) => {
+        if (open) return;
+        if ((e.target as HTMLElement).closest("button")) return;
+        setOpen(true);
+      }}
       className={cn(
-        open ? undefined : "py-1.5",
-        "transition-[padding] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        open ? undefined : "cursor-pointer py-1.5 hover:bg-sand/20",
+        "transition-[padding,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
       )}
     >
       <Collapsible open={open} onOpenChange={setOpen} title={`Inbox (${tasks.length})`}>
@@ -128,6 +134,7 @@ export function InboxTasks({ tasks, today, onEdit }: InboxTasksProps) {
                   variant="inbox"
                   today={today}
                   onEdit={onEdit}
+                  onSelect={onSelect}
                   selected={selectedIds.has(task.id)}
                   onSelectedChange={(checked) => toggleSelect(task.id, checked)}
                   className={open ? "task-row-in" : undefined}

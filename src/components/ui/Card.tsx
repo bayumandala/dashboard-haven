@@ -1,4 +1,4 @@
-import { useCallback, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useCallback, type CSSProperties, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { cn } from "../../lib/cn";
 import { useAnimatedHeight } from "../../hooks/useAnimatedHeight";
 
@@ -8,12 +8,14 @@ export function Card({
   compact,
   style,
   ref,
+  onClick,
 }: {
   children?: ReactNode;
   className?: string;
   compact?: boolean;
   style?: CSSProperties;
   ref?: Ref<HTMLDivElement>;
+  onClick?: MouseEventHandler<HTMLDivElement>;
 }) {
   const animatedRef = useAnimatedHeight<HTMLDivElement>();
 
@@ -33,6 +35,7 @@ export function Card({
     <div
       ref={setRef}
       style={style}
+      onClick={onClick}
       className={cn(
         "bg-cream border border-sand rounded-[var(--radius-card)]",
         !(className && /\bshadow-/.test(className)) && "shadow-[var(--shadow-card)]",

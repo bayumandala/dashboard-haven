@@ -1,20 +1,25 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, type BadgeProps } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { toastWithUndo } from "../../components/ui/createdToast";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { IconButton } from "../../components/ui/IconButton";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Select } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/Tooltip";
 import { TrashDialog } from "../../components/ui/TrashDialog";
 import { useToday } from "../../hooks/useToday";
 import { cn } from "../../lib/cn";
-import type { TaskPriority, TaskWithProject } from "../../types/domain";
+import { sortTasks, type SortDir, type TaskSortKey } from "../../lib/taskSort";
+import type { ID, TaskPriority, TaskWithProject } from "../../types/domain";
 import { useProjectsForSelect } from "../projects/useProjects";
+import { TaskDetailDialog } from "./TaskDetailDialog";
 import { TaskDialog } from "./TaskDialog";
 import {
   useAllTasks,
@@ -41,9 +46,170 @@ const IMPORTANCE_BADGE: Record<TaskWithProject["importance"], NonNullable<BadgeP
   Low: "low",
 };
 
+const TOGGLE_DELAY_MS = 450;
+const FLIP_MS = 380;
+const FLIP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 type StatusFilter = NonNullable<TaskListFilters["status"]>;
 type PriorityFilter = NonNullable<TaskListFilters["priority"]>;
 type ProjectFilter = NonNullable<TaskListFilters["projectId"]>;
+
+function TasksPageRow({
+  task,
+  index,
+  today,
+  onSelect,
+  onEdit,
+  onDelete,
+  deletePending,
+  rowRef,
+}: {
+  task: TaskWithProject;
+  index: number;
+  today: string;
+  onSelect: (task: TaskWithProject) => void;
+  onEdit: (task: TaskWithProject) => void;
+  onDelete: (task: TaskWithProject) => void;
+  deletePending: boolean;
+  rowRef: (el: HTMLLIElement | null) => void;
+}) {
+  const setDone = useSetTaskDone();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingDone, setPendingDone] = useState<boolean | null>(null);
+  const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (completeTimer.current) clearTimeout(completeTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (pendingDone !== null && task.isDone === pendingDone) setPendingDone(null);
+  }, [pendingDone, task.isDone]);
+
+  const effectiveDone = pendingDone ?? task.isDone;
+  const duePast = task.dueDate !== null && task.dueDate < today;
+  const isOverdue = !effectiveDone && duePast;
+  const completing = pendingDone === true;
+  const uncompleting = pendingDone === false;
+  const showOverdue = isOverdue || (completing && duePast);
+
+  function handleCheckedChange(done: boolean): void {
+    if (pendingDone !== null || done === task.isDone) return;
+    setPendingDone(done);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    completeTimer.current = setTimeout(
+      () => {
+        setDone.mutate(
+          { id: task.id, done },
+          {
+            onError: () => {
+              setPendingDone(null);
+              toast.error("Gagal memperbarui status tugas.");
+            },
+          },
+        );
+      },
+      reduced ? 0 : TOGGLE_DELAY_MS,
+    );
+  }
+
+  return (
+    <li
+      ref={rowRef}
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+      onClick={() => onSelect(task)}
+      className="task-row-in relative flex cursor-pointer flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
+    >
+      <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+        <RoundCheckbox
+          checked={effectiveDone}
+          disabled={setDone.isPending || pendingDone !== null}
+          aria-label={`Tandai selesai: ${task.title}`}
+          onCheckedChange={handleCheckedChange}
+        />
+      </span>
+      <span
+        className={cn(
+          "min-w-40 flex-1 truncate text-sm text-forest",
+          effectiveDone && "text-forest-muted",
+        )}
+        title={task.title}
+      >
+        <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
+          {task.title}
+        </span>
+      </span>
+      <Badge variant={PRIORITY_BADGE[task.priority]}>{task.priority}</Badge>
+      <Badge variant={IMPORTANCE_BADGE[task.importance]}>{task.importance}</Badge>
+      {showOverdue ? (
+        <span
+          className={cn(
+            "badge-exit",
+            completing && duePast && "badge-exit-out",
+            uncompleting && duePast && "badge-enter",
+          )}
+          aria-hidden={(completing && duePast) || undefined}
+        >
+          <Badge variant="danger" className="badge-exit-inner">
+            Overdue
+          </Badge>
+        </span>
+      ) : null}
+      <span className="text-xs text-forest-muted">{task.projectName ?? "Tanpa proyek"}</span>
+      <span className="text-xs tabular-nums text-forest-muted">
+        {task.dueDate ?? "Tanpa tenggat"}
+      </span>
+      <span className="text-xs tabular-nums text-forest-muted">
+        {task.estMinutes} / {task.actualMinutes} menit
+      </span>
+      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+        <PopoverTrigger asChild>
+          <IconButton
+            aria-label={`Aksi tugas: ${task.title}`}
+            aria-haspopup="menu"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MoreHorizontal size={18} aria-hidden />
+          </IconButton>
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-36 p-1"
+          align="end"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div role="menu" aria-label={`Aksi tugas: ${task.title}`} className="flex flex-col">
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60"
+              onClick={() => {
+                setMenuOpen(false);
+                onEdit(task);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={deletePending}
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-danger hover:bg-danger-soft/60 disabled:opacity-50"
+              onClick={() => {
+                setMenuOpen(false);
+                onDelete(task);
+              }}
+            >
+              Hapus
+            </button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </li>
+  );
+}
 
 export function TasksPage() {
   const today = useToday();
@@ -51,8 +217,11 @@ export function TasksPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("ALL");
   const [projectId, setProjectId] = useState<ProjectFilter>("ALL");
+  const [sortBy, setSortBy] = useState<TaskSortKey>("dueDate");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithProject | null>(null);
+  const [viewingTaskId, setViewingTaskId] = useState<ID | null>(null);
 
   const filters: TaskListFilters = {
     status,
@@ -64,13 +233,67 @@ export function TasksPage() {
   const { data: inboxTasks = [] } = useAllTasks({ status: "open", priority: "Inbox" });
   const { data: projects } = useProjectsForSelect();
   const { data: todayData } = useTodayTasks(today);
-  const setDone = useSetTaskDone();
   const promote = usePromoteToMit();
   const moveToToday = useMoveTaskToToday();
   const deleteTask = useDeleteTask();
   const restoreTask = useRestoreTask();
   const { data: deletedTasks = [] } = useDeletedTasks();
   const permanentDeleteTask = usePermanentDeleteTask();
+
+  const sortedTasks = useMemo(
+    () => sortTasks(tasks, sortBy, sortDir),
+    [tasks, sortBy, sortDir],
+  );
+
+  const rowEls = useRef(new Map<string, HTMLLIElement>());
+  const prevTops = useRef(new Map<string, number>());
+  const flipAnims = useRef(new Map<string, Animation>());
+
+  useLayoutEffect(() => {
+    const tops = new Map<string, number>();
+    for (const [id, el] of rowEls.current) tops.set(id, el.offsetTop);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const task of sortedTasks) {
+        const el = rowEls.current.get(task.id);
+        const prev = prevTops.current.get(task.id);
+        const next = tops.get(task.id);
+        if (!el || prev === undefined || next === undefined) continue;
+        const dy = prev - next;
+        if (Math.abs(dy) < 12) continue;
+        flipAnims.current.get(task.id)?.cancel();
+        const down = dy < 0;
+        el.style.zIndex = down ? "0" : "2";
+        const anim = el.animate(
+          down
+            ? [
+                { transform: `translateY(${dy}px) scale(1)`, opacity: 1 },
+                { transform: `translateY(${dy * 0.45}px) scale(0.96)`, opacity: 0.55, offset: 0.55 },
+                { transform: "translateY(0) scale(1)", opacity: 1 },
+              ]
+            : [
+                { transform: `translateY(${dy}px) scale(1.03)`, opacity: 1 },
+                { transform: "translateY(0) scale(1)", opacity: 1 },
+              ],
+          { duration: FLIP_MS, easing: FLIP_EASING },
+        );
+        flipAnims.current.set(task.id, anim);
+        anim.onfinish = () => {
+          el.style.zIndex = "";
+          flipAnims.current.delete(task.id);
+        };
+      }
+    }
+    prevTops.current = tops;
+  });
+
+  const viewingTask = useMemo(() => {
+    if (!viewingTaskId) return null;
+    return (
+      tasks.find((t) => t.id === viewingTaskId) ??
+      inboxTasks.find((t) => t.id === viewingTaskId) ??
+      null
+    );
+  }, [viewingTaskId, tasks, inboxTasks]);
 
   function openCreate(): void {
     setEditingTask(null);
@@ -80,6 +303,10 @@ export function TasksPage() {
   function openEdit(task: TaskWithProject): void {
     setEditingTask(task);
     setDialogOpen(true);
+  }
+
+  function openDetail(task: TaskWithProject): void {
+    setViewingTaskId(task.id);
   }
 
   function handleDialogOpenChange(open: boolean): void {
@@ -112,18 +339,15 @@ export function TasksPage() {
         <Card compact className="flex flex-col gap-3">
           <SectionHeader
             title="Inbox Triage"
-            right={
-              <Badge variant="category">
-                {inboxTasks.length} menunggu triage
-              </Badge>
-            }
+            right={<Badge variant="category">{inboxTasks.length} menunggu triage</Badge>}
           />
           <ul className="flex flex-col gap-2">
             {inboxTasks.map((task, i) => (
               <li
                 key={task.id}
                 style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
-                className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-sand/40 px-2.5 py-1.5 transition-colors hover:bg-sand/60"
+                onClick={() => openDetail(task)}
+                className="task-row-in flex cursor-pointer flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-sand/40 px-2.5 py-1.5 transition-colors hover:bg-sand/60"
               >
                 <span className="min-w-40 flex-1 truncate text-sm text-forest" title={task.title}>
                   {task.title}
@@ -131,18 +355,30 @@ export function TasksPage() {
                 <Button
                   variant="soft"
                   disabled={promote.isPending}
-                  onClick={() => promote.mutate({ id: task.id, today })}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    promote.mutate({ id: task.id, today });
+                  }}
                 >
                   Jadikan MIT
                 </Button>
                 <Button
                   variant="soft"
                   disabled={moveToToday.isPending}
-                  onClick={() => moveToToday.mutate({ id: task.id, today })}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    moveToToday.mutate({ id: task.id, today });
+                  }}
                 >
                   Jadwalkan Hari Ini
                 </Button>
-                <Button variant="ghost" onClick={() => openEdit(task)}>
+                <Button
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEdit(task);
+                  }}
+                >
                   Edit
                 </Button>
               </li>
@@ -152,7 +388,7 @@ export function TasksPage() {
       ) : null}
 
       <Card compact>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <TextField
             label="Cari judul"
             value={search}
@@ -202,19 +438,53 @@ export function TasksPage() {
               onValueChange={setProjectId}
             />
           </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-forest">Urutkan</span>
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <Select
+                  aria-label="Urutkan berdasarkan"
+                  value={sortBy}
+                  options={[
+                    { value: "dueDate", label: "Tanggal" },
+                    { value: "priority", label: "Prioritas" },
+                    { value: "importance", label: "Importance" },
+                    { value: "estMinutes", label: "Estimasi waktu" },
+                    { value: "title", label: "Judul" },
+                    { value: "project", label: "Proyek" },
+                  ]}
+                  onValueChange={setSortBy}
+                />
+              </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <IconButton
+                    aria-label={sortDir === "asc" ? "Urutan naik (klik untuk balik)" : "Urutan turun (klik untuk balik)"}
+                    onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+                    className="h-11 w-11 shrink-0 border border-[var(--color-control-border)] sm:h-9 sm:w-9"
+                  >
+                    {sortDir === "asc" ? <ArrowUp size={15} aria-hidden /> : <ArrowDown size={15} aria-hidden />}
+                  </IconButton>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {sortDir === "asc" ? "Urutan naik (A–Z / Kecil–Besar)" : "Urutan turun (Z–A / Besar–Kecil)"}
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
         </div>
       </Card>
 
       <Card compact className="flex flex-col gap-3">
         <SectionHeader
           title="Semua Tugas"
-          right={<Badge variant="category">{tasks.length} tugas</Badge>}
+          right={<Badge variant="category">{sortedTasks.length} tugas</Badge>}
         />
         {isPending ? (
           <p className="text-sm text-forest-muted">Memuat tugas…</p>
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat tugas.</p>
-        ) : tasks.length === 0 ? (
+        ) : sortedTasks.length === 0 ? (
           <EmptyState
             compact
             title="Tidak ada tugas"
@@ -222,54 +492,34 @@ export function TasksPage() {
           />
         ) : (
           <ul className="flex flex-col divide-y divide-sand/70">
-            {tasks.map((task, i) => (
-              <li
+            {sortedTasks.map((task, i) => (
+              <TasksPageRow
                 key={task.id}
-                style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-                className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
-              >
-                <RoundCheckbox
-                  checked={task.isDone}
-                  disabled={setDone.isPending}
-                  aria-label={`Tandai selesai: ${task.title}`}
-                  onCheckedChange={(done) => setDone.mutate({ id: task.id, done })}
-                />
-                <span
-                  data-done={task.isDone}
-                  className={cn(
-                    "task-strike min-w-40 flex-1 truncate text-sm text-forest",
-                    task.isDone && "text-forest-muted",
-                  )}
-                  title={task.title}
-                >
-                  {task.title}
-                </span>
-                <Badge variant={PRIORITY_BADGE[task.priority]}>{task.priority}</Badge>
-                <Badge variant={IMPORTANCE_BADGE[task.importance]}>{task.importance}</Badge>
-                <span className="text-xs text-forest-muted">
-                  {task.projectName ?? "Tanpa proyek"}
-                </span>
-                <span className="text-xs tabular-nums text-forest-muted">
-                  {task.dueDate ?? "Tanpa tenggat"}
-                </span>
-                <span className="text-xs tabular-nums text-forest-muted">
-                  {task.estMinutes} / {task.actualMinutes} menit
-                </span>
-                <Button variant="ghost" onClick={() => openEdit(task)}>
-                  Edit
-                </Button>
-                <Button
-                  variant="danger"
-                  disabled={deleteTask.isPending}
-                  onClick={() => handleDelete(task)}
-                >
-                  Hapus
-                </Button>
-              </li>
+                task={task}
+                index={i}
+                today={today}
+                onSelect={openDetail}
+                onEdit={openEdit}
+                onDelete={handleDelete}
+                deletePending={deleteTask.isPending}
+                rowRef={(el) => {
+                  if (el) rowEls.current.set(task.id, el);
+                  else rowEls.current.delete(task.id);
+                }}
+              />
             ))}
           </ul>
         )}
       </Card>
+
+      <TaskDetailDialog
+        task={viewingTask}
+        today={today}
+        onOpenChange={(open) => {
+          if (!open) setViewingTaskId(null);
+        }}
+        onEdit={openEdit}
+      />
 
       <TaskDialog
         open={dialogOpen}

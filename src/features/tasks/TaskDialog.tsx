@@ -1,4 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { FolderOpen } from "lucide-react";
+import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
@@ -87,6 +89,7 @@ export function TaskDialog({
   const [estMinutes, setEstMinutes] = useState("30");
   const [date, setDate] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [folderPath, setFolderPath] = useState("");
   const [errors, setErrors] = useState<TaskErrors>({});
 
   useEffect(() => {
@@ -98,7 +101,24 @@ export function TaskDialog({
     setEstMinutes(String(task?.estMinutes ?? 30));
     setDate(task?.dueDate ?? today);
     setProjectId(task?.projectId ?? "");
+    setFolderPath(task?.folderPath ?? "");
   }, [open, task, today]);
+
+  async function handlePickFolder(): Promise<void> {
+    try {
+      const selected = await openFileDialog({
+        directory: true,
+        multiple: false,
+        title: "Pilih lokasi folder tugas",
+        defaultPath: folderPath.trim() || undefined,
+      });
+      if (typeof selected === "string" && selected) {
+        setFolderPath(selected);
+      }
+    } catch {
+      toast.error("Tidak dapat membuka pemilih folder.");
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -117,6 +137,7 @@ export function TaskDialog({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    const trimmedFolder = folderPath.trim() || null;
     const patch: TaskPatch = {
       title: trimmedTitle,
       priority,
@@ -124,6 +145,7 @@ export function TaskDialog({
       estMinutes: est,
       dueDate: date ? date : priority === "MIT" ? today : null,
       projectId: projectId || null,
+      folderPath: trimmedFolder,
     };
     try {
       if (task) {
@@ -137,6 +159,7 @@ export function TaskDialog({
           estMinutes: est,
           dueDate: patch.dueDate,
           projectId: patch.projectId,
+          folderPath: trimmedFolder,
         });
         toastCreated("Tugas dibuat", trimmedTitle, () => deleteTask.mutateAsync(created.id));
       }
@@ -220,6 +243,25 @@ export function TaskDialog({
             onValueChange={setProjectId}
             aria-label="Proyek"
           />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="task-folder-path" className="text-sm font-extrabold text-forest">
+            Lokasi Folder (opsional)
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="task-folder-path"
+              type="text"
+              value={folderPath}
+              onChange={(e) => setFolderPath(e.target.value)}
+              placeholder="Contoh: D:\Kerja\Proyek-A"
+              className="h-11 sm:h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm text-forest placeholder:text-forest-muted"
+            />
+            <Button type="button" variant="soft" onClick={() => void handlePickFolder()}>
+              <FolderOpen size={15} aria-hidden />
+              Pilih
+            </Button>
+          </div>
         </div>
         <div className="mt-1 flex items-center justify-end gap-2">
           <Button type="button" variant="ghost" className="font-sans font-extrabold" onClick={() => onOpenChange(false)}>

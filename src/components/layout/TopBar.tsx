@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { format } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
 import { Maximize2, Minimize2, Settings } from "lucide-react";
 import headerHaven from "../../../assets/header_haven.png";
 import { IconButton } from "../ui/IconButton";
@@ -14,29 +12,6 @@ import { SyncButton } from "./SyncButton";
 
 function isTauriEnv(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
-
-function TopBarClock() {
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  return (
-    <div
-      aria-label="Tanggal dan jam saat ini"
-      className="hidden sm:flex flex-col items-end justify-center pl-1 leading-tight"
-    >
-      <span className="text-[11px] font-medium text-forest-muted">
-        {format(now, "EEE, d MMM yyyy", { locale: idLocale })}
-      </span>
-      <span className="text-xs font-bold text-forest tabular-nums">
-        {format(now, "HH:mm:ss")}
-      </span>
-    </div>
-  );
 }
 
 export function TopBar() {
@@ -139,7 +114,6 @@ export function TopBar() {
             </TooltipTrigger>
             <TooltipContent side="bottom">Pengaturan</TooltipContent>
           </Tooltip>
-          <TopBarClock />
         </div>
       </header>
     </div>

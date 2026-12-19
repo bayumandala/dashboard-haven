@@ -51,9 +51,9 @@ interface ReminderRowProps {
 function ReminderRow({ icon: Icon, label, value, valueClassName }: ReminderRowProps) {
   return (
     <>
-      <Icon size={16} aria-hidden className="shrink-0 text-forest-muted" />
-      <span className="flex-1 text-sm text-forest">{label}</span>
-      <span className={cn("tabular-nums font-semibold", value > 0 && "reminder-reveal inline-block", valueClassName)}>{value}</span>
+      <Icon size={14} aria-hidden className="shrink-0 text-forest-muted" />
+      <span className="flex-1 text-[13px] leading-tight text-forest">{label}</span>
+      <span className={cn("text-[13px] leading-tight tabular-nums font-semibold", value > 0 && "reminder-reveal inline-block", valueClassName)}>{value}</span>
     </>
   );
 }
@@ -68,11 +68,11 @@ export function ReminderRows({
   onActionEmailsClick?: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-0.5">
       <button
         type="button"
         onClick={onOverdueClick}
-        className="flex min-h-7 w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
+        className="flex w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
       >
         <ReminderRow
           icon={AlertCircle}
@@ -81,17 +81,17 @@ export function ReminderRows({
           valueClassName={counts.overdue > 0 ? "text-danger" : undefined}
         />
       </button>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 py-0.5">
         <ReminderRow icon={CalendarClock} label="Deadline 7 hari" value={counts.dueThisWeek} />
       </div>
       <button
         type="button"
         onClick={onActionEmailsClick}
-        className="flex min-h-7 w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
+        className="flex w-full items-center gap-2 rounded-[var(--radius-control)] py-0.5 text-left"
       >
         <ReminderRow icon={Mail} label="Email Aksi" value={counts.actionEmails} />
       </button>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 py-0.5">
         <ReminderRow
           icon={FolderKanban}
           label="Proyek Berisiko"
@@ -126,8 +126,8 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
   }
 
   return (
-    <Card compact className="min-h-[156px] shrink-0">
-      <h2 className="mb-3 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
+    <Card compact className="shrink-0 py-2.5">
+      <h2 className="mb-1.5 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
       {isPending ? (
         <p className="text-sm text-forest-muted">Memuat ringkasan...</p>
       ) : isError ? (

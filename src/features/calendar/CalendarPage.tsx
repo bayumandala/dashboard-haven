@@ -422,8 +422,8 @@ export function CalendarPage() {
                     className={cn(
                       "cal-cell relative z-10 flex min-h-24 min-w-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-[var(--radius-day)] border border-sand/70 p-1 transition-colors lg:min-h-0",
                       !cell.inMonth && "opacity-35",
-                      isToday && "border-sage-strong",
-                      isToday && !isAnchor && "bg-sage-soft/30",
+                      isToday && isAnchor && "border-sage-strong",
+                      isToday && !isAnchor && "border-warn/45 bg-warn-soft/40",
                     )}
                   >
                     <button
@@ -434,7 +434,8 @@ export function CalendarPage() {
                       onClick={() => goTo(cell.date, 0)}
                       className={cn(
                         "pressable self-start rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums text-forest",
-                        isToday && "today-pop bg-sage text-forest",
+                        isToday && isAnchor && "today-pop bg-sage text-forest",
+                        isToday && !isAnchor && "bg-warn-soft text-warn-text",
                       )}
                     >
                       {parseLocalDate(cell.date).getDate()}
@@ -500,7 +501,8 @@ export function CalendarPage() {
                     onClick={() => goTo(date, 0)}
                     className={cn(
                       "flex min-h-56 min-w-0 cursor-pointer flex-col gap-1 overflow-y-auto rounded-[var(--radius-day)] border border-sand/70 p-1.5 transition-colors hover:bg-sand/40 lg:min-h-0",
-                      isToday && "border-sage-strong bg-sage-soft/30",
+                      isToday && isAnchor && "border-sage-strong bg-sage-soft/35",
+                      isToday && !isAnchor && "border-warn/45 bg-warn-soft/40",
                       isAnchor && !isToday && "bg-sage-soft/40",
                     )}
                   >
@@ -509,7 +511,11 @@ export function CalendarPage() {
                         {weekdayFmt.format(parseLocalDate(date)).replace(".", "")}
                       </span>
                       <span
-                        className={cn("text-sm font-semibold text-forest", isToday && "text-sage-strong")}
+                        className={cn(
+                          "text-sm font-semibold text-forest",
+                          isToday && isAnchor && "text-sage-strong",
+                          isToday && !isAnchor && "text-warn-text",
+                        )}
                         aria-current={isToday ? "date" : undefined}
                       >
                         {parseLocalDate(date).getDate()}

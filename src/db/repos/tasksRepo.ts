@@ -36,6 +36,8 @@ export interface TaskPatch {
   dueDate?: LocalDate | null;
   estMinutes?: number;
   projectId?: ID | null;
+  note?: string | null;
+  folderPath?: string | null;
 }
 
 export interface NewTaskInput {
@@ -46,6 +48,8 @@ export interface NewTaskInput {
   sourceEmailId?: ID | null;
   importance?: Importance;
   estMinutes?: number;
+  note?: string | null;
+  folderPath?: string | null;
 }
 
 interface TaskRow {
@@ -58,6 +62,8 @@ interface TaskRow {
   due_date: LocalDate | null;
   est_minutes: number;
   actual_minutes: number;
+  note: string | null;
+  folder_path: string | null;
   is_done: number;
   completed_at: IsoDateTime | null;
   sort_order: number;
@@ -76,6 +82,8 @@ export function rowToTask(row: TaskRow): Task {
     dueDate: row.due_date,
     estMinutes: row.est_minutes,
     actualMinutes: row.actual_minutes,
+    note: row.note ?? null,
+    folderPath: row.folder_path ?? null,
     isDone: row.is_done === 1,
     completedAt: row.completed_at,
     sortOrder: row.sort_order,
@@ -87,7 +95,7 @@ export function rowToTask(row: TaskRow): Task {
 async function getTaskById(id: ID): Promise<Task> {
   const db = await getDb();
   const rows = await db.select<TaskRow[]>(
-    "SELECT id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, is_done, completed_at, sort_order, created_at, updated_at FROM tasks WHERE id = $1",
+    "SELECT id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, note, folder_path, is_done, completed_at, sort_order, created_at, updated_at FROM tasks WHERE id = $1",
     [id],
   );
   const row = rows[0];
@@ -102,8 +110,10 @@ export async function createTask(i: NewTaskInput): Promise<Task> {
   const db = await getDb();
   const id = newId();
   const now = nowIso();
+  const note = i.note?.trim() ? i.note.trim() : null;
+  const folderPath = i.folderPath?.trim() ? i.folderPath.trim() : null;
   await db.execute(
-    "INSERT INTO tasks (id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, is_done, completed_at, sort_order, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, 0, NULL, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tasks), $9, $9, NULL)",
+    "INSERT INTO tasks (id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, note, folder_path, is_done, completed_at, sort_order, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, $9, $10, 0, NULL, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tasks), $11, $11, NULL)",
     [
       id,
       i.projectId ?? null,
@@ -113,6 +123,8 @@ export async function createTask(i: NewTaskInput): Promise<Task> {
       i.importance ?? "Med",
       i.dueDate ?? null,
       i.estMinutes ?? 30,
+      note,
+      folderPath,
       now,
     ],
   );
@@ -196,7 +208,7 @@ export async function listAllTasks(
 export async function listProjectTasks(projectId: ID): Promise<Task[]> {
   const db = await getDb();
   const rows = await db.select<TaskRow[]>(
-    "SELECT id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, is_done, completed_at, sort_order, created_at, updated_at FROM tasks WHERE deleted_at IS NULL AND project_id = $1 ORDER BY is_done, (due_date IS NULL), due_date, sort_order, created_at",
+    "SELECT id, project_id, source_email_id, title, priority, importance, due_date, est_minutes, actual_minutes, note, folder_path, is_done, completed_at, sort_order, created_at, updated_at FROM tasks WHERE deleted_at IS NULL AND project_id = $1 ORDER BY is_done, (due_date IS NULL), due_date, sort_order, created_at",
     [projectId],
   );
   return rows.map(rowToTask);
@@ -247,6 +259,8 @@ const TASK_PATCH_COLUMNS = {
   dueDate: "due_date",
   estMinutes: "est_minutes",
   projectId: "project_id",
+  note: "note",
+  folderPath: "folder_path",
 } as const;
 
 export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {

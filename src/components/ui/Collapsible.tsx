@@ -33,7 +33,7 @@ export function Collapsible({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => onOpenChange(!open)}
-          className={cn("collapsible-toggle flex min-w-0 items-center gap-1 text-left", open ? "min-h-8" : "min-h-5")}
+          className={cn("collapsible-toggle flex min-w-0 flex-1 items-center gap-1 text-left", open ? "min-h-8" : "min-h-5")}
         >
           {open ? (
             <ChevronDown size={16} aria-hidden className="shrink-0 text-forest-muted" />

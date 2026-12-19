@@ -163,8 +163,9 @@ export function AgentPage() {
           />
         </DriftColumn>
 
-        <DriftColumn index={2} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2">
+        <DriftColumn index={2} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[30fr_40fr_30fr]">
           <ActivityHeatmapCard
+            className="lg:col-span-2"
             data={activityHeatmap.data}
             isLoading={activityHeatmap.isLoading}
             isError={activityHeatmap.isError}

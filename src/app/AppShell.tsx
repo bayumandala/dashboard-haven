@@ -7,6 +7,7 @@ import { useCaptureShortcuts } from "../features/tasks/useCaptureShortcuts";
 import { useTimerBridge } from "../features/timer/useTimerBridge";
 import { useAutoBackup } from "../features/sync/useAutoBackup";
 import { useExternalSync } from "../features/sync/useExternalSync";
+import { useReminderEngine } from "../features/reminders/useReminderEngine";
 
 const cache = new Map<TabId, ComponentType>();
 
@@ -25,6 +26,7 @@ export function AppShell() {
   useTimerBridge();
   useAutoBackup();
   useExternalSync();
+  useReminderEngine();
   const activeTab = useUiStore((s) => s.activeTab);
   const Active = getTabComponent(activeTab);
   return (

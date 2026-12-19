@@ -11,10 +11,11 @@ import { formatCompactTokens } from "../../lib/agentFormat";
 import { cn } from "../../lib/cn";
 import type { ActivityHeatmapResponse, ActivitySourceFilter } from "../../types/ipc";
 
-const CELL = 12;
+const MIN_CELL = 11;
+const MAX_CELL = 18;
 const GAP = 3;
-const STEP = CELL + GAP;
-const DEFAULT_WEEKS = 26;
+const MONTH_HEADER_HEIGHT = 14;
+const DEFAULT_WEEKS = 52;
 const DAY_LABELS = ["Sen", "", "Rab", "", "Jum", "", ""];
 
 const SOURCE_OPTIONS = [
@@ -58,12 +59,14 @@ function cellAriaLabel(cell: HeatmapCell): string {
 }
 
 export function ActivityHeatmapCard({
+  className,
   data,
   isLoading,
   isError = false,
   selectedDate,
   onSelectDate,
 }: {
+  className?: string;
   data: ActivityHeatmapResponse | undefined;
   isLoading: boolean;
   isError?: boolean;
@@ -72,7 +75,23 @@ export function ActivityHeatmapCard({
 }) {
   const [source, setSource] = useState<ActivitySourceFilter>("all");
   const [gridWidth, setGridWidth] = useState(0);
+  const [bodyHeight, setBodyHeight] = useState(0);
   const gridObserverRef = useRef<ResizeObserver | null>(null);
+  const bodyObserverRef = useRef<ResizeObserver | null>(null);
+
+  const setBodyEl = useCallback((el: HTMLDivElement | null) => {
+    bodyObserverRef.current?.disconnect();
+    bodyObserverRef.current = null;
+    if (!el) return;
+    setBodyHeight(el.getBoundingClientRect().height);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const height = entries[0]?.contentRect.height;
+      if (height) setBodyHeight(height);
+    });
+    observer.observe(el);
+    bodyObserverRef.current = observer;
+  }, []);
 
   const setGridEl = useCallback((el: HTMLDivElement | null) => {
     gridObserverRef.current?.disconnect();
@@ -88,12 +107,31 @@ export function ActivityHeatmapCard({
     gridObserverRef.current = observer;
   }, []);
 
-  useEffect(() => () => gridObserverRef.current?.disconnect(), []);
+  useEffect(
+    () => () => {
+      gridObserverRef.current?.disconnect();
+      bodyObserverRef.current?.disconnect();
+    },
+    [],
+  );
 
   const visibleWeeks =
     gridWidth > 0
-      ? Math.max(12, Math.min(52, Math.floor((gridWidth + GAP) / STEP)))
+      ? Math.max(12, Math.min(52, Math.floor((gridWidth + GAP) / (MIN_CELL + GAP))))
       : DEFAULT_WEEKS;
+
+  const maxCellByWidth =
+    gridWidth > 0
+      ? Math.floor((gridWidth - GAP * (visibleWeeks - 1)) / visibleWeeks)
+      : MIN_CELL;
+  const maxCellByHeight =
+    bodyHeight > 0
+      ? Math.floor((bodyHeight - (MONTH_HEADER_HEIGHT + GAP) - GAP * 6) / 7)
+      : MAX_CELL;
+  const cellSize = Math.max(
+    MIN_CELL,
+    Math.min(MAX_CELL, maxCellByWidth, maxCellByHeight),
+  );
 
   const grid = useMemo(
     () => buildHeatmapGrid(data?.days ?? [], source, visibleWeeks),
@@ -122,14 +160,14 @@ export function ActivityHeatmapCard({
   } else {
     body = (
       <>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <div className="flex gap-1.5">
+        <div ref={setBodyEl} className="flex min-h-0 flex-1 items-center overflow-hidden">
+          <div className="flex w-full gap-1.5">
             <div
               aria-hidden
               className="flex w-6 shrink-0 flex-col gap-[3px] pt-[17px] text-[10px] leading-none text-forest-muted"
             >
               {DAY_LABELS.map((label, row) => (
-                <span key={row} className="flex items-center" style={{ height: CELL }}>
+                <span key={row} className="flex items-center" style={{ height: cellSize }}>
                   {label}
                 </span>
               ))}
@@ -141,7 +179,7 @@ export function ActivityHeatmapCard({
                     <div
                       key={weekIndex}
                       className="relative"
-                      style={{ width: CELL }}
+                      style={{ width: cellSize }}
                     >
                       {monthLabelByWeek.has(weekIndex) ? (
                         <span className="absolute top-0 left-0 whitespace-nowrap text-[10px] leading-none text-forest-muted">
@@ -161,7 +199,7 @@ export function ActivityHeatmapCard({
                               key={cell.date}
                               aria-hidden
                               className="block"
-                              style={{ width: CELL, height: CELL }}
+                              style={{ width: cellSize, height: cellSize }}
                             />
                           );
                         }
@@ -182,7 +220,7 @@ export function ActivityHeatmapCard({
                               isSelected &&
                                 "ring-2 ring-forest ring-offset-1 ring-offset-cream",
                             )}
-                            style={{ width: CELL, height: CELL }}
+                            style={{ width: cellSize, height: cellSize }}
                           />
                         );
                       })}
@@ -195,9 +233,8 @@ export function ActivityHeatmapCard({
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 text-[10px] text-forest-muted">
           <span className="tabular-nums">
-            {data?.agySource === "quota_fallback"
-              ? "AGY: estimasi kuota"
-              : `Streak ${grid.currentStreak} hari`}
+            Streak {grid.currentStreak} hari
+            {data?.agySource === "quota_fallback" ? " · AGY: estimasi kuota" : ""}
           </span>
           <div className="flex items-center gap-1">
             <span>Kurang</span>
@@ -216,12 +253,12 @@ export function ActivityHeatmapCard({
   }
 
   return (
-    <Card compact className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden">
+    <Card compact className={cn("flex h-full min-h-0 flex-col gap-1.5 overflow-hidden", className)}>
       <SectionHeader
         className="flex-wrap gap-y-1"
         title={
           <span className="inline-flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate">Aktivitas Agent</span>
+            <span className="truncate">Coding Streak</span>
             {data ? (
               <span className="shrink-0 font-sans text-[11px] font-normal text-forest-muted tabular-nums">
                 · {grid.activeDays} hari aktif

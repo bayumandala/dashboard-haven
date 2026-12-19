@@ -1,10 +1,13 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowUp, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { toastWithUndo } from "../../components/ui/createdToast";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { IconButton } from "../../components/ui/IconButton";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 import { RoundCheckbox } from "../../components/ui/RoundCheckbox";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
@@ -18,12 +21,19 @@ import type {
   LifecycleStatus,
   Project,
   ProjectCardData,
+  Task,
+  TaskWithProject,
 } from "../../types/domain";
 import type { ProjectFilter } from "../../db/repos/projectsRepo";
+import { TaskDetailDialog } from "../tasks/TaskDetailDialog";
+import { TaskDialog } from "../tasks/TaskDialog";
 import {
   useCreateTask,
+  useDeleteTask,
   useMoveTaskToToday,
+  useRestoreTask,
   useSetTaskDone,
+  useTodayTasks,
 } from "../tasks/useTasks";
 import { ProjectDialog } from "./ProjectDialog";
 import {
@@ -104,6 +114,162 @@ function ProgressBar({ pct }: { pct: number }) {
   );
 }
 
+const TOGGLE_DELAY_MS = 450;
+const FLIP_MS = 380;
+const FLIP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+function ProjectTaskRow({
+  task,
+  index,
+  today,
+  onSelect,
+  onEdit,
+  onDelete,
+  onMoveToToday,
+  movePending,
+  deletePending,
+  rowRef,
+}: {
+  task: Task;
+  index: number;
+  today: string;
+  onSelect: (task: Task) => void;
+  onEdit: (task: Task) => void;
+  onDelete: (task: Task) => void;
+  onMoveToToday: (task: Task) => void;
+  movePending: boolean;
+  deletePending: boolean;
+  rowRef: (el: HTMLLIElement | null) => void;
+}) {
+  const setTaskDone = useSetTaskDone();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingDone, setPendingDone] = useState<boolean | null>(null);
+  const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (completeTimer.current) clearTimeout(completeTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (pendingDone !== null && task.isDone === pendingDone) setPendingDone(null);
+  }, [pendingDone, task.isDone]);
+
+  const effectiveDone = pendingDone ?? task.isDone;
+
+  function handleCheckedChange(done: boolean): void {
+    if (pendingDone !== null || done === task.isDone) return;
+    setPendingDone(done);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    completeTimer.current = setTimeout(
+      () => {
+        setTaskDone.mutate(
+          { id: task.id, done },
+          {
+            onError: () => {
+              setPendingDone(null);
+              toast.error("Gagal memperbarui status tugas.");
+            },
+          },
+        );
+      },
+      reduced ? 0 : TOGGLE_DELAY_MS,
+    );
+  }
+
+  return (
+    <li
+      ref={rowRef}
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+      onClick={() => onSelect(task)}
+      className="task-row-in relative flex cursor-pointer flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
+    >
+      <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+        <RoundCheckbox
+          checked={effectiveDone}
+          disabled={setTaskDone.isPending || pendingDone !== null}
+          aria-label={`Tandai selesai: ${task.title}`}
+          onCheckedChange={handleCheckedChange}
+        />
+      </span>
+      <span
+        className={cn(
+          "min-w-40 flex-1 truncate text-sm text-forest",
+          effectiveDone && "text-forest-muted",
+        )}
+        title={task.title}
+      >
+        <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
+          {task.title}
+        </span>
+      </span>
+      <Badge
+        variant={task.priority === "MIT" ? "high" : task.priority === "Reguler" ? "med" : "category"}
+      >
+        {task.priority}
+      </Badge>
+      <span className="text-xs tabular-nums text-forest-muted">
+        {task.dueDate ?? "Tanpa tenggat"}
+      </span>
+      {!effectiveDone && task.dueDate !== today ? (
+        <Button
+          variant="soft"
+          disabled={movePending}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMoveToToday(task);
+          }}
+        >
+          <ArrowUp size={14} aria-hidden />
+          Hari Ini
+        </Button>
+      ) : !effectiveDone && task.dueDate === today ? (
+        <span className="text-xs text-forest-muted">Hari ini</span>
+      ) : null}
+      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+        <PopoverTrigger asChild>
+          <IconButton
+            aria-label={`Aksi tugas: ${task.title}`}
+            aria-haspopup="menu"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MoreHorizontal size={18} aria-hidden />
+          </IconButton>
+        </PopoverTrigger>
+        <PopoverContent className="w-36 p-1" align="end" onClick={(e) => e.stopPropagation()}>
+          <div role="menu" aria-label={`Aksi tugas: ${task.title}`} className="flex flex-col">
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-forest hover:bg-sand/60"
+              onClick={() => {
+                setMenuOpen(false);
+                onEdit(task);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={deletePending}
+              className="flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius-control)] px-2 text-left text-sm text-danger hover:bg-danger-soft/60 disabled:opacity-50"
+              onClick={() => {
+                setMenuOpen(false);
+                onDelete(task);
+              }}
+            >
+              Hapus
+            </button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </li>
+  );
+}
+
 export function ProjectsPage() {
   const today = useToday();
   const [lifecycle, setLifecycle] = useState<LifecycleStatus | "Semua">("Semua");
@@ -112,18 +278,100 @@ export function ProjectsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskWithProject | null>(null);
+  const [viewingTaskId, setViewingTaskId] = useState<ID | null>(null);
 
   const { data: projects = [], isPending, isError } = useProjectsByLifecycle(lifecycle, category);
   const selected: ProjectCardData | null =
     projects.find((p) => p.id === selectedId) ?? projects[0] ?? null;
   const { data: projectTasks = [], isPending: tasksPending, isError: tasksError } =
     useProjectTasks(selected?.id ?? null);
-  const setTaskDone = useSetTaskDone();
+  const { data: todayData } = useTodayTasks(today);
   const moveToToday = useMoveTaskToToday();
   const createTask = useCreateTask();
+  const deleteTask = useDeleteTask();
+  const restoreTask = useRestoreTask();
   const { data: deletedProjects = [] } = useDeletedProjects();
   const restoreProject = useRestoreProject();
   const permanentDeleteProject = usePermanentDeleteProject();
+
+  const taskRowEls = useRef(new Map<string, HTMLLIElement>());
+  const taskPrevTops = useRef(new Map<string, number>());
+  const taskFlipAnims = useRef(new Map<string, Animation>());
+
+  useLayoutEffect(() => {
+    const tops = new Map<string, number>();
+    for (const [id, el] of taskRowEls.current) tops.set(id, el.offsetTop);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const task of projectTasks) {
+        const el = taskRowEls.current.get(task.id);
+        const prev = taskPrevTops.current.get(task.id);
+        const next = tops.get(task.id);
+        if (!el || prev === undefined || next === undefined) continue;
+        const dy = prev - next;
+        if (Math.abs(dy) < 12) continue;
+        taskFlipAnims.current.get(task.id)?.cancel();
+        const down = dy < 0;
+        el.style.zIndex = down ? "0" : "2";
+        const anim = el.animate(
+          down
+            ? [
+                { transform: `translateY(${dy}px) scale(1)`, opacity: 1 },
+                { transform: `translateY(${dy * 0.45}px) scale(0.96)`, opacity: 0.55, offset: 0.55 },
+                { transform: "translateY(0) scale(1)", opacity: 1 },
+              ]
+            : [
+                { transform: `translateY(${dy}px) scale(1.03)`, opacity: 1 },
+                { transform: "translateY(0) scale(1)", opacity: 1 },
+              ],
+          { duration: FLIP_MS, easing: FLIP_EASING },
+        );
+        taskFlipAnims.current.set(task.id, anim);
+        anim.onfinish = () => {
+          el.style.zIndex = "";
+          taskFlipAnims.current.delete(task.id);
+        };
+      }
+    }
+    taskPrevTops.current = tops;
+  });
+
+  function toTaskWithProject(task: Task): TaskWithProject {
+    return {
+      ...task,
+      projectName: selected?.name ?? null,
+      projectCategory: selected?.category ?? null,
+    };
+  }
+
+  const viewingTask = useMemo(() => {
+    if (!viewingTaskId) return null;
+    const found = projectTasks.find((t) => t.id === viewingTaskId);
+    return found ? toTaskWithProject(found) : null;
+  }, [viewingTaskId, projectTasks, selected?.name, selected?.category]);
+
+  function openTaskEdit(task: TaskWithProject): void {
+    setEditingTask(task);
+    setTaskDialogOpen(true);
+  }
+
+  function handleTaskDialogOpenChange(open: boolean): void {
+    setTaskDialogOpen(open);
+    if (!open) setEditingTask(null);
+  }
+
+  function handleDeleteTask(task: Task): void {
+    deleteTask.mutate(task.id, {
+      onSuccess: () =>
+        toastWithUndo("Tugas dihapus", task.title, () => restoreTask.mutateAsync(task.id)),
+      onError: () => toast.error("Gagal menghapus tugas"),
+    });
+  }
+
+  const isCurrentMit = editingTask
+    ? (todayData?.mits.some((t) => t.id === editingTask.id) ?? false)
+    : false;
 
   function openCreate(): void {
     setEditingProject(null);
@@ -350,47 +598,22 @@ export function ProjectsPage() {
                 ) : (
                   <ul className="mt-2 flex flex-col divide-y divide-sand/70">
                     {projectTasks.map((task, i) => (
-                      <li
+                      <ProjectTaskRow
                         key={task.id}
-                        style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-                        className="task-row-in flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 transition-colors hover:bg-sand/30"
-                      >
-                        <RoundCheckbox
-                          checked={task.isDone}
-                          disabled={setTaskDone.isPending}
-                          aria-label={`Tandai selesai: ${task.title}`}
-                          onCheckedChange={(done) => setTaskDone.mutate({ id: task.id, done })}
-                        />
-                        <span
-                          data-done={task.isDone}
-                          className={cn(
-                            "task-strike min-w-40 flex-1 truncate text-sm text-forest",
-                            task.isDone && "text-forest-muted",
-                          )}
-                          title={task.title}
-                        >
-                          {task.title}
-                        </span>
-                        <Badge
-                          variant={task.priority === "MIT" ? "high" : task.priority === "Reguler" ? "med" : "category"}
-                        >
-                          {task.priority}
-                        </Badge>
-                        <span className="text-xs tabular-nums text-forest-muted">
-                          {task.dueDate ?? "Tanpa tenggat"}
-                        </span>
-                        {!task.isDone && task.dueDate !== today ? (
-                          <Button
-                            variant="soft"
-                            disabled={moveToToday.isPending}
-                            onClick={() => moveToToday.mutate({ id: task.id, today })}
-                          >
-                            Angkat ke Hari Ini
-                          </Button>
-                        ) : !task.isDone && task.dueDate === today ? (
-                          <span className="text-xs text-forest-muted">Hari ini</span>
-                        ) : null}
-                      </li>
+                        task={task}
+                        index={i}
+                        today={today}
+                        onSelect={(t) => setViewingTaskId(t.id)}
+                        onEdit={(t) => openTaskEdit(toTaskWithProject(t))}
+                        onDelete={handleDeleteTask}
+                        onMoveToToday={(t) => moveToToday.mutate({ id: t.id, today })}
+                        movePending={moveToToday.isPending}
+                        deletePending={deleteTask.isPending}
+                        rowRef={(el) => {
+                          if (el) taskRowEls.current.set(task.id, el);
+                          else taskRowEls.current.delete(task.id);
+                        }}
+                      />
                     ))}
                   </ul>
                 )}
@@ -409,6 +632,24 @@ export function ProjectsPage() {
         open={dialogOpen}
         onOpenChange={handleDialogOpenChange}
         project={editingProject}
+      />
+
+      <TaskDetailDialog
+        task={viewingTask}
+        today={today}
+        onOpenChange={(open) => {
+          if (!open) setViewingTaskId(null);
+        }}
+        onEdit={openTaskEdit}
+      />
+
+      <TaskDialog
+        open={taskDialogOpen}
+        onOpenChange={handleTaskDialogOpenChange}
+        task={editingTask}
+        today={today}
+        mitCount={todayData?.mits.length ?? 0}
+        isCurrentMit={isCurrentMit}
       />
 
       <div className="flex justify-end pt-2">

@@ -6,9 +6,10 @@ export interface MitListProps {
   tasks: TaskWithProject[];
   today: LocalDate;
   onEdit: (task: TaskWithProject) => void;
+  onSelect?: (task: TaskWithProject) => void;
 }
 
-export function MitList({ tasks, today, onEdit }: MitListProps) {
+export function MitList({ tasks, today, onEdit, onSelect }: MitListProps) {
   return (
     <section className="flex flex-col gap-2">
       <SectionHeader
@@ -25,7 +26,7 @@ export function MitList({ tasks, today, onEdit }: MitListProps) {
           const task = tasks[i];
           if (task) {
             return (
-              <TaskRow key={task.id} task={task} variant="mit" today={today} onEdit={onEdit} />
+              <TaskRow key={task.id} task={task} variant="mit" today={today} onEdit={onEdit} onSelect={onSelect} />
             );
           }
           return (
