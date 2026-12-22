@@ -61,9 +61,9 @@ export function useAgyQuotaQuery() {
   });
 }
 
-export function useAgyBurnRateQuery(hoursBack = 168) {
+export function useAgyBurnRateQuery(hoursBack?: number | null) {
   return useQuery({
-    queryKey: ["agy-quota-snapshots", hoursBack],
+    queryKey: ["agy-quota-snapshots", hoursBack ?? "all"],
     queryFn: () => listAgyQuotaSnapshots(hoursBack),
   });
 }

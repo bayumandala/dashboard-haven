@@ -161,24 +161,33 @@ export async function recordAgyQuotaSnapshots(
   }
 
   const cutoffIso = new Date(nowMs - RETENTION_DAYS * DAY_MS).toISOString();
-  await db.execute("DELETE FROM agy_quota_snapshots WHERE recorded_at < $1", [cutoffIso]);
+  await db.execute(
+    "DELETE FROM agy_quota_snapshots WHERE recorded_at < $1 AND lower(window_label) != 'weekly'",
+    [cutoffIso],
+  );
 
   return inserted;
 }
 
 export async function listAgyQuotaSnapshots(
-  hoursBack = 168,
+  hoursBack?: number | null,
 ): Promise<AgyQuotaSnapshot[]> {
-  const safeHoursBack =
-    Number.isFinite(hoursBack) && hoursBack > 0 ? hoursBack : 168;
   const db = await getDb();
-  const sinceIso = new Date(Date.now() - safeHoursBack * HOUR_MS).toISOString();
+  if (hoursBack != null && Number.isFinite(hoursBack) && hoursBack > 0) {
+    const sinceIso = new Date(Date.now() - hoursBack * HOUR_MS).toISOString();
+    const rows = await db.select<QuotaRow[]>(
+      `SELECT id, model_group, window_label, remaining_pct, reset_at, recorded_at
+       FROM agy_quota_snapshots
+       WHERE recorded_at >= $1
+       ORDER BY recorded_at ASC, id ASC`,
+      [sinceIso],
+    );
+    return rows.map(mapQuotaRow);
+  }
   const rows = await db.select<QuotaRow[]>(
     `SELECT id, model_group, window_label, remaining_pct, reset_at, recorded_at
      FROM agy_quota_snapshots
-     WHERE recorded_at >= $1
      ORDER BY recorded_at ASC, id ASC`,
-    [sinceIso],
   );
   return rows.map(mapQuotaRow);
 }
