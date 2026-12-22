@@ -26,7 +26,7 @@ export function AgentPage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const quota = useAgyQuotaQuery();
-  const burnRate = useAgyBurnRateQuery(168);
+  const burnRate = useAgyBurnRateQuery();
   const openCodeStats = useOpenCodeStatsQuery(openCodeDays);
   const activityHeatmap = useAgentActivityHeatmapQuery();
 
@@ -116,6 +116,7 @@ export function AgentPage() {
         <DriftColumn index={0} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[2fr_4fr_4fr]">
           <AgyQuotaCompactCard
             items={quota.data ?? []}
+            dataUpdatedAt={quota.dataUpdatedAt}
             isLoading={quota.isLoading}
             isFetching={quota.isFetching}
             isError={quota.isError}
