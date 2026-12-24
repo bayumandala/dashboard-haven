@@ -3,13 +3,20 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { invalidate } from "../../app/queryClient";
 import { closeDb, initDb } from "../../db/client";
 import { getSetting, setSetting } from "../../db/repos/settingsRepo";
-import { nowIso, todayLocal } from "../../lib/dates";
+import { nowIso, toLocalDate, todayLocal } from "../../lib/dates";
 import type { AppPaths, BackupResult } from "../../types/ipc";
 
 export type BackupOutcome =
   | { status: "ok"; path: string; removed: string[] }
   | { status: "not_configured" }
   | { status: "error"; code: string; message: string };
+
+export function formatLastBackup(at: string): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  const day = toLocalDate(date);
+  return day === todayLocal() ? `hari ini ${time}` : `${day} ${time}`;
+}
 
 export function backupErrorMessage(code: string): string {
   const [base, ...rest] = code.split(":");

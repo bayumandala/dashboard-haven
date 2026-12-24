@@ -34,7 +34,10 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+base64 = "0.22"
 keyring = { version = "3", features = ["windows-native"] }
+rand = "0.8"
+sha2 = "0.10"
 
 
 # Shrink target/debug by skipping debug symbols for dependencies

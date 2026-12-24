@@ -225,7 +225,7 @@ async fn check_integrity(path: &Path) -> Result<(), String> {
     result
 }
 
-async fn vacuum_into_file(source: &Path, dest: &Path) -> Result<(), String> {
+pub(crate) async fn vacuum_into_file(source: &Path, dest: &Path) -> Result<(), String> {
     let options = SqliteConnectOptions::new()
         .filename(source)
         .create_if_missing(false);

@@ -21,12 +21,25 @@ Prinsip utama: **mayoritas logika UI, state management, dan CRUD berjalan di Typ
 | **Grafik (Milestone 3)** | `recharts` (atau Chart.js ringan) | Dipasang hanya saat masuk Milestone 3 (Tab Analytics) agar bundle awal tetap ramping. |
 
 ### Batas Tanggung Jawab Kode Rust Kustom (Minimalis)
-Kode Rust di `src-tauri/src/` hanya menangani 5 hal spesifik:
+Kode Rust di `src-tauri/src/` menangani integrasi desktop berikut.
 1. **System Tray & Window Lifecycle:** Close-to-tray (`X` menyembunyikan jendela), klik kiri toggle show/hide, tooltip status timer dinamis, dan menu klik kanan (`Open Dashboard`, `Pause/Resume Timer`, `Quit`).
 2. **Background Timer Coordinator:** Menjaga akurasi hitung mundur saat WebView2 tersembunyi di tray (anti-throttling) dan memicu event selesai sesi.
 3. **SQLite Snapshot & Restore Aman:** Command `backup_database(dest_dir)` menggunakan SQLite `VACUUM INTO` + rotasi 7 hari, serta `restore_database(src_path)` dengan gerbang validasi `PRAGMA integrity_check`.
 4. **Silent Outlook COM Bridge:** Menjalankan skrip PowerShell mini secara senyap (`CREATE_NO_WINDOW = 0x08000000`, paksa stdout `UTF-8`) untuk tarik Inbox 48 jam & membuka email asli via `EntryID`.
 5. **Windows Credential Manager:** Menyimpan/membaca/menghapus BYOK API key (opsional) menggunakan crate `keyring` agar kunci API tidak pernah tersimpan *plaintext* di SQLite.
+6. **Sinkronisasi Google Drive:** OAuth desktop, kredensial sesi di Windows Credential Manager, dan snapshot data Haven per akun.
+
+### Setup login Google untuk Haven desktop
+
+1. Buat proyek Google Cloud `Haven` di akun Google kedua dan aktifkan **Google Drive API**. Paket Standard Tier cukup untuk penggunaan awal.
+2. Di **Google Auth Platform**, atur **Branding** dan **Audience**. Pakai **External / Testing** selama pengembangan, lalu tambahkan akun Google yang akan dipakai untuk mencoba Haven sebagai **Test user**.
+3. Pada **Data Access**, konfigurasikan scope OpenID, email, dan `https://www.googleapis.com/auth/drive.appdata`. Di **Clients**, buat OAuth client **Desktop app** dan unduh JSON-nya.
+4. Di perangkat Windows yang akan mencoba Haven, simpan berkas itu sebagai `%LOCALAPPDATA%\com.haven.app\google-oauth.json`. Panel **Google Drive** di ikon awan menampilkan lokasi yang dicari Haven. Untuk build yang menyertakan konfigurasi, set `HAVEN_GOOGLE_CLIENT_ID` dan `HAVEN_GOOGLE_CLIENT_SECRET` di lingkungan build. Simpan berkas kredensial di luar repositori.
+5. Mulai ulang Haven jika berkas konfigurasi ditambahkan saat aplikasi sedang berjalan. Buka panel **Google Drive** dan pilih **Masuk dengan Google**. Centang opsi salin data lokal jika ingin mengisi profil baru dari perangkat ini. Masuk dengan akun yang sama di perangkat berikutnya dan pilih versi Drive untuk pemulihan pertama.
+
+Haven menyimpan task, proyek, habit, log habit dan belajar, catatan cepat, review, serta riwayat fokus sebagai snapshot JSON berversi di folder aplikasi Drive. Snapshot dibatasi hingga 5 MB. Path lokal, timer aktif, kredensial, serta cache email dan kalender tetap di perangkat. Jika perangkat dan Drive sama-sama berubah, riwayat Drive dipertahankan dan Haven membuat cadangan SQLite lokal di folder `pre-drive-sync` sebelum menerapkan versi Drive. Profil lokal dibuka kembali saat pengguna keluar dari Google.
+
+Dalam mode **External / Testing**, refresh token dengan scope Drive berlaku tujuh hari. Profil Google tetap dapat dibuka secara offline dan akun yang sama bisa dihubungkan kembali dari panel.
 
 ---
 

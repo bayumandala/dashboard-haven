@@ -3,6 +3,10 @@ mod agent_telemetry;
 mod ai_summary;
 mod backup;
 mod git_projects;
+#[cfg(windows)]
+mod google_sync;
+#[cfg(windows)]
+mod google_sync_snapshot;
 mod opencode_stats;
 mod outlook;
 mod paths;
@@ -31,6 +35,8 @@ pub fn run() {
         .manage(timer::TimerState::default())
         .manage(opencode_stats::OpenCodeStatsCache::default())
         .setup(|app| {
+            #[cfg(windows)]
+            google_sync::load_profile(app.handle())?;
             let _ = paths::db_path(app.handle())?;
             tray::build(app.handle())?;
             shortcut::register(app.handle());
@@ -50,6 +56,14 @@ pub fn run() {
             secrets::set_ai_api_key,
             secrets::has_ai_api_key,
             secrets::delete_ai_api_key,
+            #[cfg(windows)]
+            google_sync::google_sync_status,
+            #[cfg(windows)]
+            google_sync::google_sign_in,
+            #[cfg(windows)]
+            google_sync::google_sign_out,
+            #[cfg(windows)]
+            google_sync::google_sync_now,
             ai_summary::summarize_masked_email,
             opencode_stats::get_opencode_daily_stats,
             git_projects::get_git_repos_status,

@@ -6,24 +6,16 @@ import { Button } from "../../components/ui/Button";
 import { getSetting } from "../../db/repos/settingsRepo";
 import { listSyncSources, syncAllSources } from "../../integrations/syncRegistry";
 import type { SyncSourceStatus } from "../../types/integrations";
-import { toLocalDate, todayLocal } from "../../lib/dates";
 import {
   backupErrorMessage,
   chooseBackupDir,
+  formatLastBackup,
   runBackup,
 } from "./backupService";
 import { exportAllToJson } from "./exportJson";
+import { GoogleSyncSection } from "./GoogleSyncSection";
 
-export function formatLastBackup(at: string): string {
-  const d = new Date(at);
-  const time = d.toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return toLocalDate(d) === todayLocal()
-    ? `hari ini ${time}`
-    : `${toLocalDate(d)} ${time}`;
-}
+export { formatLastBackup } from "./backupService";
 
 function sourceStatusText(status: SyncSourceStatus): string {
   switch (status.state) {
@@ -144,6 +136,7 @@ export function SyncHubPopover() {
 
   return (
     <div className="flex flex-col gap-4">
+      <GoogleSyncSection />
       <section aria-label="External Sync">
         <h3 className="mb-2 font-display text-sm font-semibold text-forest">
           External Sync

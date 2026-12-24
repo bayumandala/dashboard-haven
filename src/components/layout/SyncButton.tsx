@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/Tooltip";
 import { IconButton } from "../ui/IconButton";
 import { SyncHubPopover } from "../../features/sync/SyncHubPopover";
+import { useGoogleProgress } from "../../features/sync/googleSync";
 import { getSetting } from "../../db/repos/settingsRepo";
 import { listSyncSources } from "../../integrations/syncRegistry";
 import { todayLocal } from "../../lib/dates";
@@ -15,6 +16,7 @@ import type { SyncSourceStatus } from "../../types/integrations";
 
 export function SyncButton() {
   const [open, setOpen] = useState(false);
+  const { data: google } = useGoogleProgress();
   const { data: backupDir } = useQuery({
     queryKey: qk.setting("backup.dir"),
     queryFn: () => getSetting("backup.dir"),
@@ -34,7 +36,7 @@ export function SyncButton() {
       Promise.all(listSyncSources().map((s) => s.getStatus())),
   });
   const sources: SyncSourceStatus[] = sourceStatuses ?? [];
-  const indicator = syncHubIndicator(
+  const indicator = google?.error || google?.result?.kind === "conflict" ? "warning" : syncHubIndicator(
     {
       backupDirSet: Boolean(backupDir),
       lastBackupStatus: lastStatus ?? null,
@@ -72,7 +74,7 @@ export function SyncButton() {
         </IconButton>
         </TooltipTrigger>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--width-popover-sync)]">
+      <PopoverContent className="max-h-[75dvh] w-[var(--width-popover-sync)] overflow-y-auto">
         <SyncHubPopover />
       </PopoverContent>
     </Popover>
