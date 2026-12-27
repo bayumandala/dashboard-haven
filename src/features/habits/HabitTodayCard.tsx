@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -24,6 +25,7 @@ export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayC
   const { data: streaks } = useHabitStreaks(today);
   const [managerOpen, setManagerOpen] = useState(false);
 
+  const completed = habits?.filter(h => h.completedToday).length ?? 0;
   const current = routineBlock(new Date());
   const sorted = habits ? sortByRoutine(habits, current) : [];
 
@@ -36,7 +38,8 @@ export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayC
       )}
     >
       <div className="mb-3 flex shrink-0 items-center gap-2">
-        <h2 className="flex-1 font-display text-sm font-semibold text-forest">Habit Hari Ini</h2>
+        <h2 className="flex-1 font-display text-sm font-semibold text-forest">Kebiasaan hari ini</h2>
+        {!!habits?.length && <span className="text-xs tabular-nums" aria-live="polite">{completed}/{habits.length}</span>}
         <span title="Konsistensi 30 hari vs target mingguan">
           <Badge variant="category">
             {consistency !== null && consistency !== undefined ? `${consistency}%` : "-"}
@@ -47,7 +50,7 @@ export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayC
       {habitsError ? (
         <p className="text-sm text-danger">Gagal memuat daftar habit.</p>
       ) : habits === undefined ? (
-        <p className="text-sm text-forest-muted">Memuat habit…</p>
+        <PanelSkeleton shape="list" label="Memuat kebiasaan…"/>
       ) : habits.length === 0 ? (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-forest-muted">Belum ada habit</p>
@@ -57,6 +60,7 @@ export function HabitTodayCard({ today: todayProp, shrunk = false }: HabitTodayC
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto lg:-mr-3 lg:pr-1 lg:[scrollbar-gutter:stable]">
+          {completed === sorted.length && <p className="text-xs font-semibold text-sage-strong">Semua kebiasaan hari ini selesai.</p>}
           {sorted.map((habit) => (
             <HabitRow key={habit.id} habit={habit} today={today} streak={streaks?.[habit.id] ?? 0} />
           ))}

@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -79,7 +80,7 @@ export function QuotaCard({ intervalLabel = "60s" }: { intervalLabel?: string })
       />
 
       {isLoading && sortedItems.length === 0 ? (
-        <p className="text-xs text-forest-muted">Memuat kuota…</p>
+        <PanelSkeleton shape="summary" label="Memuat kuota…"/>
       ) : isError && sortedItems.length === 0 ? (
         <p className="text-xs text-forest-muted">Kuota tidak tersedia</p>
       ) : (

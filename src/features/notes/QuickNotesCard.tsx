@@ -1,3 +1,6 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
+import { Pin } from "lucide-react";
+import { useWorkspace } from "../../stores/workspace";
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +64,7 @@ export interface QuickNotesCardProps {
 }
 
 export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
+  const pinned = useWorkspace(s => s.pinned);
   const { data: savedNotes, isPending, isError } = useQuery({
     queryKey: qk.setting(LIST_KEY),
     queryFn: loadNotes,
@@ -70,6 +74,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
   const [editing, setEditing] = useState<QuickNote | null>(null);
   const [editingSaved, setEditingSaved] = useState(false);
   const [editorMinHeight, setEditorMinHeight] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const notesRef = useRef<QuickNote[]>([]);
   const editingRef = useRef<QuickNote | null>(null);
@@ -88,6 +93,8 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
       if (notesRef.current === list) setSaveError(false);
     } catch {
       if (notesRef.current === list) setSaveError(true);
+    } finally {
+      if (notesRef.current === list) setSaving(false);
     }
   }
 
@@ -100,6 +107,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
     notesRef.current = next;
     setNotes(next);
     setSaveError(false);
+    setSaving(true);
     saveDebounced(next);
   }
 
@@ -155,13 +163,14 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
       )}
     >
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <h2 className="font-display text-sm font-semibold text-forest">Catatan Kecil</h2>
+        <h2 className="font-display text-sm font-semibold text-forest">Catatan kecil</h2>
         <div className="flex shrink-0 items-center gap-2">
           {saveError ? (
             <p role="alert" className="text-xs text-danger">
-              Gagal menyimpan
+              Gagal menyimpan <button className="underline" onClick={() => void persist(notesRef.current)}>Coba lagi</button>
             </p>
           ) : null}
+          {editing && !saveError && <span role="status" className="text-xs text-forest-muted">{saving ? "Menyimpan…" : editingSaved ? "Tersimpan" : ""}</span>}
           {editing && editingSaved ? (
             <button
               type="button"
@@ -177,7 +186,7 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
       </div>
 
       {isPending ? (
-        <p className="text-sm text-forest-muted">Memuat catatan…</p>
+        <PanelSkeleton shape="notes" label="Memuat catatan…"/>
       ) : isError ? (
         <p className="text-sm text-danger">Gagal memuat catatan kecil.</p>
       ) : editing ? (
@@ -228,8 +237,12 @@ export function QuickNotesCard({ onEditingChange }: QuickNotesCardProps) {
             {notes.length === 0 ? (
               <li className="px-1 py-2 text-sm text-forest-muted">Belum ada catatan.</li>
             ) : (
-              notes.map((note, i) => (
-                <li key={note.id} className="border-b border-sand last:border-b-0">
+              [...notes].sort((a,b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id))).map((note, i) => (
+                <li key={note.id} className="flex items-center border-b border-sand last:border-b-0">
+                  <button type="button" className="grid size-8 shrink-0 place-items-center rounded-lg hover:bg-sand" aria-label={pinned.includes(note.id) ? "Lepaskan sematan" : "Sematkan catatan"} aria-pressed={pinned.includes(note.id)}
+                    onClick={() => useWorkspace.setState({pinned: pinned.includes(note.id) ? pinned.filter(id => id !== note.id) : [...pinned,note.id]})}>
+                    <Pin size={14} fill={pinned.includes(note.id) ? "currentColor" : "none"}/>
+                  </button>
                   <button
                     type="button"
                     onClick={() => openNote(note)}

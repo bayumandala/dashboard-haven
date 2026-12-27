@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
@@ -68,7 +69,7 @@ export function HabitsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold text-forest">Habits</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Kebiasaan</h1>
         <Button variant="primary" onClick={() => setManagerOpen(true)}>
           <SlidersHorizontal size={14} aria-hidden />
           Kelola Habit
@@ -108,11 +109,11 @@ export function HabitsPage() {
 
       <Card compact className="flex flex-col gap-3">
         <SectionHeader
-          title="Matriks Habit Mingguan"
+          title="Kebiasaan minggu ini"
           right={<Badge variant="category">{habits.length} habit</Badge>}
         />
         {isPending ? (
-          <p className="text-sm text-forest-muted">Memuat habit…</p>
+          <PanelSkeleton shape="calendar" label="Memuat kebiasaan…"/>
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat habit.</p>
         ) : habits.length === 0 ? (

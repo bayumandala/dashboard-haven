@@ -27,7 +27,7 @@ export interface SegmentedControlProps<T extends string> {
 /**
  * Kontrol segmented bergaya Home (TabNav & ProjectsPanel):
  * pill aktif `#1E252E` meluncur elastis dengan kurva `--ease-haven`,
- * hover pill `bg-sand/60`, patuh `prefers-reduced-motion` dan navigasi panah keyboard.
+ * hover pill `bg-sage-mist`, patuh `prefers-reduced-motion` dan navigasi panah keyboard.
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -154,7 +154,7 @@ export function SegmentedControl<T extends string>({
       {hoverPill && hoverPill.index !== activeIndex ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute z-0 rounded-full bg-sand/60"
+          className="pointer-events-none absolute z-0 rounded-full bg-sage-mist"
           style={{
             left: hoverPill.left,
             width: hoverPill.width,
@@ -166,7 +166,7 @@ export function SegmentedControl<T extends string>({
       {pill ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute z-0 rounded-full bg-[#1E252E] motion-reduce:transition-none"
+          className="pointer-events-none absolute z-0 rounded-full bg-sage-soft motion-reduce:transition-none"
           style={{
             left: pill.left,
             right: pill.right,
@@ -207,7 +207,7 @@ export function SegmentedControl<T extends string>({
                   ? "min-h-9 sm:min-h-7 px-3 text-xs"
                   : "min-h-10 sm:min-h-8 px-3 text-sm",
               active
-                ? "font-medium text-[#F7F5F0]"
+                ? "font-semibold text-forest"
                 : "text-forest-muted hover:text-forest",
             )}
           >

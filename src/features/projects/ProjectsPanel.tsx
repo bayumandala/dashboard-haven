@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import {
   useEffect,
   useRef,
@@ -160,7 +161,7 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
     >
       <div className="shrink-0 flex flex-col gap-1.5">
         <SectionHeader
-          title="Proyek Aktif"
+          title="Proyek aktif"
           right={
             <Tooltip>
               <TooltipTrigger asChild>
@@ -168,9 +169,9 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
                   type="button"
                   onClick={openCreate}
                   aria-label="Tambah proyek"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
                 >
-                  <Plus size={11} aria-hidden />
+                  <Plus size={16} aria-hidden />
                 </button>
               </TooltipTrigger>
               <TooltipContent>Tambah proyek</TooltipContent>
@@ -188,7 +189,7 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
       </div>
 
       {isPending ? (
-        <p className="text-sm text-forest-muted">Memuat proyek aktif…</p>
+        <PanelSkeleton shape="projects" label="Memuat proyek aktif…"/>
       ) : isError || !data ? (
         <p className="text-sm text-danger">Gagal memuat proyek aktif.</p>
       ) : data.length === 0 ? (
@@ -218,11 +219,13 @@ export function ProjectsPanel({ today }: ProjectsPanelProps) {
               today={today}
               onEdit={openEdit}
               onAddStep={openAddStep}
+              moveUp={i > 0 ? () => reorderProjects.mutate(swapProjectIds(data.map(p => p.id),project.id,data[i-1].id)) : undefined}
+              moveDown={i < data.length - 1 ? () => reorderProjects.mutate(swapProjectIds(data.map(p => p.id),project.id,data[i+1].id)) : undefined}
               isDragging={draggingId === project.id}
               isDragOver={dragOverId === project.id}
               onPointerDown={(e) => handleCardPointerDown(project.id, e)}
               onClickCapture={handleCardClickCapture}
-              style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
+              style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
             />
           ))}
         </div>

@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "../../components/ui/Card";
@@ -12,7 +13,7 @@ const PAD_Y = 8;
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 const RESET_CLUSTER_TOLERANCE_MS = 12 * 3_600_000;
-const SERIES_COLORS = ["var(--color-sage-strong)", "var(--color-warn-strong)"] as const;
+const SERIES_COLORS = ["var(--color-sage-strong)", "var(--color-forest)"] as const;
 const EMPTY_MESSAGE =
   "Menunggu snapshot kuota untuk menampilkan tren burn rate.";
 
@@ -207,6 +208,7 @@ export function AgyBurnRateChart({
   }, [periods, selectedPeriodKey]);
 
   const activePeriod = activeIndex >= 0 ? periods[activeIndex] : null;
+  const lastReading = activePeriod?.points[activePeriod.points.length - 1];
   const canPrev = activeIndex > 0;
   const canNext = activeIndex >= 0 && activeIndex < periods.length - 1;
 
@@ -245,9 +247,7 @@ export function AgyBurnRateChart({
     );
   } else if (isLoading && snapshots.length === 0) {
     chart = (
-      <p className="flex flex-1 items-center justify-center text-center text-xs text-forest-muted">
-        Memuat tren burn rate…
-      </p>
+      <PanelSkeleton shape="chart" label="Memuat tren pemakaian kuota…"/>
     );
   } else if (!activePeriod) {
     chart = (
@@ -383,9 +383,9 @@ export function AgyBurnRateChart({
         className="flex-wrap gap-y-1"
         title={
           <span className="inline-flex min-w-0 items-baseline gap-1.5">
-            <span className="shrink-0">Burn Rate</span>
+            <span className="shrink-0">Pemakaian kuota</span>
             <span className="min-w-0 truncate font-sans text-[11px] font-normal text-forest-muted">
-              · Gemini
+              · Gemini{lastReading && ` · Sisa ${Math.round(lastReading.remainingPct)}%`}
             </span>
           </span>
         }
@@ -399,7 +399,7 @@ export function AgyBurnRateChart({
                     onClick={handlePrev}
                     disabled={!canPrev}
                     aria-label="Pekan sebelumnya"
-                    className="pressable inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-40"
+                    className="pressable inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft size={12} aria-hidden />
                   </button>
@@ -425,7 +425,7 @@ export function AgyBurnRateChart({
                     onClick={handleNext}
                     disabled={!canNext}
                     aria-label="Pekan berikutnya"
-                    className="pressable inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-40"
+                    className="pressable inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronRight size={12} aria-hidden />
                   </button>

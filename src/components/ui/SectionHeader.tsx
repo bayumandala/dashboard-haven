@@ -10,8 +10,8 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({ title, right, className, titleClassName }: SectionHeaderProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-2", className)}>
-      <h2 className={cn("font-display font-semibold text-forest", titleClassName ?? "text-sm")}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
+      <h2 className={cn("font-display font-semibold text-forest", titleClassName ?? "text-base")}>
         {title}
       </h2>
       {right}

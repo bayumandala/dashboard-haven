@@ -36,6 +36,7 @@ export function SyncButton() {
       Promise.all(listSyncSources().map((s) => s.getStatus())),
   });
   const sources: SyncSourceStatus[] = sourceStatuses ?? [];
+  const latest = Math.max(0, ...sources.map(s => s.lastSyncedAt ? Date.parse(s.lastSyncedAt) || 0 : 0));
   const indicator = google?.error || google?.result?.kind === "conflict" ? "warning" : syncHubIndicator(
     {
       backupDirSet: Boolean(backupDir),
@@ -78,7 +79,7 @@ export function SyncButton() {
         <SyncHubPopover />
       </PopoverContent>
     </Popover>
-    <TooltipContent side="bottom">Sinkronisasi dan keamanan data</TooltipContent>
+    <TooltipContent side="bottom">Sinkronisasi dan keamanan data{latest > 0 && ` · Terakhir ${new Date(latest).toLocaleString("id-ID")}`}</TooltipContent>
     </Tooltip>
   );
 }

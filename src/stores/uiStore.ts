@@ -17,6 +17,9 @@ export interface UiState {
   activeTab: TabId;
   navDirection: NavDirection;
   focusMode: boolean;
+  deep: boolean;
+  extraPanel: boolean;
+  setFocus: (mode: "normal" | "focus" | "deep") => void;
   settingsOpen: boolean;
   settingsSection: SettingsSectionId | null;
   selectedDate: LocalDate;
@@ -37,6 +40,9 @@ export const useUiStore = create<UiState>((set) => ({
   activeTab: "home",
   navDirection: 0,
   focusMode: false,
+  deep: false,
+  extraPanel: false,
+  setFocus: (mode) => set({ focusMode: mode !== "normal", deep: mode === "deep" }),
   settingsOpen: false,
   settingsSection: null,
   selectedDate: todayLocal(),
@@ -55,7 +61,7 @@ export const useUiStore = create<UiState>((set) => ({
   setSelectedDate: (d) => set({ selectedDate: d }),
   setTab: (id) =>
     set((s) => ({ activeTab: id, navDirection: directionBetween(s.activeTab, id) })),
-  toggleFocusMode: () => set((s) => ({ focusMode: !s.focusMode })),
+  toggleFocusMode: () => set((s) => ({ focusMode: !s.focusMode, deep: false })),
   openSettings: (section) =>
     set((s) => ({ settingsOpen: true, settingsSection: section ?? s.settingsSection })),
   closeSettings: () => set({ settingsOpen: false }),

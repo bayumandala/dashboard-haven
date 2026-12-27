@@ -16,6 +16,7 @@ export interface InboxTasksProps {
 }
 
 export function InboxTasks({ tasks, today, onEdit, onSelect }: InboxTasksProps) {
+  const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<ID>>(() => new Set());
   const moveToToday = useMoveTaskToToday();
@@ -127,7 +128,7 @@ export function InboxTasks({ tasks, today, onEdit, onSelect }: InboxTasksProps) 
               </div>
             ) : null}
             <div className="inbox-scroll flex max-h-[220px] flex-col overflow-y-scroll pr-1 sm:max-h-[160px]">
-              {tasks.map((task, i) => (
+              {(expanded || visibleSelectedIds.length ? tasks : tasks.slice(0, 3)).map((task, i) => (
                 <TaskRow
                   key={task.id}
                   task={task}
@@ -138,10 +139,11 @@ export function InboxTasks({ tasks, today, onEdit, onSelect }: InboxTasksProps) 
                   selected={selectedIds.has(task.id)}
                   onSelectedChange={(checked) => toggleSelect(task.id, checked)}
                   className={open ? "task-row-in" : undefined}
-                  style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
+                  style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                 />
               ))}
             </div>
+            {tasks.length > 3 && !visibleSelectedIds.length && <button className="min-h-9 text-sm text-sage-strong" onClick={() => setExpanded(!expanded)}>{expanded ? "Ringkas" : `Lihat semua (${tasks.length})`}</button>}
           </div>
         )}
       </Collapsible>

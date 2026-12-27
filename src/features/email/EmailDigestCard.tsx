@@ -1,3 +1,5 @@
+import { useWorkspace } from "../../stores/workspace";
+import { MailOpen as ReadIcon, Mail as UnreadIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -326,18 +328,21 @@ export function EmailDigestCard({ digest, today, extraActions, onAiSummary, styl
   }
 
   const isTaskCreated = digest.triageStatus === "task_created";
+  const localRead = useWorkspace(s => s.readEmails.includes(digest.id));
+  const read = digest.unread == null ? localRead : !digest.unread;
   const receivedLabel = formatReceived(digest.receivedAt, today);
   const senderLabel = digest.senderName || digest.senderEmail || "";
 
   return (
     <article
       style={style}
-      className="email-row-in flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-sand bg-cream p-3"
+      data-read={read}
+      className="email-row-in flex flex-col gap-1.5 border-b border-sand px-1 py-3 last:border-0 hover:bg-sand-soft/50"
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={cn(
-            "inline-flex h-[14px] shrink-0 items-center rounded-full px-1.5 text-[9px] leading-none font-medium",
+            "inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-xs leading-none font-medium",
             CATEGORY_BADGE[digest.category],
           )}
         >
@@ -345,27 +350,37 @@ export function EmailDigestCard({ digest, today, extraActions, onAiSummary, styl
         </span>
         <span
           title={senderLabel ? `${senderLabel} · ${digest.subject}` : digest.subject}
-          className="flex min-w-0 flex-1 items-baseline gap-1.5"
+          className="flex min-w-32 flex-1 flex-col gap-0.5"
         >
           {senderLabel ? (
             <>
-              <span className="max-w-[45%] min-w-0 truncate text-xs leading-5 font-medium text-forest-muted">
-                {senderLabel}
+              <span className="max-w-full min-w-0 truncate text-xs leading-5 font-medium text-forest-muted">
+                <strong className="font-semibold text-forest">{senderLabel}</strong>
               </span>
-              <span aria-hidden className="shrink-0 text-sm leading-5 text-forest-muted">
+              <span aria-hidden className="hidden">
                 ·
               </span>
             </>
           ) : null}
-          <span className="min-w-0 flex-1 truncate text-base leading-5 font-bold text-forest">
+          <span className="line-clamp-2 w-full break-words text-sm leading-5 font-medium text-forest">
             {digest.subject}
           </span>
         </span>
+        {digest.unread != null ? <span role="img" className="text-sage-strong" aria-label={read ? "Dibaca di Outlook" : "Belum dibaca di Outlook"} title={read ? "Dibaca di Outlook saat sinkronisasi terakhir" : "Belum dibaca di Outlook saat sinkronisasi terakhir"}>
+          {read ? <ReadIcon size={15}/> : <UnreadIcon size={15}/>}
+        </span> : <button type="button" aria-pressed={read} aria-label={read ? "Tandai belum dibaca di Haven" : "Tandai dibaca di Haven"}
+          title={read ? "Tandai belum dibaca di Haven" : "Tandai dibaca di Haven"}
+          className="grid size-8 place-items-center rounded-lg text-sage-strong hover:bg-sage-mist"
+          onClick={() => useWorkspace.setState(s => ({
+            readEmails: read ? s.readEmails.filter(id => id !== digest.id) : [digest.id, ...s.readEmails].slice(0, 2000)
+          }))}>
+          {read ? <ReadIcon size={15}/> : <UnreadIcon size={15}/>}
+        </button>}
         {receivedLabel ? (
-          <span className="shrink-0 text-xs text-forest-muted">{receivedLabel}</span>
+          <span className="ml-auto shrink-0 text-xs tabular-nums text-forest-muted">{receivedLabel}</span>
         ) : null}
         {digest.threadCount > 1 ? (
-          <span className="inline-flex h-[14px] shrink-0 items-center rounded-full bg-sand px-1.5 text-[9px] leading-none text-forest-muted">
+          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-sand px-1.5 text-xs leading-none text-forest-muted">
             {digest.threadCount} pesan
           </span>
         ) : null}
@@ -381,7 +396,7 @@ export function EmailDigestCard({ digest, today, extraActions, onAiSummary, styl
               type="button"
               aria-label={`Aksi email: ${digest.subject}`}
               aria-haspopup="menu"
-              className="pressable relative inline-flex h-[14px] w-8 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest"
+              className="pressable relative inline-flex h-5 w-8 shrink-0 items-center justify-center rounded-full text-forest-muted transition-colors hover:bg-sand/60 hover:text-forest"
             >
               <MoreHorizontal size={18} aria-hidden className="shrink-0" />
             </button>

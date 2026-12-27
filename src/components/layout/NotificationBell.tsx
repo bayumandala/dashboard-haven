@@ -24,7 +24,9 @@ export function NotificationBell() {
   const setSupportingOpen = useUiStore((s) => s.setSupportingOpen);
   const [open, setOpen] = useState(false);
 
-  const activeAlerts = alerts.filter((a) => !dismissedIds.has(a.id));
+  const { snooze, snoozedUntil } = useReminderStore();
+  const activeAlerts = alerts.filter(a => !dismissedIds.has(a.id) && (snoozedUntil[a.id] ?? 0) <= Date.now())
+    .sort((a,b) => (a.minutesLeft ?? Infinity) - (b.minutesLeft ?? Infinity));
   const counts = data ?? { overdue: 0, dueThisWeek: 0, actionEmails: 0, riskyProjects: 0 };
   const extraAlertCount = activeAlerts.filter((a) => a.kind !== "task_overdue").length;
   const badge = counts.overdue + counts.actionEmails + extraAlertCount;
@@ -103,13 +105,18 @@ export function NotificationBell() {
                       <p className="truncate text-xs font-semibold text-forest" title={alert.title}>
                         {alert.title}
                       </p>
-                      <p className="text-[11px] text-forest-muted">{alert.detail}</p>
+                      <p className="text-xs text-forest-muted">{alert.detail}</p>
                     </button>
+                    {(alert.minutesLeft ?? Infinity) > 1 && <select value="" aria-label={`Tunda pengingat ${alert.title}`} className="min-h-9 max-w-24 rounded-lg bg-sand-soft px-1 text-xs"
+                      onChange={e => { if (e.target.value) snooze(alert.id, Number(e.target.value)); }}>
+                      <option value="" disabled>Tunda</option>
+                      {[1,5,10,15,30,60].filter(n => n < (alert.minutesLeft ?? Infinity)).map(n => <option key={n} value={n}>{n} menit</option>)}
+                    </select>}
                     <button
                       type="button"
                       aria-label={`Tutup pengingat: ${alert.title}`}
                       onClick={() => dismissAlert(alert.id)}
-                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-forest-muted hover:bg-sand/70 hover:text-forest"
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-forest-muted hover:bg-sand/70 hover:text-forest"
                     >
                       <X size={12} aria-hidden />
                     </button>

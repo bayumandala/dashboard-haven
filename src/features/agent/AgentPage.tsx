@@ -110,9 +110,9 @@ export function AgentPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] p-3 lg:h-[calc(100dvh-var(--topbar-h))] lg:overflow-y-auto">
-      <h1 className="sr-only">AI Agent</h1>
-      <div className="grid gap-3 lg:h-full lg:min-h-[640px] lg:grid-rows-[minmax(160px,26fr)_minmax(256px,42fr)_minmax(190px,32fr)]">
+    <div className="mx-auto w-full max-w-[1600px] p-3 sm:p-4 lg:h-[calc(100dvh-var(--topbar-h))] lg:overflow-y-auto">
+      <h1 className="sr-only">Agen AI</h1>
+      <div className="grid gap-4 lg:h-full lg:min-h-[640px] lg:grid-rows-[minmax(160px,26fr)_minmax(256px,42fr)_minmax(190px,32fr)]">
         <DriftColumn index={0} total={3} className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[2fr_4fr_4fr]">
           <AgyQuotaCompactCard
             items={quota.data ?? []}

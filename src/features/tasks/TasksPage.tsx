@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -131,19 +132,12 @@ function TasksPageRow({
           onCheckedChange={handleCheckedChange}
         />
       </span>
-      <span
-        className={cn(
-          "min-w-40 flex-1 truncate text-sm text-forest",
-          effectiveDone && "text-forest-muted",
-        )}
-        title={task.title}
-      >
-        <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
-          {task.title}
-        </span>
-      </span>
-      <Badge variant={PRIORITY_BADGE[task.priority]}>{task.priority}</Badge>
-      <Badge variant={IMPORTANCE_BADGE[task.importance]}>{task.importance}</Badge>
+      <button type="button" title={task.title} className={cn("min-w-32 flex-1 text-left text-base font-medium leading-snug", effectiveDone && "text-forest-muted line-through")}
+        onClick={e => { e.stopPropagation(); onSelect(task); }}>
+        <span className="line-clamp-2 break-words">{task.title}</span>
+      </button>
+      <Badge variant={PRIORITY_BADGE[task.priority]}>{task.priority === "MIT" ? "Utama" : task.priority}</Badge>
+      <Badge variant={IMPORTANCE_BADGE[task.importance]}>{task.importance === "High" ? "Tinggi" : task.importance === "Med" ? "Sedang" : "Rendah"}</Badge>
       {showOverdue ? (
         <span
           className={cn(
@@ -328,18 +322,18 @@ export function TasksPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold text-forest">Tasks</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Tugas</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus size={15} aria-hidden />
-          Tugas Baru
+          Tugas baru
         </Button>
       </div>
 
       {inboxTasks.length > 0 ? (
         <Card compact className="flex flex-col gap-3">
           <SectionHeader
-            title="Inbox Triage"
-            right={<Badge variant="category">{inboxTasks.length} menunggu triage</Badge>}
+            title="Pilah Inbox"
+            right={<Badge variant="category">{inboxTasks.length} belum dipilah</Badge>}
           />
           <ul className="flex flex-col gap-2">
             {inboxTasks.map((task, i) => (
@@ -349,9 +343,7 @@ export function TasksPage() {
                 onClick={() => openDetail(task)}
                 className="task-row-in flex cursor-pointer flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-sand/40 px-2.5 py-1.5 transition-colors hover:bg-sand/60"
               >
-                <span className="min-w-40 flex-1 truncate text-sm text-forest" title={task.title}>
-                  {task.title}
-                </span>
+                <button type="button" className="min-w-32 flex-1 truncate text-left text-base text-forest" title={task.title}>{task.title}</button>
                 <Button
                   variant="soft"
                   disabled={promote.isPending}
@@ -360,7 +352,7 @@ export function TasksPage() {
                     promote.mutate({ id: task.id, today });
                   }}
                 >
-                  Jadikan MIT
+                  Jadikan prioritas
                 </Button>
                 <Button
                   variant="soft"
@@ -477,11 +469,15 @@ export function TasksPage() {
 
       <Card compact className="flex flex-col gap-3">
         <SectionHeader
-          title="Semua Tugas"
-          right={<Badge variant="category">{sortedTasks.length} tugas</Badge>}
+          title="Semua tugas"
+          right={<div className="flex items-center gap-3">
+            {(search || priority !== "ALL" || status !== "all" || projectId !== "ALL") &&
+              <button className="text-sm text-sage-strong hover:underline" onClick={() => {setSearch(""); setPriority("ALL"); setStatus("all"); setProjectId("ALL");}}>Hapus filter</button>}
+            <Badge variant="category">{sortedTasks.length} tugas</Badge>
+          </div>}
         />
         {isPending ? (
-          <p className="text-sm text-forest-muted">Memuat tugas…</p>
+          <PanelSkeleton shape="list" label="Memuat tugas…"/>
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat tugas.</p>
         ) : sortedTasks.length === 0 ? (
@@ -491,8 +487,12 @@ export function TasksPage() {
             description="Tidak ada tugas yang cocok dengan filter."
           />
         ) : (
-          <ul className="flex flex-col divide-y divide-sand/70">
-            {sortedTasks.map((task, i) => (
+          [false, true].map(done => {
+              const rows = sortedTasks.filter(task => task.isDone === done);
+              return rows.length ? <section className="mt-3" key={String(done)}>
+                <h3 className="text-xs text-forest-muted">{done ? "Selesai" : "Aktif"} · {rows.length}</h3>
+                <ul className="flex flex-col divide-y divide-sand/70">
+            {rows.map((task, i) => (
               <TasksPageRow
                 key={task.id}
                 task={task}
@@ -509,6 +509,8 @@ export function TasksPage() {
               />
             ))}
           </ul>
+              </section> : null;
+            })
         )}
       </Card>
 

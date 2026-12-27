@@ -314,7 +314,7 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
             key={animTick}
             className={cn(
               "block h-full w-full rounded-[var(--radius-day)] transition-colors duration-200",
-              selectedDate === today ? "bg-sage-strong" : "bg-[#1E252E]",
+              selectedDate === today ? "rounded-full bg-sage" : "bg-sage-mist ring-1 ring-inset ring-forest",
               monthDirection === 1 && "month-wave-next",
               monthDirection === -1 && "month-wave-prev",
               isRapid && "month-wave-rapid",
@@ -376,9 +376,9 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
                     className={cn(
                       "cal-date-btn relative z-20 flex aspect-square max-h-11 sm:max-h-8 w-full min-w-0 items-center justify-center rounded-[var(--radius-day)] bg-transparent text-xs transition-[color,background-color,border-color,transform] duration-200 active:scale-95 active:duration-[80ms] motion-reduce:transition-none motion-reduce:active:scale-100",
                       isSelected
-                        ? "text-[#F7F5F0] font-semibold"
+                        ? "text-forest font-bold"
                         : !isToday && "cal-cell",
-                      !isSelected && isToday && "border-2 border-sage-strong bg-sage-soft/35 font-extrabold text-forest ease-out",
+                      !isSelected && isToday && "rounded-full border border-sage-strong bg-sage font-extrabold text-forest ease-out",
                       isToday && "today-pop",
                       !cell.inMonth && !isSelected && !isToday && "text-forest-muted",
                     )}
@@ -394,7 +394,7 @@ export function MiniCalendar({ today: todayProp }: { today?: LocalDate }) {
                             key={i}
                             className={cn(
                               "size-1 rounded-full",
-                              isSelected ? "bg-[#F7F5F0]" : EVENT_SOURCE_DOT_CLASS[source],
+                              EVENT_SOURCE_DOT_CLASS[source],
                             )}
                           />
                         ))}

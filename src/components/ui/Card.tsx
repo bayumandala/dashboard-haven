@@ -33,6 +33,7 @@ export function Card({
 
   return (
     <div
+      data-card={compact ? "compact" : "regular"}
       ref={setRef}
       style={style}
       onClick={onClick}

@@ -13,9 +13,9 @@ function truncateLabel(label: string, max = 18): string {
 }
 
 const MODE_OPTIONS: readonly { id: PomodoroMode; line1: string; line2?: string }[] = [
-  { id: "pomodoro", line1: "Focus" },
-  { id: "short_break", line1: "Short", line2: "Break" },
-  { id: "long_break", line1: "Long", line2: "Break" },
+  { id: "pomodoro", line1: "Fokus" },
+  { id: "short_break", line1: "Jeda", line2: "singkat" },
+  { id: "long_break", line1: "Jeda", line2: "panjang" },
 ];
 
 const MODE_THEME: Record<PomodoroMode, { timer: string; button: string }> = {
@@ -33,7 +33,7 @@ const MODE_THEME: Record<PomodoroMode, { timer: string; button: string }> = {
   },
 };
 
-export function TimerPill() {
+export function TimerPill({ expanded = false, task }: { expanded?: boolean; task?: { id: string; title: string } } = {}) {
   const status = useTimerStore((s) => s.status);
   const label = useTimerStore((s) => s.label);
   const plannedMinutes = useTimerStore((s) => s.plannedMinutes);
@@ -44,6 +44,7 @@ export function TimerPill() {
   const start = useTimerStore((s) => s.start);
   const pause = useTimerStore((s) => s.pause);
   const resume = useTimerStore((s) => s.resume);
+  const stop = useTimerStore(s => s.stop);
   const reset = useTimerStore((s) => s.reset);
   const setMode = useTimerStore((s) => s.setMode);
 
@@ -101,17 +102,17 @@ export function TimerPill() {
 
   const modeDefaultLabel =
     mode === "short_break"
-      ? "Short Break"
+      ? "Jeda singkat"
       : mode === "long_break"
-        ? "Long Break"
+        ? "Jeda panjang"
         : "Sesi fokus";
 
   function handlePrimaryAction(): void {
     if (status === "idle") {
       primeAudio();
       void start({
-        taskId: null,
-        label: modeDefaultLabel,
+        taskId: mode === "pomodoro" ? task?.id ?? null : null,
+        label: mode === "pomodoro" ? task?.title ?? modeDefaultLabel : modeDefaultLabel,
         minutes: activeMinutes,
         mode,
       });
@@ -141,13 +142,24 @@ export function TimerPill() {
     tabRefs.current[nextIndex]?.focus();
   }
 
+  const progress = Math.max(0, Math.min(100, 100 - displayMs / Math.max(1, activeMinutes * 600)));
+  if (expanded) return <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4">
+    <span className="text-sm text-forest-muted">{status === "idle" ? modeDefaultLabel : label}</span>
+    <span role="timer" className="font-display text-6xl font-bold tracking-tight tabular-nums">{formatMMSS(displayMs)}</span>
+    <div className="haven-progress w-full"><div style={{width: progress + "%"}}/></div>
+    <div className="flex gap-3">
+      <button className="rounded-xl bg-sage px-5 py-3 font-semibold" onClick={handlePrimaryAction}>{status === "running" ? "Jeda" : status === "paused" ? "Lanjut" : "Mulai"}</button>
+      {status !== "idle" && <button className="rounded-xl bg-sand-soft px-4" onClick={() => void stop()}>Akhiri sesi</button>}
+    </div>
+  </div>;
   return (
     <span aria-live="off">
       <Tooltip>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <TooltipTrigger asChild>
-          <button type="button" className={pillClass} aria-label={accessibleLabel}>
+          <button type="button" className={cn(pillClass, "relative overflow-hidden")} aria-label={accessibleLabel}>
+            <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-current opacity-60" style={{width: progress + "%"}}/>
             {status === "paused" ? (
               <Pause size={16} aria-hidden />
             ) : (
@@ -155,7 +167,7 @@ export function TimerPill() {
             )}
             <span className="tabular-nums">{formatMMSS(displayMs)}</span>
             {status !== "idle" && label ? (
-              <span className="max-w-32 truncate">{truncateLabel(label)}</span>
+              <span className="hidden max-w-24 truncate 2xl:inline">{truncateLabel(label)}</span>
             ) : null}
           </button>
           </TooltipTrigger>
@@ -221,7 +233,7 @@ export function TimerPill() {
                   MODE_THEME[mode].button,
                 )}
               >
-                {status === "running" ? "Pause" : status === "paused" ? "Lanjut" : "Start"}
+                {status === "running" ? "Jeda" : status === "paused" ? "Lanjut" : "Mulai"}
               </button>
               <button
                 type="button"

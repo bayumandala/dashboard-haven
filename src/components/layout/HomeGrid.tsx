@@ -7,11 +7,13 @@ export function HomeGrid(props: {
   extra?: ReactNode;
   right: ReactNode;
   focus: boolean;
+  expanded?: boolean;
 }) {
   const { left, center, extra, right, focus } = props;
   return (
-    <div className="home-grid" data-focus={focus}>
-      <section className="home-side" aria-label="Kalender & Agenda">
+    <div className="home-grid" data-focus={focus} data-extra={props.expanded}
+      data-left={!!left} data-projects={!!extra} data-right={!!right}>
+      <section className="home-side home-left" aria-label="Kolom kiri">
         <DriftColumn index={0} total={4} className="h-full">
           {left}
         </DriftColumn>
@@ -28,7 +30,7 @@ export function HomeGrid(props: {
           {extra}
         </DriftColumn>
       </section>
-      <section className="home-side" aria-label="Hub, Habit & Review">
+      <section className="home-side home-right" aria-label="Kolom kanan">
         <DriftColumn index={3} total={4} className="h-full">
           {right}
         </DriftColumn>

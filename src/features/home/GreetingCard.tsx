@@ -35,7 +35,7 @@ import {
   type SavedLocation,
   type WeatherCondition,
 } from "../../lib/greetingWeather";
-import { GreetingScene, isGreetingSceneDark } from "./GreetingScene";
+import { GreetingScene } from "./GreetingScene";
 
 const USER_DISPLAY_NAME = "Bayu!";
 
@@ -101,7 +101,7 @@ export function GreetingCard() {
   const activeWeather: WeatherCondition =
     isAuto && weatherQuery.data ? weatherQuery.data.condition : prefs.manualWeather;
 
-  const darkScene = isGreetingSceneDark(timeOfDay, activeWeather);
+
   const WeatherIcon = WEATHER_ICONS[activeWeather];
   const greeting = getGreetingText(timeOfDay);
   const weatherLabel = getWeatherLabel(activeWeather);
@@ -197,13 +197,20 @@ export function GreetingCard() {
       <PopoverTrigger asChild>
         <button
           type="button"
+          data-time={timeOfDay}
           aria-label={`${greeting}, cuaca ${weatherLabel}. Klik untuk atur lokasi dan cuaca.`}
           className={cn(
-            "group pressable relative flex h-[128px] w-full shrink-0 flex-row justify-between gap-2 overflow-hidden rounded-[var(--radius-card)] border border-sand p-3.5 text-left shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-overlay)]",
-            darkScene ? "text-cream" : "text-forest",
+            "group pressable relative flex h-[128px] w-full shrink-0 flex-row justify-between gap-2 overflow-hidden rounded-[var(--radius-card)] border border-sand p-3.5 text-left shadow-[var(--shadow-card)] transition-shadow hover:border-sage-strong",
+            "greeting-paper text-forest",
           )}
         >
           <GreetingScene timeOfDay={timeOfDay} weather={activeWeather} />
+          <svg aria-hidden="true" className="botanical absolute bottom-0 right-7 h-28 opacity-10" viewBox="0 0 105 110" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <path d="M90 112 Q37 76 43 12 M69 94 Q39 87 17 56 M53 70 Q70 62 79 33"/>
+            {[ [43,32,-18], [46,54,-58], [57,67,62], [36,78,-78], [65,91,32], [78,42,16] ].map(([x,y,a],i) =>
+              <path key={i} transform={`translate(${x} ${y}) rotate(${a})`} fill="currentColor" d="M0 0 Q-16 -14 0 -30 Q12 -14 0 0Z"/>)}
+            {now.getMonth() >= 9 || now.getMonth() < 3 ? <g fill="currentColor"><circle cx="77" cy="52" r="5"/><circle cx="87" cy="49" r="4"/><circle cx="85" cy="60" r="4"/></g> : <path d="M48 59 Q9 56 15 25 Q40 32 48 59Z"/>}
+          </svg>
 
           <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between">
             <div className="flex flex-col">
@@ -226,7 +233,7 @@ export function GreetingCard() {
               <div
                 className={cn(
                   "flex items-center gap-1 truncate text-xs",
-                  darkScene ? "text-cream/85" : "text-forest/85",
+                  "text-forest/90",
                 )}
               >
                 <MapPin size={11} aria-hidden className="shrink-0" />
@@ -241,7 +248,7 @@ export function GreetingCard() {
             <span
               className={cn(
                 "mb-1.5 text-xs font-medium",
-                darkScene ? "text-cream/85" : "text-forest/85",
+                "text-forest/90",
               )}
             >
               {shortDate}

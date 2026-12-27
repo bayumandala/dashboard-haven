@@ -66,9 +66,9 @@ function ToggleButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "pressable inline-flex min-h-9 items-center justify-center rounded-full border px-2.5 py-0.5 text-[11px] leading-tight transition-colors duration-150 lg:min-h-6",
+        "pressable inline-flex min-h-9 items-center justify-center rounded-full border px-2.5 py-0.5 text-xs leading-tight transition-colors duration-150 lg:min-h-6",
         active
-          ? "border-[#1E252E] bg-[#1E252E] font-medium text-[#F7F5F0]"
+          ? "border-sage-strong bg-sage-soft font-semibold text-forest"
           : "border-sand bg-cream text-forest-muted hover:bg-sand/60 hover:text-forest",
       )}
     >
@@ -78,13 +78,13 @@ function ToggleButton({
 }
 
 const TH_CLASS =
-  "sticky top-0 z-10 bg-cream px-2 py-1 text-left text-[10px] font-semibold text-forest-muted";
+  "sticky top-0 z-10 bg-cream px-2 py-1 text-left text-xs font-semibold text-forest-muted";
 const TD_CLASS = "px-2 py-1 align-top";
 
 function LogTable({ rows }: { rows: ParsedLogRow[] }) {
   return (
     <div className="overflow-x-auto">
-    <table className="w-full border-collapse text-left text-[11px]">
+    <table className="w-full border-collapse text-left text-xs">
       <thead>
         <tr>
           <th scope="col" className={cn(TH_CLASS, "w-8")}>
@@ -105,7 +105,7 @@ function LogTable({ rows }: { rows: ParsedLogRow[] }) {
             <td className={cn(TD_CLASS, "whitespace-nowrap")}>
               <StateBadge tone={TAG_TONES[row.tag]}>{row.tag}</StateBadge>
             </td>
-            <td className={cn(TD_CLASS, "font-mono text-[11px] break-words text-forest")}>
+            <td className={cn(TD_CLASS, "font-mono text-xs break-words text-forest")}>
               {row.message}
             </td>
           </tr>
@@ -119,7 +119,7 @@ function LogTable({ rows }: { rows: ParsedLogRow[] }) {
 function HistoryTable({ rows }: { rows: TaskRunRow[] }) {
   return (
     <div className="overflow-x-auto">
-    <table className="w-full border-collapse text-left text-[11px]">
+    <table className="w-full border-collapse text-left text-xs">
       <thead>
         <tr>
           <th scope="col" className={TH_CLASS}>
@@ -263,7 +263,7 @@ export function AgentLogPanel({
     ) : rawLines.length === 0 ? (
       <p className="p-3 text-xs text-forest-muted">{logEmptyMessage}</p>
     ) : (
-      <pre className="p-2.5 font-mono text-[11px] leading-relaxed text-forest whitespace-pre-wrap break-words">
+      <pre className="p-2.5 font-mono text-xs leading-relaxed text-forest whitespace-pre-wrap break-words">
         {rawLines.join("\n")}
       </pre>
     );
@@ -278,7 +278,7 @@ export function AgentLogPanel({
                 <Badge
               variant={logSource === "live_stream" ? "category" : "med"}
               className={cn(
-                "text-[10px]",
+                "text-xs",
                 logSource === "live_stream" && "font-mono",
                 logSource === "none" && "text-forest-muted",
               )}
@@ -307,7 +307,7 @@ export function AgentLogPanel({
               type="button"
               onClick={() => void copyLogs()}
               disabled={rawLines.length === 0}
-              className="pressable inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--color-control-border)] bg-cream px-2.5 py-0.5 text-[11px] leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-6"
+              className="pressable inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--color-control-border)] bg-cream px-2.5 py-0.5 text-xs leading-tight text-forest transition-colors duration-150 hover:bg-sand/60 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-6"
             >
               {copied ? "Tersalin" : "Copy"}
             </button>
@@ -358,7 +358,7 @@ export function AgentHistoryPanel({
         title="Riwayat task"
         right={
           selectedDate ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-sand bg-cream px-2 py-0.5 text-[10px] text-forest-muted">
+            <span className="inline-flex items-center gap-1 rounded-full border border-sand bg-cream px-2 py-0.5 text-xs text-forest-muted">
               <span className="tabular-nums">Filter: {selectedDate}</span>
               <button
                 type="button"

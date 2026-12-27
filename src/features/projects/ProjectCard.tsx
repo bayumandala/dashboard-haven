@@ -25,6 +25,8 @@ export interface ProjectCardProps {
   today: LocalDate;
   onEdit: (project: ProjectCardData) => void;
   onAddStep: (project: ProjectCardData) => void;
+  moveUp?: () => void;
+  moveDown?: () => void;
   isDragging?: boolean;
   isDragOver?: boolean;
   onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
@@ -37,6 +39,7 @@ export function ProjectCard({
   today,
   onEdit,
   onAddStep,
+  moveUp, moveDown,
   isDragging,
   isDragOver,
   onPointerDown,
@@ -55,12 +58,16 @@ export function ProjectCard({
       onPointerDown={onPointerDown}
       onClickCapture={onClickCapture}
       style={style}
-      className={cn("email-row-in shrink-0", isDragging && "select-none")}
+      className={cn("project-entry email-row-in shrink-0", isDragging && "select-none")}
     >
+    {(moveUp || moveDown) && <div className="project-order" onPointerDown={e => e.stopPropagation()}>
+      <button type="button" disabled={!moveUp} onClick={moveUp} aria-label={`Naikkan proyek ${project.name}`}>Naik</button>
+      <button type="button" disabled={!moveDown} onClick={moveDown} aria-label={`Turunkan proyek ${project.name}`}>Turun</button>
+    </div>}
     {/* Ring inset: ring luar biasa terpotong tepi scrollport daftar proyek. */}
     <Card
       className={cn(
-        "flex min-w-0 flex-col gap-2 pt-3 pb-1.5 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
+        "flex min-w-0 flex-col gap-2 rounded-none border-0 border-b px-1 pt-2 pb-3 shadow-none cursor-grab active:cursor-grabbing transition-[opacity,box-shadow,transform]",
         isDragging && "scale-[0.98] opacity-60",
         isDragOver && "inset-ring-[3px] inset-ring-sage bg-sage-soft/20",
       )}
@@ -73,7 +80,7 @@ export function ProjectCard({
       >
         <div className="flex min-w-0 w-full items-center gap-1.5">
           <GripVertical size={15} aria-hidden className="shrink-0 text-forest-muted" />
-          <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest">
+          <span className="min-w-0 flex-1 line-clamp-2 font-display text-base font-semibold text-forest">
             {project.name}
           </span>
         </div>
@@ -104,7 +111,7 @@ export function ProjectCard({
 
       <div className="flex min-w-0 items-center gap-2">
         <div
-          className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-sand"
+          className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-sand"
           role="progressbar"
           aria-label="Progres proyek"
           aria-valuenow={clampedPct}
@@ -130,13 +137,13 @@ export function ProjectCard({
         <p className="truncate text-sm italic text-forest-muted">{project.blockerNote}</p>
       ) : null}
 
-      <div className="-mx-4 border-t border-sand" />
+      <div className="hidden" />
 
       {/* -mt-1: teks ter-center di baris setinggi tombol 32px, jarak visualnya ke garis disamakan dengan progress bar ke garis. */}
       {next ? (
         <div className="-mt-1 flex min-w-0 items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-xs text-forest" title={next.title}>
-            Next: {next.title}
+            Berikutnya · {next.title}
           </span>
           {next.dueDate === today ? (
             <button

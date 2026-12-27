@@ -12,7 +12,7 @@ export function TextField({ label, error, id, className, labelClassName, ...prop
   const inputId = id ?? generatedId;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className={cn("text-sm text-forest", labelClassName ?? "font-medium")}>
+      <label htmlFor={inputId} className={cn("text-sm text-forest", labelClassName ?? "font-semibold")}>
         {label}
       </label>
       <input

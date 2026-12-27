@@ -43,7 +43,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
       await upsert.mutateAsync({ adjustmentNote: note, closedAt: nowIso() });
       const res = await runBackup();
       if (res.status === "ok") {
-        toast.success("Hari ditutup. Snapshot tersimpan.");
+        toast.success("Hari ini sudah tercatat. Snapshot tersimpan.");
       } else if (res.status === "not_configured") {
         toast.success("Hari ditutup. Atur folder backup lewat ikon awan.");
       } else {
@@ -60,7 +60,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Selesaikan Hari"
+      title="Selesaikan hari"
       description="Putuskan sisa tugas hari ini, lalu tulis penyesuaian untuk besok."
     >
       <div className="flex flex-col gap-4">
@@ -120,7 +120,7 @@ export function CloseDayDialog({ open, onOpenChange, today }: CloseDayDialogProp
           <span className="text-sm font-medium text-forest">
             Catatan penyesuaian untuk besok (1 kalimat)
           </span>
-          <textarea
+          <textarea style={{minHeight: 128, lineHeight: 1.65}}
             value={note}
             maxLength={280}
             rows={3}

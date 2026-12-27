@@ -27,6 +27,7 @@ export interface TaskDialogProps {
   today: LocalDate;
   mitCount?: number;
   isCurrentMit?: boolean;
+  initialMit?: boolean;
 }
 
 type TaskErrors = Partial<Record<"title" | "priority" | "estMinutes", string>>;
@@ -47,7 +48,7 @@ function Segmented<T extends string>({
   const labelId = useId();
   return (
     <div className="flex flex-col gap-1">
-      <span id={labelId} className="text-sm font-extrabold text-forest">{label}</span>
+      <span id={labelId} className="text-sm font-semibold text-forest">{label}</span>
       <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="flex gap-1">
         {options.map((option) => (
           <button
@@ -62,7 +63,7 @@ function Segmented<T extends string>({
                 : "border-[var(--color-control-border)] bg-cream text-forest-muted hover:bg-sand/60",
             )}
           >
-            {option}
+            {option === "High" ? "Tinggi" : option === "Med" ? "Sedang" : option === "Low" ? "Rendah" : option === "MIT" ? "Utama" : option === "Inbox" ? "Masuk" : option}
           </button>
         ))}
       </div>
@@ -77,6 +78,7 @@ export function TaskDialog({
   today,
   mitCount = 0,
   isCurrentMit = false,
+  initialMit = false,
 }: TaskDialogProps) {
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
@@ -96,13 +98,13 @@ export function TaskDialog({
     if (!open) return;
     setErrors({});
     setTitle(task?.title ?? "");
-    setPriority(task?.priority ?? "Reguler");
+    setPriority(task?.priority ?? (initialMit ? "MIT" : "Reguler"));
     setImportance(task?.importance ?? "Med");
     setEstMinutes(String(task?.estMinutes ?? 30));
     setDate(task?.dueDate ?? today);
     setProjectId(task?.projectId ?? "");
     setFolderPath(task?.folderPath ?? "");
-  }, [open, task, today]);
+  }, [open, task, today, initialMit]);
 
   async function handlePickFolder(): Promise<void> {
     try {
@@ -131,11 +133,15 @@ export function TaskDialog({
     if (!Number.isInteger(est) || est < 5 || est > 480 || est % 5 !== 0) {
       nextErrors.estMinutes = "Estimasi harus 5-480 menit, kelipatan 5.";
     }
-    if (priority === "MIT" && !isCurrentMit && mitCount >= 3) {
+    if (priority === "MIT" && (!date || date === today) && !isCurrentMit && mitCount >= 3) {
       nextErrors.priority = MIT_FULL_MESSAGE;
     }
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      const form = e.currentTarget;
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"], [aria-describedby="task-priority-error"] button')?.focus());
+      return;
+    }
 
     const trimmedFolder = folderPath.trim() || null;
     const patch: TaskPatch = {
@@ -183,7 +189,7 @@ export function TaskDialog({
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <TextField
           label="Judul*"
-          labelClassName="font-extrabold"
+          labelClassName="font-semibold"
           aria-required="true"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -212,7 +218,7 @@ export function TaskDialog({
         <div className="grid grid-cols-2 gap-3">
           <TextField
             label="Estimasi (menit)"
-            labelClassName="font-extrabold"
+            labelClassName="font-semibold"
             type="number"
             min={5}
             max={480}
@@ -223,14 +229,14 @@ export function TaskDialog({
           />
           <TextField
             label="Tanggal"
-            labelClassName="font-extrabold"
+            labelClassName="font-semibold"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-extrabold text-forest">Proyek</span>
+          <span className="text-sm font-semibold text-forest">Proyek</span>
           <Listbox
             value={projectId}
             options={[
@@ -245,7 +251,7 @@ export function TaskDialog({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="task-folder-path" className="text-sm font-extrabold text-forest">
+          <label htmlFor="task-folder-path" className="text-sm font-semibold text-forest">
             Lokasi Folder (opsional)
           </label>
           <div className="flex items-center gap-2">
@@ -264,13 +270,13 @@ export function TaskDialog({
           </div>
         </div>
         <div className="mt-1 flex items-center justify-end gap-2">
-          <Button type="button" variant="ghost" className="font-sans font-extrabold" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" className="font-sans font-semibold" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
           <Button
             type="submit"
             variant="primary"
-            className="font-sans font-extrabold"
+            className="font-sans font-semibold"
             disabled={updateTask.isPending || createTask.isPending}
           >
             {isEdit ? "Simpan Tugas" : "Tambah Tugas"}

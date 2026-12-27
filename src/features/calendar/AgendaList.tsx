@@ -1,3 +1,5 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
+import { useMinute } from "../../hooks/useMinute";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useToday } from "../../hooks/useToday";
@@ -46,14 +48,13 @@ export function AgendaList({
     onSignatureChange?.(signature);
   }, [signature, onSignatureChange]);
 
+  const now = useMinute();
   const deferredLoading = showLoading && !data;
 
   return (
     <div aria-busy={showLoading} className="min-h-[96px]">
       {deferredLoading ? (
-        <p className="px-4 py-10 text-center text-sm text-forest-muted" role="status">
-          Memuat agenda...
-        </p>
+        <PanelSkeleton shape="list" label="Memuat agenda..."/>
       ) : isError && !data ? (
         <p className="px-4 py-10 text-center text-sm text-danger">Gagal memuat agenda.</p>
       ) : (
@@ -76,16 +77,23 @@ export function AgendaList({
                       date === selectedDate && "font-semibold text-forest",
                     )}
                   >
-                    {formatLongId(date)}
+                    {date === today ? "Hari ini" : formatLongId(date)}
                   </h3>
                   <div className="flex flex-col">
-                    {events.map((event) => (
+                    {events.map((event, i) => (
+                      <div key={event.id}>
+                      {date === today && i === events.findIndex(e => !e.isAllDay && Date.parse(e.startTime) > now) &&
+                        <div className="my-2 flex items-center gap-2 text-xs font-semibold text-sage-strong">
+                          Sekarang · {new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+                          <span className="h-px flex-1 bg-sage"/>
+                        </div>}
                       <AgendaItem
-                        key={event.id}
+                        now={now}
                         event={event}
                         onEdit={onEdit}
                         onOpenExternal={onOpenExternal}
                       />
+                      </div>
                     ))}
                   </div>
                 </section>

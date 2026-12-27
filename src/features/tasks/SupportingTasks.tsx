@@ -71,7 +71,7 @@ export function SupportingTasks({ tasks, today, onAdd, onEdit, onSelect }: Suppo
       className="border-t border-sand pt-2"
       open={supportingOpen}
       onOpenChange={setSupportingOpen}
-      title={`Tugas Pendukung Hari Ini (${openCount} belum selesai)`}
+      title={`Tugas pendukung (${openCount} belum selesai)`}
       right={
         <span className="inline-flex w-11 shrink-0 items-center justify-center sm:w-8">
           <Tooltip>
@@ -80,9 +80,9 @@ export function SupportingTasks({ tasks, today, onAdd, onEdit, onSelect }: Suppo
                 type="button"
                 onClick={onAdd}
                 aria-label="Tambah tugas pendukung"
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft"
               >
-                <Plus size={11} aria-hidden />
+                <Plus size={16} aria-hidden />
               </button>
             </TooltipTrigger>
             <TooltipContent>Tambah tugas pendukung</TooltipContent>
@@ -102,7 +102,7 @@ export function SupportingTasks({ tasks, today, onAdd, onEdit, onSelect }: Suppo
                 else rowEls.current.delete(task.id);
               }}
               className={cn("relative", supportingOpen && "task-row-in")}
-              style={{ animationDelay: `${Math.min(i, 8) * 90}ms` }}
+              style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
             >
               <TaskRow task={task} variant="supporting" today={today} onEdit={onEdit} onSelect={onSelect} />
             </div>

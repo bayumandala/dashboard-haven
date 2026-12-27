@@ -6,6 +6,7 @@ import { IconButton } from "../ui/IconButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/Tooltip";
 import { TimerPill } from "../../features/timer/TimerPill";
 import { useUiStore } from "../../stores/uiStore";
+import { WorkspaceMenu } from "./WorkspaceMenu";
 import { TabNav } from "./TabNav";
 import { NotificationBell } from "./NotificationBell";
 import { SyncButton } from "./SyncButton";
@@ -15,6 +16,7 @@ function isTauriEnv(): boolean {
 }
 
 export function TopBar() {
+  const deep = useUiStore(s => s.deep && s.activeTab === "home");
   const openSettings = useUiStore((s) => s.openSettings);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -81,15 +83,18 @@ export function TopBar() {
 
   return (
     <div className="sticky top-0 z-10 bg-cream px-3 pt-3">
-      <header className="relative flex min-h-12 items-center justify-between gap-2 rounded-[var(--radius-card)] border border-sand bg-cream px-3 shadow-[var(--shadow-card)] sm:px-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <header className="haven-header relative flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-sand bg-cream px-3 shadow-[var(--shadow-card)] sm:px-4 ">
         <div className="flex shrink-0 items-center lg:justify-self-start">
           <img src={headerHaven} alt="Haven" className="h-8 w-auto object-contain" />
         </div>
         <div className="lg:justify-self-center">
-          <TabNav />
+          {deep ? <span className="text-sm font-semibold text-sage-strong">Fokus mendalam</span> : <TabNav />}
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:justify-self-end">
-          <TimerPill />
+          <WorkspaceMenu />
+          {!deep && <TimerPill />}
+          {!deep && <>
+          <span className="mx-1 h-5 w-px bg-sand" aria-hidden />
           <Tooltip>
             <TooltipTrigger asChild>
               <IconButton
@@ -101,7 +106,7 @@ export function TopBar() {
               </IconButton>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              {isFullscreen ? "Keluar Full Screen" : "Full Screen"}
+              {isFullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
             </TooltipContent>
           </Tooltip>
           <NotificationBell />
@@ -114,6 +119,7 @@ export function TopBar() {
             </TooltipTrigger>
             <TooltipContent side="bottom">Pengaturan</TooltipContent>
           </Tooltip>
+          </>}
         </div>
       </header>
     </div>

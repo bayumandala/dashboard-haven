@@ -1,11 +1,12 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
 
-export type ButtonVariant = "primary" | "soft" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "soft" | "outline" | "ghost" | "danger";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-sage text-forest hover:bg-sage/90 active:bg-sage/80 rounded-[var(--radius-control)] min-h-11 sm:min-h-9 sm:h-9 px-3",
-  soft: "bg-sage-soft/60 text-forest hover:bg-sage-soft/80 active:bg-sage-soft rounded-[var(--radius-control)] min-h-11 sm:min-h-9 sm:h-9 px-3",
+  outline: "border border-control-border hover:bg-sage-mist rounded-[var(--radius-control)] min-h-11 sm:min-h-9 px-3",
+  soft: "bg-sand-soft text-forest hover:bg-sand active:bg-sand rounded-[var(--radius-control)] min-h-11 sm:min-h-9 sm:h-9 px-3",
   ghost: "hover:bg-sand/60 active:bg-sand text-forest-muted hover:text-forest rounded-[var(--radius-control)] min-h-11 sm:min-h-9 sm:h-9 px-3",
   danger: "bg-danger-soft text-danger hover:bg-danger-soft/80 active:bg-danger-soft/70 rounded-[var(--radius-control)] min-h-11 sm:min-h-9 sm:h-9 px-3",
 };

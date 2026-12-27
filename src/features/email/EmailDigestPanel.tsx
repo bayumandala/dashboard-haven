@@ -1,3 +1,5 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
+import { useWorkspace } from "../../stores/workspace";
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -24,7 +26,11 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
   const [category, setCategory] = useState<EmailCategory | "Semua">("Action");
   const [activeAiDigest, setActiveAiDigest] = useState<EmailDigest | null>(null);
   const filterRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { data, isPending, isError } = useEmailDigests(category);
+  const { data, isPending, isError, refetch } = useEmailDigests(category);
+  const readEmails = useWorkspace(s => s.readEmails);
+  const unread = data?.filter(d => d.unread === true).length ?? 0;
+  const localUnread = data?.filter(d => d.unread == null && !readEmails.includes(d.id)).length ?? 0;
+  const [compact, setCompact] = useState(false);
   const syncNow = useEmailSyncNow();
 
   const { data: sourceStatuses } = useQuery({
@@ -127,13 +133,14 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
   );
 
   return (
-    <div id="email-digest-panel" className="flex min-h-0 flex-1 flex-col">
+    <div id="email-digest-panel" data-compact={compact} className="flex min-h-0 flex-1 flex-col">
       <Card compact className="flex min-h-0 flex-1 flex-col gap-3">
         <SectionHeader
           className="shrink-0"
-          title="Rangkuman Email"
+          title={unread ? `Email · ${unread} belum dibaca di Outlook` : localUnread ? `Email · ${localUnread} belum dibaca di Haven` : "Rangkuman email"}
           right={
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <button type="button" aria-pressed={compact} className="min-h-8 px-1 text-xs text-forest-muted hover:underline" onClick={() => setCompact(!compact)}>{compact ? "Perluas" : "Ringkas"}</button>
               <div
                 ref={trackRef}
                 role="radiogroup"
@@ -157,7 +164,7 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
                 {pill ? (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute z-0 rounded-full bg-[var(--color-forest)] motion-reduce:transition-none"
+                    className="pointer-events-none absolute z-0 rounded-full bg-sage-soft motion-reduce:transition-none"
                     style={{
                       left: pill.left,
                       right: pill.right,
@@ -190,11 +197,11 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
                     className={cn(
                       "relative z-10 rounded-full px-2 py-0.5 text-xs transition-colors duration-200",
                       category === option
-                        ? "font-medium text-cream"
+                        ? "font-semibold text-forest"
                         : "text-forest-muted hover:text-forest",
                     )}
                   >
-                    {option}
+                    {option === "Action" ? "Tindakan" : option === "Schedule" ? "Jadwal" : option === "FYI" ? "Info" : option}
                   </button>
                 ))}
               </div>
@@ -205,7 +212,7 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
                     onClick={() => syncNow.mutate()}
                     disabled={syncNow.isPending}
                     aria-label="Segarkan rangkuman email"
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft/70 text-forest transition-colors hover:bg-sage-soft disabled:opacity-60"
                   >
                     <RefreshCw
                       size={11}
@@ -227,9 +234,9 @@ export function EmailDigestPanel({ today }: EmailDigestPanelProps) {
         ) : null}
 
         {isPending ? (
-          <p className="text-sm text-forest-muted">Memuat rangkuman email…</p>
+          <PanelSkeleton shape="email" label="Memuat rangkuman email…"/>
         ) : isError || !data ? (
-          <p className="text-sm text-danger">Gagal memuat rangkuman email.</p>
+          <p className="text-sm text-danger">Gagal memuat rangkuman email. <button className="underline" onClick={() => void refetch()}>Coba lagi</button></p>
         ) : data.length === 0 ? (
           <EmptyState
             compact

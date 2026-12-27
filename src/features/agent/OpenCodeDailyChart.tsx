@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useMemo, useState } from "react";
 import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
@@ -95,9 +96,7 @@ export function OpenCodeDailyChart({
   let body: React.ReactNode;
   if (isLoading && !stats) {
     body = (
-      <p className="flex flex-1 items-center justify-center text-xs text-forest-muted">
-        Memuat statistik…
-      </p>
+      <PanelSkeleton shape="chart" label="Memuat statistik…"/>
     );
   } else if (stats?.status === "missing") {
     body = (
@@ -216,7 +215,7 @@ export function OpenCodeDailyChart({
             <span className="truncate">OpenCode Harian</span>
             {stats?.status === "ok" ? (
               <span className="shrink-0 font-sans text-[11px] font-normal text-forest-muted tabular-nums">
-                · {totalLabel}
+                · {totalLabel}{filled.length > 0 && ` · ${filled.filter(p => p.totalTokens > 0 || p.costUsd > 0).length} hari aktif`}
               </span>
             ) : null}
           </span>

@@ -109,14 +109,14 @@ export function TabNav() {
 
   return (
     <>
-      <div className="lg:hidden">
+      <div className="xl:hidden">
         <Popover open={mobileOpen} onOpenChange={setMobileOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
               aria-label={`Menu navigasi, ${activeLabel}`}
               aria-expanded={mobileOpen}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm font-medium text-forest hover:bg-sand/60 active:bg-sand"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-3 text-sm font-medium text-forest hover:bg-sage-mist active:bg-sand"
             >
               <Menu size={16} aria-hidden />
               <span>{activeLabel}</span>
@@ -138,8 +138,8 @@ export function TabNav() {
                     className={cn(
                       "flex min-h-11 items-center justify-between rounded-[var(--radius-control)] px-3 text-left text-sm font-medium transition-colors",
                       active
-                        ? "bg-[#1E252E] text-[#F7F5F0]"
-                        : "text-forest-muted hover:bg-sand/60 active:bg-sand hover:text-forest",
+                        ? "bg-sage-soft text-forest font-semibold"
+                        : "text-forest-muted hover:bg-sage-mist active:bg-sand hover:text-forest",
                     )}
                   >
                     <span>{tab.label}</span>
@@ -156,7 +156,7 @@ export function TabNav() {
         </Popover>
       </div>
 
-      <nav aria-label="Navigasi utama" className="hidden lg:block">
+      <nav aria-label="Navigasi utama" className="hidden xl:block">
         <div
           ref={trackRef}
           role="tablist"
@@ -167,14 +167,14 @@ export function TabNav() {
           {hoverPill && hoverPill.index !== activeIndex && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-0 z-0 h-8 rounded-[var(--radius-control)] bg-sand/60"
+              className="pointer-events-none absolute top-0 z-0 h-8 rounded-[var(--radius-control)] bg-sage-mist"
               style={{ left: hoverPill.left, width: hoverPill.width }}
             />
           )}
           {pill && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-0 z-10 h-8 rounded-full bg-[#1E252E] motion-reduce:transition-none"
+              className="pointer-events-none absolute top-0 z-10 h-8 rounded-full bg-sage-soft motion-reduce:transition-none"
               style={{ left: pill.left, right: pill.right, transition: pillTransition }}
             />
           )}
@@ -199,7 +199,7 @@ export function TabNav() {
                 }
                 className={cn(
                   "relative z-20 inline-flex h-8 items-center rounded-[var(--radius-control)] bg-transparent px-3 text-sm font-medium transition-colors duration-200",
-                  active ? "text-[#F7F5F0]" : "text-forest-muted hover:text-forest",
+                  active ? "text-forest font-semibold" : "text-forest-muted hover:text-forest",
                 )}
               >
                 <span>{tab.label}</span>

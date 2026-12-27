@@ -3,6 +3,8 @@ import type { ReminderAlert } from "../lib/reminderAlerts";
 
 interface ReminderState {
   alerts: ReminderAlert[];
+  snoozedUntil: Record<string, number>;
+  snooze: (id: string, minutes: number) => void;
   notifiedIds: Set<string>;
   dismissedIds: Set<string>;
   syncAlerts: (alerts: ReminderAlert[]) => void;
@@ -12,6 +14,12 @@ interface ReminderState {
 
 export const useReminderStore = create<ReminderState>((set) => ({
   alerts: [],
+  snoozedUntil: {},
+  snooze: (id, minutes) => set(state => {
+    const notifiedIds = new Set(state.notifiedIds);
+    notifiedIds.delete(id);
+    return { notifiedIds, snoozedUntil: { ...state.snoozedUntil, [id]: Date.now() + minutes * 60000 } };
+  }),
   notifiedIds: new Set(),
   dismissedIds: new Set(),
   syncAlerts: (alerts) => set({ alerts }),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { MoreHorizontal, Play, Timer } from "lucide-react";
 import { toast } from "sonner";
 import { toastWithUndo } from "../../components/ui/createdToast";
@@ -22,8 +22,8 @@ import {
 
 export type TaskRowVariant = "mit" | "supporting" | "inbox";
 
-// Jeda sebelum baris pendukung berpindah posisi, dua arah: centang 220ms (.task-check-path) + strike/badge 300-340ms.
-const TOGGLE_DELAY_MS = 450;
+// Tampilkan centang sebelum daftar diurutkan ulang.
+const TOGGLE_DELAY_MS = 160;
 
 export interface TaskRowProps {
   task: TaskWithProject;
@@ -60,11 +60,6 @@ export function TaskRow({
   const isActiveTask = timerStatus !== "idle" && timerTaskId === task.id;
   const timerBusy = timerStatus !== "idle" && !isActiveTask;
   const [pendingDone, setPendingDone] = useState<boolean | null>(null);
-  const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (completeTimer.current) clearTimeout(completeTimer.current);
-  }, []);
   // Data segar dari invalidate sudah mencapai target toggle: lepas override lokal.
   useEffect(() => {
     if (pendingDone !== null && task.isDone === pendingDone) setPendingDone(null);
@@ -90,25 +85,10 @@ export function TaskRow({
   const importanceVariant =
     task.importance === "High" ? "high" : task.importance === "Med" ? "med" : "low";
 
-  const title = (
-    <span
-      title={task.title}
-      className={cn(
-        "min-w-0 flex-1 truncate",
-        variant === "mit" ? "text-md" : "text-sm",
-        effectiveDone && "text-forest-muted",
-      )}
-    >
-      <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
-        {task.title}
-      </span>
-    </span>
-  );
-
   const badges = (
     <>
       {category ? <Badge variant={categoryVariant}>{category}</Badge> : null}
-      <Badge variant={importanceVariant}>{task.importance}</Badge>
+      <Badge variant={importanceVariant}>{task.importance === "High" ? "Tinggi" : task.importance === "Med" ? "Sedang" : "Rendah"}</Badge>
       <span className="shrink-0 text-xs text-forest-muted">{task.estMinutes}m</span>
       {showOverdue ? (
         <span
@@ -116,39 +96,30 @@ export function TaskRow({
           aria-hidden={overdueExiting || undefined}
         >
           <Badge variant="danger" className="badge-exit-inner">
-            Overdue
+            Terlambat
           </Badge>
         </span>
       ) : null}
     </>
   );
 
+  function undoDone(done: boolean) {
+    toastWithUndo(done ? "Tugas selesai" : "Tugas dibuka kembali", task.title, () => setDone.mutateAsync({ id: task.id, done: !done }));
+  }
+
   function handleCheckedChange(done: boolean): void {
-    if (variant !== "supporting" || pendingDone !== null || done === isDone) {
-      if (pendingDone === null && done !== isDone) {
-        setDone.mutate(
-          { id: task.id, done },
-          { onError: () => toast.error("Gagal memperbarui status tugas.") },
-        );
-      }
-      return;
-    }
+    if (pendingDone !== null || done === isDone || setDone.isPending) return;
     setPendingDone(done);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    completeTimer.current = setTimeout(
-      () => {
-        setDone.mutate(
-          { id: task.id, done },
-          {
-            onError: () => {
-              setPendingDone(null);
-              toast.error("Gagal memperbarui status tugas.");
-            },
-          },
-        );
-      },
-      reduced ? 0 : TOGGLE_DELAY_MS,
-    );
+    const commit = () => {
+      void setDone.mutateAsync({ id: task.id, done }).then(() => undoDone(done)).catch(() => {
+        setPendingDone(null);
+        toast.error("Gagal memperbarui status tugas.");
+      });
+    };
+    // Keep the requested update even if navigation unmounts the row during the check animation.
+    if (variant === "supporting" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.setTimeout(commit, TOGGLE_DELAY_MS);
+    } else commit();
   }
 
   function handleMenuKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
@@ -186,9 +157,9 @@ export function TaskRow({
           : undefined
       }
       className={cn(
-        "relative flex items-center gap-2 rounded-[var(--radius-control)] transition-colors",
+        "task-entry relative flex items-center gap-2 rounded-[var(--radius-control)] transition-colors",
         onSelect && "cursor-pointer hover:bg-sand/30",
-        variant === "mit" ? "h-9" : "min-h-8 py-0",
+        variant === "mit" ? "min-h-14 py-1" : "min-h-8 py-0",
         variant === "inbox" && selected && "bg-sand/50",
         className,
       )}
@@ -237,8 +208,14 @@ export function TaskRow({
       ) : (
         <span aria-hidden className="inline-block h-11 w-11 shrink-0 sm:h-8 sm:w-8" />
       )}
-      {title}
-      {badges}
+      <div className="min-w-0 flex-1">
+        <button type="button" className="block w-full text-left" onClick={() => onSelect ? onSelect(task) : onEdit(task)}>
+          <span className={cn("line-clamp-2 break-words text-base font-[550] leading-snug", effectiveDone && "text-forest-muted line-through")} title={task.title}>{task.title}</span>
+        </button>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-forest-muted">
+          {variant === "mit" ? <>{task.projectName && <span className="max-w-full truncate">{task.projectName} · </span>}{task.estMinutes} menit {effectiveDone && " · Selesai"}</> : badges}
+        </div>
+      </div>
       {isActiveTask ? (
         <span title="Timer sedang berjalan" className="inline-flex">
           <IconButton aria-label="Timer sedang berjalan" disabled>

@@ -20,14 +20,15 @@ export function SettingsDialog() {
         if (!open) closeSettings();
       }}
       title="Pengaturan"
-      description="Pengaturan dan diagnostik aplikasi Haven."
+      contentClassName="sm:w-[min(92vw,780px)]"
+      description="Tekan Ctrl Shift P untuk mengatur tampilan dan panel Home."
     >
       <div className="flex flex-col gap-4 sm:flex-row">
         <nav
           aria-label="Seksi pengaturan"
           className="shrink-0 border-b border-sand pb-3 sm:w-40 sm:border-r sm:border-b-0 sm:pr-4 sm:pb-0"
         >
-          <ul className="flex flex-col gap-1">
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-1">
             {SETTINGS_SECTIONS.map((section) => (
               <li key={section.id}>
                 <button
@@ -35,9 +36,9 @@ export function SettingsDialog() {
                   aria-current={section.id === active.id ? "true" : undefined}
                   onClick={() => openSettings(section.id)}
                   className={cn(
-                    "h-9 w-full rounded-[var(--radius-control)] px-3 text-left text-sm font-medium text-forest",
+                    "min-h-11 sm:min-h-9 w-full rounded-[var(--radius-control)] px-3 text-left text-sm font-medium text-forest",
                     section.id === active.id
-                      ? "bg-sage"
+                      ? "bg-sage-soft font-semibold"
                       : "text-forest-muted hover:bg-sand/60 hover:text-forest",
                   )}
                 >

@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import type { CSSProperties } from "react";
 import { RefreshCw } from "lucide-react";
 import { Card } from "../../components/ui/Card";
@@ -105,7 +106,7 @@ export function AgyQuotaCompactCard({
         title={
           <span className="inline-flex min-w-0 items-baseline gap-1.5">
             <span className="shrink-0">Antigravity</span>
-            <span className="min-w-0 truncate font-sans text-[11px] font-normal text-forest-muted">
+            <span className="min-w-0 truncate font-sans text-xs font-normal text-forest-muted">
               · Pro
             </span>
           </span>
@@ -135,7 +136,7 @@ export function AgyQuotaCompactCard({
       />
 
       {isLoading && sortedItems.length === 0 ? (
-        <p className="text-xs text-forest-muted">Memuat kuota…</p>
+        <PanelSkeleton shape="summary" label="Memuat kuota…"/>
       ) : isError && sortedItems.length === 0 ? (
         <p className="text-xs text-forest-muted">Kuota tidak tersedia</p>
       ) : sortedItems.length === 0 ? (
@@ -206,7 +207,7 @@ export function AgyQuotaCompactCard({
                     ) : null}
                   </div>
 
-                  <div className="flex items-baseline justify-between gap-1.5 text-[10px] leading-tight">
+                  <div className="flex items-baseline justify-between gap-1.5 text-xs leading-tight">
                     {pace?.compactStatusText ? (
                       <span
                         className={cn(
@@ -255,8 +256,8 @@ export function AgyQuotaCompactCard({
                   <span className="flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums">
                     {countdown ? (
                       <>
-                        <span className="text-[10px] text-forest-muted">{countdown}</span>
-                        <span className="text-[10px] text-forest-muted">-</span>
+                        <span className="text-xs text-forest-muted">{countdown}</span>
+                        <span className="text-xs text-forest-muted">-</span>
                       </>
                     ) : null}
                     <span className="text-xs font-semibold text-forest">{usedPct}%</span>

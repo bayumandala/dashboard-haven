@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../../components/ui/Card";
 import { SectionHeader } from "../../components/ui/SectionHeader";
@@ -153,9 +154,7 @@ export function ActivityHeatmapCard({
     );
   } else if (isLoading && !data) {
     body = (
-      <p className="flex flex-1 items-center justify-center text-center text-xs text-forest-muted">
-        Memuat aktivitas…
-      </p>
+      <PanelSkeleton shape="chart" label="Memuat aktivitas…"/>
     );
   } else {
     body = (
@@ -233,7 +232,7 @@ export function ActivityHeatmapCard({
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 text-[10px] text-forest-muted">
           <span className="tabular-nums">
-            Streak {grid.currentStreak} hari
+            {grid.currentStreak} hari beruntun
             {data?.agySource === "quota_fallback" ? " · AGY: estimasi kuota" : ""}
           </span>
           <div className="flex items-center gap-1">
@@ -258,7 +257,7 @@ export function ActivityHeatmapCard({
         className="flex-wrap gap-y-1"
         title={
           <span className="inline-flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate">Coding Streak</span>
+            <span className="truncate">Aktivitas kode</span>
             {data ? (
               <span className="shrink-0 font-sans text-[11px] font-normal text-forest-muted tabular-nums">
                 · {grid.activeDays} hari aktif

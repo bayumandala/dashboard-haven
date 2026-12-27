@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowUp, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -94,7 +95,7 @@ function ProgressBar({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
   return (
     <div
-      className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-sand"
+      className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-sand"
       role="progressbar"
       aria-label="Progres proyek"
       aria-valuenow={clamped}
@@ -194,17 +195,10 @@ function ProjectTaskRow({
           onCheckedChange={handleCheckedChange}
         />
       </span>
-      <span
-        className={cn(
-          "min-w-40 flex-1 truncate text-sm text-forest",
-          effectiveDone && "text-forest-muted",
-        )}
-        title={task.title}
-      >
-        <span className="task-strike inline-block max-w-full truncate" data-done={effectiveDone}>
-          {task.title}
-        </span>
-      </span>
+      <button type="button" title={task.title} className={cn("min-w-32 flex-1 text-left text-base font-medium leading-snug", effectiveDone && "text-forest-muted line-through")}
+        onClick={e => { e.stopPropagation(); onSelect(task); }}>
+        <span className="line-clamp-2 break-words">{task.title}</span>
+      </button>
       <Badge
         variant={task.priority === "MIT" ? "high" : task.priority === "Reguler" ? "med" : "category"}
       >
@@ -410,10 +404,10 @@ export function ProjectsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold text-forest">Projects</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Proyek</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus size={15} aria-hidden />
-          Proyek Baru
+          Proyek baru
         </Button>
       </div>
 
@@ -435,9 +429,9 @@ export function ProjectsPage() {
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="flex flex-col gap-3">
+        <div className="project-list flex min-w-0 flex-col gap-3">
           {isPending ? (
-            <p className="text-sm text-forest-muted">Memuat proyek…</p>
+            <PanelSkeleton shape="projects" label="Memuat proyek…"/>
           ) : isError ? (
             <p className="text-sm text-danger">Gagal memuat proyek.</p>
           ) : projects.length === 0 ? (
@@ -448,7 +442,7 @@ export function ProjectsPage() {
                 description="Tidak ada proyek yang cocok dengan filter."
                 action={
                   <Button variant="soft" onClick={openCreate}>
-                    + Proyek Baru
+                    + Proyek baru
                   </Button>
                 }
               />
@@ -462,15 +456,19 @@ export function ProjectsPage() {
                   key={project.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedId(project.id)}
+                  aria-controls="project-detail"
+                  onClick={() => {
+                    setSelectedId(project.id);
+                    if (window.matchMedia("(max-width:1023px)").matches) requestAnimationFrame(() => document.getElementById("project-detail")?.focus());
+                  }}
                   style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
                   className={cn(
                     "pressable task-row-in flex flex-col gap-2 rounded-[var(--radius-card)] border border-sand bg-cream p-3.5 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-sand/25",
-                    isSelected && "ring-2 ring-sage-strong",
+                    isSelected && "bg-sage-mist border-l-4 border-l-sage-strong",
                   )}
                 >
                   <div className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate font-display text-md font-semibold text-forest" title={project.name}>
+                    <span className="min-w-0 flex-1 line-clamp-2 break-words font-display text-md font-semibold text-forest" title={project.name}>
                       {project.name}
                     </span>
                     <span
@@ -518,16 +516,18 @@ export function ProjectsPage() {
           )}
         </div>
 
+        <section id="project-detail" tabIndex={-1} aria-label="Detail proyek" className="min-w-0 scroll-mt-4">
         <Card className="flex flex-col gap-3">
           {selected ? (
             <>
               <SectionHeader
+                className="sticky top-[var(--topbar-h)] z-[1] bg-cream py-2"
                 title={selected.name}
-                titleClassName="text-md"
+                titleClassName="text-lg leading-snug"
                 right={
                   <div className="flex shrink-0 flex-wrap gap-1.5">
                     <Button variant="soft" onClick={() => openEdit(selected)}>
-                      Edit Proyek
+                      Ubah proyek
                     </Button>
                   </div>
                 }
@@ -562,11 +562,11 @@ export function ProjectsPage() {
                 </span>
               </div>
               {selected.blockerNote ? (
-                <p className="text-sm italic text-forest-muted">{selected.blockerNote}</p>
+                <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-text">Terhambat · {selected.blockerNote}</p>
               ) : null}
               {selected.nextAction ? (
-                <p className="truncate text-sm text-forest" title={selected.nextAction.title}>
-                  Langkah berikutnya: {selected.nextAction.title}
+                <p className="rounded-xl bg-sage-mist p-3 text-base font-semibold text-forest" title={selected.nextAction.title}>
+                  <span className="mb-1 block text-xs text-sage-strong">Langkah berikutnya</span>{selected.nextAction.title}
                 </p>
               ) : null}
 
@@ -586,18 +586,22 @@ export function ProjectsPage() {
 
               <div className="border-t border-sand pt-3">
                 <SectionHeader
-                  title="Tugas Proyek"
+                  title="Tugas proyek"
                   right={<Badge variant="category">{projectTasks.length} tugas</Badge>}
                 />
                 {tasksPending ? (
-                  <p className="mt-2 text-sm text-forest-muted">Memuat tugas proyek…</p>
+                  <PanelSkeleton shape="projects" label="Memuat tugas proyek…"/>
                 ) : tasksError ? (
                   <p className="mt-2 text-sm text-danger">Gagal memuat tugas proyek.</p>
                 ) : projectTasks.length === 0 ? (
                   <p className="mt-2 text-sm text-forest-muted">Belum ada tugas proyek.</p>
                 ) : (
-                  <ul className="mt-2 flex flex-col divide-y divide-sand/70">
-                    {projectTasks.map((task, i) => (
+                  [false, true].map(done => {
+              const rows = projectTasks.filter(task => task.isDone === done);
+              return rows.length ? <section className="mt-3" key={String(done)}>
+                <h3 className="text-xs text-forest-muted">{done ? "Selesai" : "Aktif"} · {rows.length}</h3>
+                <ul className="mt-2 flex flex-col divide-y divide-sand/70">
+                    {rows.map((task, i) => (
                       <ProjectTaskRow
                         key={task.id}
                         task={task}
@@ -616,6 +620,8 @@ export function ProjectsPage() {
                       />
                     ))}
                   </ul>
+              </section> : null;
+            })
                 )}
               </div>
             </>
@@ -626,6 +632,7 @@ export function ProjectsPage() {
             />
           )}
         </Card>
+        </section>
       </div>
 
       <ProjectDialog

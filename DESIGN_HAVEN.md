@@ -18,8 +18,10 @@
 - **Mobile (`< 640px`):** 1 kolom (`grid-template-columns: minmax(0, 1fr)`), padding tepi `--space-side: 12px` (`p-3`) atau `p-4` pada halaman standar, target sentuh minimum `min-h-11` (`44px`).
 - **Tablet (`640px – 1023px`, `sm`):** 2 kolom seimbang untuk panel samping, area utama dapat merentang penuh (`grid-column: 1 / -1`), padding kontrol menyusut ke desktop density (`sm:h-9` / `sm:min-h-9`, `sm:h-8 sm:w-8` untuk `IconButton`).
 - **Desktop (`>= 1024px`, `lg`):**
-  - `HomeGrid`: 4 kolom proporsional `clamp(256px, 20%, 300px) minmax(0, 1fr) clamp(256px, 20%, 300px) clamp(256px, 20%, 300px)`.
-  - Focus Mode (`data-focus="true"`): kolom samping kolaps mulus ke `0fr` dan konten tengah dibatasi `--width-focus-max: 880px`.
+  - Pada lebar 1024–1279 px, kolom kanan bergantian menampilkan panel pribadi atau kuota dan proyek.
+  - Mulai 1280 px, setiap kolom samping memakai `clamp(244px,19%,310px)`. Area kerja utama mengisi sisa ruang. Kolom kosong tidak mengambil tempat.
+  - Fokus menyisakan Quick Capture dan tugas. Deep Focus menampilkan satu tugas pilihan beserta timer. Area tengah memiliki lebar maksimum 880 px.
+  - Tekan `Ctrl Shift P` untuk membuka perintah dan mengatur tampilan, urutan dan visibilitas panel. Gunakan seret dan lepas atau pilihan kolom untuk memindahkan panel. Tombol Naik dan Turun mengubah urutan dalam kolom. Preferensi ini tersimpan di perangkat.
   - Halaman multi-kolom lain mengikuti ritme gap `gap-4` antar kartu/kolom dan `gap-3` / `gap-2` di dalam kartu.
 
 ### 1.3 Hierarki Komponen & Kerapatan Visual
@@ -34,6 +36,14 @@
   - Empty, loading, dan error state eksplisit menggunakan `<EmptyState>` atau teks semantik `text-forest-muted` / `text-danger`.
 
 ---
+
+### 1.4 Perilaku panel dan data
+
+- Beranda menampilkan ringkasan pagi sebelum pukul 12.00, lalu ringkasan siang. Mulai pukul 17.00, ringkasan malam memuat kebiasaan dan menit sesi fokus yang tercatat berdasarkan tanggal mulai lokal.
+- Di Fokus mendalam, Akhiri sesi memakai durasi aktual sesuai aturan timer. Centang tugas secara terpisah untuk menandainya selesai.
+- Kalender mingguan memakai skala 24 jam dengan garis posisi waktu pada hari ini. Interval beririsan tetap memiliki baris agenda masing-masing.
+- Email memakai status baca Classic Outlook saat sinkronisasi terakhir jika tersedia. Penanda lokal hanya berlaku untuk pesan tanpa status Outlook. Haven tidak mengubah status baca di Outlook.
+- Tunda pengingat berlaku untuk sesi berjalan. Durasi agenda dibatasi agar pengingat dijadwalkan sebelum waktu mulai.
 
 ## 2. Design System & Token (`ui-ux-design-system`)
 
@@ -51,7 +61,11 @@
 | `--color-control-border` | `#868b80` | Border input/select/kontrol interaktif (`>= 3:1` di atas cream) |
 | `--color-warn` / `warn-strong` / `warn-text` / `warn-soft` | `#c79a4e` / `#9c6d1c` / `#7d5616` / `#efe0bf` | Peringatan, status berisiko, deadline dekat |
 | `--color-danger` / `danger-soft` | `#923e28` / `#efd5c9` | Error, overdue, aksi destruktif (terakota redup) |
-| Active Segmented Pill | `#1E252E` teks `#F7F5F0` | Indikator tab/filter aktif di `TabNav` & `ProjectsPanel` |
+| Active Segmented Pill | Sage Soft dan teks Forest | Tab dan filter aktif |
+| Paper | `#FBF8F1` | Header, Quick Capture dan prioritas |
+| Paper Raised | `#FDFBF6` | Dialog dan popover |
+| Sand Soft | `#F0ECDD` | Catatan kecil dan tombol sekunder |
+| Sage Mist | `#E8EFE2` | Sorotan dan pilihan |
 | `--color-outlook` / `outlook-deep` | `#0078d4` / `#0b5a8a` | Penanda agenda/email Outlook |
 | `--color-google` / `google-deep` | `#bc5a50` / `#94403a` | Penanda agenda Google |
 | `--color-event-personal` | `#6b7a73` | Penanda agenda personal |
@@ -68,7 +82,7 @@
   - `--text-base`: `14px` (teks tubuh default)
   - `--text-md`: `16px` (sub-judul / judul kartu penting)
   - `--text-lg`: `18px` (judul section besar)
-  - `--text-xl`: `22px` (judul halaman `h1`)
+  - `--text-xl`: `24px` (judul halaman `h1`)
   - `--text-kpi`: `28px` (angka KPI utama — selalu kombinasikan dengan `tabular-nums`)
 
 ### 2.3 Spacing, Radius & Shadow
@@ -81,7 +95,7 @@
   - `rounded-full` (badge, pill filter, tombol ikon bulat `+` / refresh, progress bar)
 - **Border:** `1px solid var(--color-sand)` untuk kartu & pemisah; `1px solid var(--color-control-border)` untuk input & kontrol form.
 - **Shadow:**
-  - `--shadow-card`: `0 4px 12px rgb(44 54 46 / 0.12), 0 2px 4px rgb(44 54 46 / 0.08)` (otomatis diterapkan oleh `<Card>`).
+  - `--shadow-card`: `0 3px 9px rgb(44 54 46 / .045), 0 1px 2px rgb(44 54 46 / .03)` (otomatis diterapkan oleh `<Card>`).
   - `--shadow-overlay`: `0 4px 16px rgb(44 54 46 / 0.10), 12px 32px rgb(44 54 46 / 0.08)` (dialog, popover, toast).
 
 ### 2.4 Varian Komponen Standar (Reuse First)
@@ -106,8 +120,8 @@ Haven tidak memakai runtime animasi berat; seluruh gerakan dibangun dengan **CSS
 ### 3.2 Primitif Motion Baku Haven
 | Peran | Kelas / Mekanisme | Durasi & Kurva | Catatan Penggunaan |
 |---|---|---|---|
-| **Transisi Halaman / Kolom** | `<DriftColumn index={i} total={n}>` (`.drift-from-right` / `.drift-from-left` / `.drift-fade`) | `260ms` (`520ms` di `.home-grid`), stagger `70ms` per kolom (maks 4 langkah), `--ease-haven` | Arah mengikuti perpindahan tab (`useNavigationDirection`). |
-| **Stagger Item Daftar** | `.task-row-in` / `.email-row-in` | `520ms` `--ease-haven` `backwards`, `translateY(6px)` -> `0`, delay `Math.min(i, 8) * 45–90ms` | Untuk baris tugas, kartu proyek, item daftar yang muncul saat filter/mount. |
+| **Transisi Halaman / Kolom** | `<DriftColumn index={i} total={n}>` (`.drift-from-right` / `.drift-from-left` / `.drift-fade`) | `260ms` (`280ms` di `.home-grid`), stagger `35ms` per kolom (maks 4 langkah), `--ease-haven` | Arah mengikuti perpindahan tab (`useNavigationDirection`). |
+| **Stagger Item Daftar** | `.task-row-in` / `.email-row-in` | `280ms` `--ease-haven` `backwards`, `translateY(6px)` -> `0`, delay `Math.min(i, 8) * 45–90ms` | Untuk baris tugas, kartu proyek, item daftar yang muncul saat filter/mount. |
 | **Tactile Press** | `.pressable` | `transform 120ms var(--ease-haven)`, `:active` `scale(0.97)` | Terpasang di `Button`, `IconButton`, kartu/tombol klik interaktif. Tidak ada hover scale. |
 | **Hover Permukaan** | `transition-colors duration-150` / `200` | `150ms–200ms ease` | Hanya ubah warna latar/teks/border (`hover:bg-sand/40` atau `hover:bg-sand/60`), tanpa lompatan layout. |
 | **Expand / Collapse** | `<Collapsible>` (`.expand-grid` + `.collapsible-toggle`) | `220ms var(--ease-haven)` via `grid-template-rows: 0fr -> 1fr` | Zero-JS height reveal, kompatibel dengan `Card` (`useAnimatedHeight`). |

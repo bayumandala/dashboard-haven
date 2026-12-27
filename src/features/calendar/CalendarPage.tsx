@@ -1,3 +1,5 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
+import { useMinute } from "../../hooks/useMinute";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -71,6 +73,7 @@ interface IndicatorRect {
 
 export function CalendarPage() {
   const today = useToday();
+  const now = useMinute();
   const storeSelectedDate = useUiStore((s) => s.selectedDate);
   const setSelectedDate = useUiStore((s) => s.setSelectedDate);
   const [mode, setMode] = useState<ViewMode>("month");
@@ -245,7 +248,7 @@ export function CalendarPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 p-3 lg:h-[calc(100dvh-var(--topbar-h))] lg:overflow-hidden">
-      <h1 className="sr-only">Calendar</h1>
+      <h1 className="sr-only">Kalender</h1>
 
       <Card compact className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <div className="flex items-center gap-2">
@@ -365,9 +368,7 @@ export function CalendarPage() {
 
       <Card compact className="flex min-h-0 min-w-0 flex-1 flex-col">
         {isPending && !events ? (
-          <p className="px-4 py-10 text-center text-sm text-forest-muted" role="status">
-            Memuat event…
-          </p>
+          <PanelSkeleton shape="calendar" label="Memuat agenda…"/>
         ) : isError && !events ? (
           <p className="px-4 py-10 text-center text-sm text-danger">Gagal memuat event.</p>
         ) : mode === "month" ? (
@@ -423,7 +424,7 @@ export function CalendarPage() {
                       "cal-cell relative z-10 flex min-h-24 min-w-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-[var(--radius-day)] border border-sand/70 p-1 transition-colors lg:min-h-0",
                       !cell.inMonth && "opacity-35",
                       isToday && isAnchor && "border-sage-strong",
-                      isToday && !isAnchor && "border-warn/45 bg-warn-soft/40",
+                      isToday && !isAnchor && "border-sage-strong bg-sage-mist",
                     )}
                   >
                     <button
@@ -431,11 +432,12 @@ export function CalendarPage() {
                       type="button"
                       aria-label={`Pilih tanggal ${formatLongId(cell.date)}`}
                       aria-current={isToday ? "date" : undefined}
-                      onClick={() => goTo(cell.date, 0)}
+                      onClick={e => { e.stopPropagation(); goTo(cell.date, 0); }}
                       className={cn(
                         "pressable self-start rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums text-forest",
-                        isToday && isAnchor && "today-pop bg-sage text-forest",
-                        isToday && !isAnchor && "bg-warn-soft text-warn-text",
+                        isToday && "today-pop bg-sage text-forest",
+                        isAnchor && "ring-1 ring-forest",
+                        
                       )}
                     >
                       {parseLocalDate(cell.date).getDate()}
@@ -451,7 +453,7 @@ export function CalendarPage() {
                           openDetail(event);
                         }}
                         className={cn(
-                          "pressable flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-left text-[11px] text-forest transition-colors",
+                          "pressable flex min-w-0 items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-left text-xs text-forest transition-colors",
                           EVENT_CAPSULE_CLASS[eventBarKind(event.source, event.responseStatus)],
                         )}
                       >
@@ -474,7 +476,7 @@ export function CalendarPage() {
                       </button>
                     ))}
                     {extra > 0 ? (
-                      <span className="px-1 text-[11px] font-medium text-forest-muted">
+                      <span className="px-1 text-xs font-medium text-forest-muted">
                         +{extra} lainnya
                       </span>
                     ) : null}
@@ -502,36 +504,37 @@ export function CalendarPage() {
                     className={cn(
                       "flex min-h-56 min-w-0 cursor-pointer flex-col gap-1 overflow-y-auto rounded-[var(--radius-day)] border border-sand/70 p-1.5 transition-colors hover:bg-sand/40 lg:min-h-0",
                       isToday && isAnchor && "border-sage-strong bg-sage-soft/35",
-                      isToday && !isAnchor && "border-warn/45 bg-warn-soft/40",
+                      isToday && !isAnchor && "border-sage-strong bg-sage-mist",
                       isAnchor && !isToday && "bg-sage-soft/40",
                     )}
                   >
-                    <div className="flex items-baseline gap-1.5 px-0.5">
-                      <span className="text-[11px] font-semibold uppercase text-forest-muted">
+                    <button type="button" className="flex min-h-9 items-center gap-1.5 rounded-lg px-1 hover:bg-sage-soft"
+                      aria-label={`Pilih tanggal ${formatLongId(date)}`} aria-pressed={isAnchor}>
+                      <span className="text-xs font-semibold uppercase text-forest-muted">
                         {weekdayFmt.format(parseLocalDate(date)).replace(".", "")}
                       </span>
                       <span
                         className={cn(
                           "text-sm font-semibold text-forest",
                           isToday && isAnchor && "text-sage-strong",
-                          isToday && !isAnchor && "text-warn-text",
+                          isToday && !isAnchor && "text-sage-strong",
                         )}
                         aria-current={isToday ? "date" : undefined}
                       >
                         {parseLocalDate(date).getDate()}
                       </span>
-                    </div>
+                    </button>
                     {allDayEvents.map((event) => (
                       <WeekEventBlock key={event.id} event={event} onOpen={openDetail} allDay />
                     ))}
-                    {allDayEvents.length > 0 && timedEvents.length > 0 ? (
-                      <hr className="border-sand" />
-                    ) : null}
-                    {timedEvents.map((event) => (
-                      <WeekEventBlock key={event.id} event={event} onOpen={openDetail} />
+                    <DayTimeline date={date} events={timedEvents} now={isToday ? now : null}/>
+                    {timedEvents.map(event => (
+                      <div key={event.id} className={cn("shrink-0 rounded-lg", isToday && Date.parse(event.startTime) <= now && now < Date.parse(event.endTime) && "bg-sage-soft/60")}>
+                        <WeekEventBlock event={event} onOpen={openDetail} />
+                      </div>
                     ))}
                     {dayEvents.length === 0 ? (
-                      <span className="px-0.5 text-[11px] text-forest-muted">Kosong</span>
+                      <span className="px-0.5 text-xs text-forest-muted">Kosong</span>
                     ) : null}
                   </div>
                 );
@@ -617,7 +620,7 @@ function WeekEventBlock({
         )}
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] tabular-nums text-forest-muted">
+        <span className="block text-xs tabular-nums text-forest-muted">
           {allDay || event.isAllDay
             ? "Sehari penuh"
             : `${timeLabel(event.startTime)} – ${timeLabel(event.endTime)}`}
@@ -631,7 +634,7 @@ function WeekEventBlock({
           {event.title}
         </span>
         {event.location ? (
-          <span className="block truncate text-[11px] text-forest-muted">{event.location}</span>
+          <span className="block truncate text-xs text-forest-muted">{event.location}</span>
         ) : null}
       </span>
     </button>
@@ -639,3 +642,23 @@ function WeekEventBlock({
 }
 
 export default CalendarPage;
+
+function DayTimeline({date, events, now}: {date: LocalDate; events: CalendarEvent[]; now: number | null}) {
+  const start = parseLocalDate(date).getTime();
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const position = (time: number) => Math.min(100, Math.max(0, (time - start) * 100 / (end.getTime() - start)));
+  return <div className="my-1 shrink-0">
+    <div className="relative h-2 rounded-full bg-sand" aria-hidden>
+      {events.filter(e => e.responseStatus !== "declined").map(e => {
+        const left = position(Date.parse(e.startTime));
+        const width = position(Date.parse(e.endTime)) - left;
+        return <span key={e.id} className="absolute inset-y-0 rounded-full bg-sage-strong" title={e.title} style={{left:left+"%", width:width+"%"}}/>;
+      })}
+      {now !== null && <span className="absolute -inset-y-1 w-0.5 bg-danger ring-1 ring-cream" style={{left:position(now)+"%"}}/>}
+    </div>
+    <div className="mt-1 flex justify-between text-xs tabular-nums text-forest-muted">
+      <span>00</span>{now !== null ? <time className="font-bold text-danger" title="Sekarang">{new Date(now).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</time> : <span>12</span>}<span>24</span>
+    </div>
+  </div>;
+}

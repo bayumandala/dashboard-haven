@@ -1,3 +1,5 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
+import { useWorkspace } from "../../stores/workspace";
 import { AlertCircle, CalendarClock, FolderKanban, Mail, type LucideIcon } from "lucide-react";
 import { Card } from "../../components/ui/Card";
 import { useToday } from "../../hooks/useToday";
@@ -13,32 +15,29 @@ const EMPTY_COUNTS: ReminderCounts = {
   riskyProjects: 0,
 };
 
-/** Scroll after tab/supporting state settles; immediate try covers already-mounted Home. */
-export function scrollToSupportingTasks(): void {
-  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
-  const scroll = () =>
-    document.getElementById("supporting-tasks")?.scrollIntoView({ behavior });
-  if (document.getElementById("supporting-tasks")) {
-    scroll();
-  } else {
-    requestAnimationFrame(scroll);
+function revealPanel(panel: "tasks" | "email", target: string) {
+  useUiStore.getState().setFocus("normal");
+  useUiStore.setState({extraPanel: useWorkspace.getState().order[2].includes(panel)});
+  useWorkspace.setState(s => ({hidden: s.hidden.filter(id => id !== panel), collapsed: s.collapsed.filter(id => id !== panel)}));
+  const observer = new MutationObserver(scroll);
+  const timeout = window.setTimeout(() => observer.disconnect(), 5000);
+  function scroll() {
+    const node = document.getElementById(target);
+    if (!node) return;
+    observer.disconnect();
+    window.clearTimeout(timeout);
+    node.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
   }
+  observer.observe(document.body, {childList:true, subtree:true});
+  requestAnimationFrame(scroll);
 }
 
-/** Scroll to email digest panel after tab state settles; immediate try covers already-mounted Home. */
-export function scrollToEmailDigest(): void {
-  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
-  const scroll = () =>
-    document.getElementById("email-digest-panel")?.scrollIntoView({ behavior });
-  if (document.getElementById("email-digest-panel")) {
-    scroll();
-  } else {
-    requestAnimationFrame(scroll);
-  }
+export function scrollToSupportingTasks() {
+  revealPanel("tasks", "supporting-tasks");
+}
+
+export function scrollToEmailDigest() {
+  revealPanel("email", "email-digest-panel");
 }
 
 interface ReminderRowProps {
@@ -127,11 +126,13 @@ export function ReminderHub({ today: todayProp }: ReminderHubProps) {
 
   return (
     <Card compact className="shrink-0 py-2.5">
-      <h2 className="mb-1.5 font-display text-sm font-semibold text-forest">Panel Pengingat</h2>
+      <h2 className="mb-1.5 font-display text-sm font-semibold text-forest">Pengingat</h2>
       {isPending ? (
-        <p className="text-sm text-forest-muted">Memuat ringkasan...</p>
+        <PanelSkeleton shape="summary" label="Memuat ringkasan..."/>
       ) : isError ? (
         <p className="text-sm text-danger">Gagal memuat ringkasan pengingat.</p>
+      ) : data && Object.values(data).every(value => value === 0) ? (
+        <p className="text-xs text-forest-muted">Tidak ada pengingat.</p>
       ) : (
         <ReminderRows
           counts={data ?? EMPTY_COUNTS}

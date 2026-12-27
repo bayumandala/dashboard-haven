@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useWorkspace } from "../../stores/workspace";
 import { toast } from "sonner";
 import { listEventsInRange } from "../../db/repos/eventsRepo";
 import { listTodayRows } from "../../db/repos/tasksRepo";
@@ -41,7 +42,7 @@ export function useReminderEngine(): void {
         store.syncAlerts(allAlerts);
 
         const fresh = allAlerts.filter(
-          (a) => !store.notifiedIds.has(a.id) && !store.dismissedIds.has(a.id),
+          (a) => !(useWorkspace.getState().quiet && useUiStore.getState().activeTab === "home" && useUiStore.getState().focusMode && a.kind !== "agenda_soon") && (store.snoozedUntil[a.id] ?? 0) <= Date.now() && !store.notifiedIds.has(a.id) && !store.dismissedIds.has(a.id),
         );
         if (fresh.length === 0) return;
 

@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -20,6 +21,21 @@ function formatScore(value: number | null): string {
 
 function formatPct(value: number | null): string {
   return value === null ? "—" : `${value}%`;
+}
+
+function HabitInsight({series}: {series: HabitConsistencyPoint[]}) {
+  function score(points: HabitConsistencyPoint[]) {
+    const total = points.reduce((n,p) => n + p.total, 0);
+    return total ? Math.round(100 * points.reduce((n,p) => n + p.completed, 0) / total) : null;
+  }
+  const current = score(series.slice(-7));
+  const previous = score(series.slice(-14,-7));
+  if (current === null || series.length < 7) return null;
+  return <p className="text-sm tabular-nums text-forest-muted">
+    <strong className="text-forest">{current}%</strong> kebiasaan terpenuhi dalam 7 hari terakhir
+    {previous !== null && series.length >= 14 && (current === previous ? ", sama dengan 7 hari sebelumnya" :
+      `, ${current > previous ? "naik" : "turun"} ${Math.abs(current-previous)} poin persentase dari 7 hari sebelumnya`)}.
+  </p>;
 }
 
 function HabitTrendChart({ series }: { series: HabitConsistencyPoint[] }) {
@@ -57,7 +73,7 @@ function HabitTrendChart({ series }: { series: HabitConsistencyPoint[] }) {
       <line x1={PAD} y1={y(50)} x2={CHART_W - PAD} y2={y(50)} stroke="var(--color-sand)" strokeDasharray="4 4" />
       <line x1={PAD} y1={y(100)} x2={CHART_W - PAD} y2={y(100)} stroke="var(--color-sand)" strokeDasharray="4 4" />
       {area ? (
-        <polygon points={area} fill="var(--color-sage-soft)" opacity={0.45} className="chart-area-fade" />
+        <polygon points={area} fill="var(--color-sage-soft)" opacity={0.28} className="chart-area-fade" />
       ) : null}
       {points ? (
         <polyline
@@ -83,14 +99,25 @@ function HabitTrendChart({ series }: { series: HabitConsistencyPoint[] }) {
           </circle>
         ),
       )}
-      <text x={PAD} y={CHART_H - 6} fontSize={11} fill="var(--color-forest-muted)">
+      <text x={PAD} y={CHART_H - 6} fontSize={12} fill="var(--color-forest-muted)">
         {series[0]?.date.slice(5)}
       </text>
-      <text x={CHART_W - PAD} y={CHART_H - 6} fontSize={11} textAnchor="end" fill="var(--color-forest-muted)">
+      <text x={CHART_W - PAD} y={CHART_H - 6} fontSize={12} textAnchor="end" fill="var(--color-forest-muted)">
         {series[n - 1]?.date.slice(5)}
       </text>
     </svg>
   );
+}
+
+function ScoreInsight({label, rows}: {label: string; rows: ScoreLevelCorrelation[]}) {
+  const eligible = rows.filter(r => r.avgMitPct !== null && r.days > 0);
+  if (!eligible.length) return null;
+  const best = Math.max(...eligible.map(r => r.avgMitPct!));
+  const highest = eligible.filter(r => r.avgMitPct === best);
+  const labels = highest.map(r => r.score).join(", ");
+  return <p className="text-sm text-forest-muted">
+    {label} · {eligible.length > 1 ? "Rata-rata penyelesaian tertinggi" : "Rata-rata penyelesaian"} <strong className="text-forest">{best}%</strong> pada skor {labels} ({highest.reduce((n,r) => n+r.days,0)} hari).
+  </p>;
 }
 
 function CorrelationBars({
@@ -148,10 +175,10 @@ function CorrelationBars({
               >
                 <title>{`${group.label} ${item.score}: ${formatPct(item.avgMitPct)} dari ${item.days} hari`}</title>
               </rect>
-              <text x={bx + barW / 2} y={baseline + 14} fontSize={11} textAnchor="middle" fill="var(--color-forest-muted)">
+              <text x={bx + barW / 2} y={baseline + 14} fontSize={12} textAnchor="middle" fill="var(--color-forest-muted)">
                 {`${group.label[0]}${item.score}`}
               </text>
-              <text x={bx + barW / 2} y={Math.max(by - 4, 12)} fontSize={11} textAnchor="middle" fill="var(--color-forest)">
+              <text x={bx + barW / 2} y={Math.max(by - 4, 12)} fontSize={12} textAnchor="middle" fill="var(--color-forest)">
                 {formatPct(item.avgMitPct)}
               </text>
             </g>
@@ -167,14 +194,14 @@ export function AnalyticsPage() {
   const { data, isPending, isError } = useAnalytics(today);
 
   const kpis = [
-    { label: "Konsistensi Habit", value: formatPct(data?.habitConsistency30 ?? null) },
-    { label: "% MIT Selesai", value: formatPct(data?.mitPct30 ?? null) },
+    { label: "Konsistensi kebiasaan", value: formatPct(data?.habitConsistency30 ?? null) },
+    { label: "Prioritas selesai (%)", value: formatPct(data?.mitPct30 ?? null) },
     {
-      label: "Total Jam Fokus",
+      label: "Total jam fokus",
       value: formatHours(data?.totalFocusMinutes30 ?? 0),
     },
     {
-      label: "Rata-rata Energi/Fokus",
+      label: "Rata-rata energi dan fokus",
       value: `${formatScore(data?.avgEnergy ?? null)} / ${formatScore(data?.avgFocus ?? null)}`,
     },
   ];
@@ -184,7 +211,7 @@ export function AnalyticsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold text-forest">Analytics</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Analitik</h1>
         <Badge variant="category">30 Hari Terakhir</Badge>
       </div>
 
@@ -206,7 +233,7 @@ export function AnalyticsPage() {
 
       {isPending ? (
         <Card compact>
-          <p className="text-sm text-forest-muted">Memuat analytics…</p>
+          <PanelSkeleton shape="chart" label="Memuat analitik…"/>
         </Card>
       ) : isError || !data ? (
         <Card compact>
@@ -222,7 +249,8 @@ export function AnalyticsPage() {
       ) : (
         <>
           <Card compact className="flex flex-col gap-3">
-            <SectionHeader title="Tren Konsistensi Habit 30 Hari" />
+            <SectionHeader title="Konsistensi kebiasaan selama 30 hari" />
+            <HabitInsight series={data.habitSeries}/>
             <div className="drift-fade">
               <HabitTrendChart series={data.habitSeries} />
             </div>
@@ -230,8 +258,10 @@ export function AnalyticsPage() {
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <Card compact className="flex flex-col gap-3">
-              <SectionHeader title="Korelasi Energi & Fokus vs Penyelesaian MIT" />
+              <SectionHeader title="Energi, fokus, dan penyelesaian prioritas" />
               <div className="drift-fade">
+                <ScoreInsight label="Energi" rows={data.correlation.byEnergy}/>
+                <ScoreInsight label="Fokus" rows={data.correlation.byFocus}/>
                 <CorrelationBars byEnergy={data.correlation.byEnergy} byFocus={data.correlation.byFocus} />
               </div>
               <p className="text-xs text-forest-muted">
@@ -242,7 +272,7 @@ export function AnalyticsPage() {
 
             <Card compact className="flex flex-col gap-3" aria-label="Laporan mingguan">
               <SectionHeader
-                title="Laporan Mingguan"
+                title="Laporan mingguan"
                 right={<Badge variant="category">7 Hari</Badge>}
               />
               {weekly ? (

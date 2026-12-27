@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
@@ -84,7 +85,8 @@ export function DailyReviewPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold text-forest">Daily Review</h1>
+        <h1 className="font-display text-xl font-bold text-forest">Tinjauan harian</h1>
+        <p className="mr-auto text-sm text-forest-muted">{new Date(today + "T12:00:00").toLocaleDateString("id-ID", {dateStyle:"full"})}</p>
         <SegmentedControl
           aria-label="Rentang periode"
           size="sm"
@@ -105,11 +107,11 @@ export function DailyReviewPage() {
         <div className="order-2 flex flex-col gap-4 xl:order-1">
           <Card compact className="flex flex-col gap-3">
             <SectionHeader
-              title="Ringkasan Periode"
+              title="Ringkasan periode"
               right={<Badge variant="category">{days} Hari</Badge>}
             />
             {isPending ? (
-              <p className="text-sm text-forest-muted">Memuat ringkasan…</p>
+              <PanelSkeleton shape="summary" label="Memuat ringkasan…"/>
             ) : isError ? (
               <p className="text-sm text-danger">Gagal memuat ringkasan periode.</p>
             ) : (
@@ -129,13 +131,13 @@ export function DailyReviewPage() {
             )}
           </Card>
 
-          <section aria-label="Lini Masa Arsip" className="flex flex-col gap-3">
+          <section aria-label="Riwayat refleksi" className="flex flex-col gap-3">
             <SectionHeader
-              title="Lini Masa Arsip"
+              title="Riwayat refleksi"
               right={<Badge variant="category">{reviews.length} catatan</Badge>}
             />
             {isPending ? (
-              <p className="text-sm text-forest-muted">Memuat riwayat review…</p>
+              <PanelSkeleton shape="summary" label="Memuat riwayat review…"/>
             ) : isError ? (
               <p className="text-sm text-danger">Gagal memuat riwayat review.</p>
             ) : reviews.length === 0 ? (

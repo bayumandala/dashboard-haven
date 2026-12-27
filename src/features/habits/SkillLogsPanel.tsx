@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/Button";
@@ -123,7 +124,7 @@ export function SkillLogsPanel() {
 
       <div className="border-t border-sand pt-3">
         {isPending ? (
-          <p className="text-sm text-forest-muted">Memuat log keterampilan…</p>
+          <PanelSkeleton shape="list" label="Memuat log keterampilan…"/>
         ) : isError ? (
           <p className="text-sm text-danger">Gagal memuat log keterampilan.</p>
         ) : !logs || logs.length === 0 ? (

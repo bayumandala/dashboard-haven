@@ -25,7 +25,7 @@ export function PopoverContent({ className, align = "end", sideOffset = 6, ref: 
         className={cn(
           "z-20 rounded-[var(--radius-card)] border p-3 shadow-[var(--shadow-overlay)]",
           !(className && /\bborder-(?!w)/.test(className)) && "border-sand",
-          !(className && /\bbg-/.test(className)) && "bg-cream",
+          !(className && /\bbg-/.test(className)) && "bg-paper-raised",
           className,
         )}
         {...props}

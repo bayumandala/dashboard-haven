@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "../../components/ui/PanelSkeleton";
 import type { ReactNode } from "react";
 import { RotateCw } from "lucide-react";
 import { Card } from "../../components/ui/Card";
@@ -50,7 +51,7 @@ export function StateBadge({
     <span
       title={title}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium",
         TONES[resolved],
       )}
     >
@@ -86,7 +87,7 @@ export function AgentStatusPanel({
           <span className="inline-flex min-w-0 items-baseline gap-1.5">
             <span className="shrink-0">Status Agent</span>
             {projectName ? (
-              <span className="min-w-0 truncate font-sans text-[11px] font-normal text-forest-muted">
+              <span className="min-w-0 truncate font-sans text-xs font-normal text-forest-muted">
                 · {projectName}
               </span>
             ) : null}
@@ -96,7 +97,7 @@ export function AgentStatusPanel({
       />
 
       {telemetry?.isStale ? (
-        <p className="truncate rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 text-[11px] font-medium text-warn-text">
+        <p className="truncate rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 text-xs font-medium text-warn-text">
           Stale Guard: {telemetry.staleReason ?? "telemetry berhenti diperbarui"}
         </p>
       ) : null}
@@ -104,7 +105,7 @@ export function AgentStatusPanel({
       {isError && !telemetry ? (
         <p className="text-xs text-danger">Gagal memuat status agent.</p>
       ) : isLoading && !telemetry ? (
-        <p className="text-xs text-forest-muted">Memuat status agent…</p>
+        <PanelSkeleton shape="list" label="Memuat status agent…"/>
       ) : !projectName ? (
         <p className="text-xs text-forest-muted">
           Pilih proyek Git di kiri untuk memantau status agent.
@@ -137,17 +138,17 @@ export function AgentStatusPanel({
                 {showActiveDetail ? (
                   <div className="flex min-w-0 flex-col gap-0.5">
                     {card.activeTaskId ? (
-                      <span className="inline-flex max-w-full shrink-0 items-center truncate self-start rounded-full bg-sand/70 px-1.5 py-0.5 font-mono text-[10px] text-forest">
+                      <span className="inline-flex max-w-full shrink-0 items-center truncate self-start rounded-full bg-sand/70 px-1.5 py-0.5 font-mono text-xs text-forest">
                         {card.activeTaskId}
                       </span>
                     ) : null}
-                    <p className="line-clamp-2 min-w-0 text-[11px] leading-snug text-forest-muted">
+                    <p className="line-clamp-2 min-w-0 text-xs leading-snug text-forest-muted">
                       {card.activity}
                     </p>
                   </div>
                 ) : null}
                 <div className="border-t border-sand/70" />
-                <div className="flex min-w-0 flex-col gap-0.5 text-[10px] text-forest-muted">
+                <div className="flex min-w-0 flex-col gap-0.5 text-xs text-forest-muted">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span className="shrink-0">Terakhir:</span>
                     <span className="min-w-0 truncate font-mono">

@@ -14,9 +14,11 @@ function timeLabel(event: CalendarEvent): string {
 
 export function AgendaItem({
   event,
+  now = Date.now(),
   onEdit,
   onOpenExternal,
 }: {
+  now?: number;
   event: CalendarEvent;
   onEdit?: (event: CalendarEvent) => void;
   onOpenExternal?: (event: CalendarEvent) => void;
@@ -25,6 +27,9 @@ export function AgendaItem({
   const isLocal = event.source === "local";
   const isDeclined = event.responseStatus === "declined";
 
+  const start = Date.parse(event.startTime);
+  const end = Date.parse(event.endTime);
+  const live = !isDeclined && !event.isAllDay && start <= now && now < end;
   const content = (
     <>
       <span className="w-10 shrink-0 pt-0.5 text-xs tabular-nums text-forest-muted">
@@ -43,6 +48,9 @@ export function AgendaItem({
         >
           {event.title}
         </p>
+        {!event.isAllDay && end > start && <span className="block text-xs tabular-nums text-forest-muted">
+          {live && "Berlangsung · "}{Math.round((end - start) / 60000)} menit
+        </span>}
         {event.location ? (
           <span className="block truncate text-xs text-forest-muted">{event.location}</span>
         ) : null}
@@ -51,7 +59,7 @@ export function AgendaItem({
   );
 
   return (
-    <div className="drift-from-right flex items-stretch gap-1 rounded-[var(--radius-control)]">
+    <div className={cn("drift-from-right flex items-stretch gap-1 rounded-[var(--radius-control)]", live && "bg-sage-mist", end <= now && "text-forest-muted [&_p]:text-forest-muted")}>
       {isLocal ? (
         <button
           type="button"
