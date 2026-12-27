@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import outlookUnread007 from "./007_outlook_unread.sql?raw";
 import init001 from "./001_init.sql?raw";
 import m2EmailBody002 from "./002_m2_email_body.sql?raw";
 import eventBody003 from "./003_event_body.sql?raw";
@@ -19,4 +20,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, name: "agent_dashboard", sql: agentDashboard004 },
   { version: 5, name: "agent_activity_heatmap", sql: agentActivityHeatmap005 },
   { version: 6, name: "task_details", sql: taskDetails006 },
+  { version: 7, name: "outlook_unread", sql: outlookUnread007 },
 ];

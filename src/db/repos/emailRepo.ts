@@ -14,6 +14,7 @@ export type { ProcessedEmailDigest } from "../../lib/emailDigest";
 interface EmailDigestRow {
   id: ID;
   entry_id: string;
+  outlook_unread?: number | null;
   conversation_id: string | null;
   thread_count: number;
   sender_name: string;
@@ -32,7 +33,7 @@ interface EmailDigestRow {
 }
 
 const DIGEST_COLUMNS = `
-  e.id, e.entry_id, e.conversation_id, e.thread_count, e.sender_name, e.sender_email,
+  e.id, e.entry_id, e.outlook_unread, e.conversation_id, e.thread_count, e.sender_name, e.sender_email,
   e.subject, e.received_at, e.category, e.extractive_summary, e.cleaned_body,
   e.ai_summary, e.triage_status, e.linked_project_id, p.name AS linked_project_name,
   e.created_at, e.updated_at
@@ -42,6 +43,7 @@ export function rowToEmailDigest(row: EmailDigestRow): EmailDigest {
   return {
     id: row.id,
     entryId: row.entry_id,
+    unread: row.outlook_unread == null ? null : row.outlook_unread === 1,
     conversationId: row.conversation_id,
     threadCount: row.thread_count,
     senderName: row.sender_name,
@@ -81,7 +83,7 @@ export async function upsertDigests(
 
     if (existingId) {
       await db.execute(
-        "UPDATE email_digests SET entry_id = $2, conversation_id = $3, thread_count = $4, sender_name = $5, sender_email = $6, subject = $7, received_at = $8, category = $9, extractive_summary = $10, cleaned_body = $11, updated_at = $12, deleted_at = NULL WHERE id = $1",
+        "UPDATE email_digests SET entry_id = $2, conversation_id = $3, thread_count = $4, sender_name = $5, sender_email = $6, subject = $7, received_at = $8, category = $9, extractive_summary = $10, cleaned_body = $11, updated_at = $12, outlook_unread = $13, deleted_at = NULL WHERE id = $1",
         [
           existingId,
           item.entryId,
@@ -95,12 +97,13 @@ export async function upsertDigests(
           item.extractiveSummary,
           cleanedBody,
           now,
+          item.unread == null ? null : Number(item.unread),
         ],
       );
       updated += 1;
     } else {
       await db.execute(
-        "INSERT INTO email_digests (id, entry_id, conversation_id, thread_count, sender_name, sender_email, subject, received_at, category, extractive_summary, cleaned_body, ai_summary, triage_status, linked_project_id, created_at, updated_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, 'pending', NULL, $12, $12, NULL)",
+        "INSERT INTO email_digests (id, entry_id, conversation_id, thread_count, sender_name, sender_email, subject, received_at, category, extractive_summary, cleaned_body, ai_summary, triage_status, linked_project_id, created_at, updated_at, deleted_at, outlook_unread) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, 'pending', NULL, $12, $12, NULL, $13)",
         [
           newId(),
           item.entryId,
@@ -114,6 +117,7 @@ export async function upsertDigests(
           item.extractiveSummary,
           cleanedBody,
           now,
+          item.unread == null ? null : Number(item.unread),
         ],
       );
       inserted += 1;

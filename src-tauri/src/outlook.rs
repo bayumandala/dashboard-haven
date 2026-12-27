@@ -24,6 +24,7 @@ const DEFAULT_HOURS: u32 = 48;
 pub struct RawOutlookEmail {
     pub entry_id: String,
     pub conversation_id: Option<String>,
+    pub unread: Option<bool>,
     pub message_class: String,
     pub sender_name: String,
     pub sender_email: Option<String>,
@@ -151,6 +152,8 @@ try {
     try { if ($item.ReceivedTime) { $receivedAt = $item.ReceivedTime.ToUniversalTime().ToString("o") } } catch { }
     $senderEmail = $null
     try { if ($item.SenderEmailAddress) { $senderEmail = [string]$item.SenderEmailAddress } } catch { }
+    $unread = $null
+    try { if ($null -ne $item.UnRead) { $unread = [bool]$item.UnRead } } catch { }
     $conversationId = $null
     try { if ($item.ConversationID) { $conversationId = [string]$item.ConversationID } } catch { }
     $importance = 1
@@ -160,6 +163,7 @@ try {
     $emails += [PSCustomObject][ordered]@{
       entryId = $entryId
       conversationId = $conversationId
+      unread = $unread
       messageClass = if ($item.MessageClass) { [string]$item.MessageClass } else { "" }
       senderName = if ($item.SenderName) { [string]$item.SenderName } else { "" }
       senderEmail = $senderEmail

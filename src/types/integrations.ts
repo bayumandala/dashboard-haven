@@ -16,6 +16,7 @@ export interface NormalizedCalendarEvent {
 export interface RawEmail {
   entryId: string;
   conversationId: string | null;
+  unread?: boolean | null;
   messageClass: string;
   senderName: string;
   senderEmail: string | null;

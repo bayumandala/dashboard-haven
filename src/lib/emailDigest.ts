@@ -4,6 +4,7 @@ import type { RawEmail } from "../types/integrations";
 export interface ProcessedEmailDigest {
   entryId: string;
   conversationId: string | null;
+  unread?: boolean | null;
   threadCount: number;
   senderName: string;
   senderEmail: string | null;
@@ -477,6 +478,7 @@ export function buildEmailDigests(
     const layer1Body = stripCorporateNoise(latest.bodyText ?? "");
     digests.push({
       entryId: latest.entryId,
+      unread: latest.unread,
       conversationId: latest.conversationId ?? null,
       threadCount: group.length,
       senderName: latest.senderName ?? "",

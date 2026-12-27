@@ -114,6 +114,7 @@ export interface EmailDigest {
   id: ID;
   entryId: string;
   conversationId: string | null;
+  unread?: boolean | null;
   threadCount: number;
   senderName: string;
   senderEmail: string | null;
