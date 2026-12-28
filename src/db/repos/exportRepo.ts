@@ -8,6 +8,8 @@ export const EXPORT_TABLES = [
   "focus_sessions",
   "habits",
   "habit_logs",
+  "habit_subtasks",
+  "habit_subtask_logs",
   "skill_logs",
   "daily_reviews",
   "email_digests",

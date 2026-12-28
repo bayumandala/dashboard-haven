@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
-import { consistency30, habitStreaks, routineBlock, sortByRoutine } from "./habitMath";
+import {
+  computeHabitStats,
+  consistency30,
+  evaluateGoalMet,
+  formatFrequencyLabel,
+  habitStreaks,
+  isScheduledOnDate,
+  routineBlock,
+  sortByRoutine,
+} from "./habitMath";
 import type { LocalDate } from "../types/domain";
 
 const today: LocalDate = "2026-12-09";
@@ -98,5 +107,78 @@ describe("habitMath", () => {
       h2: 8,
       h3: 0,
     });
+  });
+
+  it("isScheduledOnDate respects weekdays, interval, and date bounds", () => {
+    // 2026-12-09 is Wednesday (ISO weekday 3)
+    const weekdaysHabit = {
+      frequencyType: "weekdays" as const,
+      frequencyConfig: "[1,3,5]",
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+    expect(isScheduledOnDate(weekdaysHabit, "2026-12-09")).toBe(true); // Wed
+    expect(isScheduledOnDate(weekdaysHabit, "2026-12-10")).toBe(false); // Thu
+    expect(isScheduledOnDate(weekdaysHabit, "2026-11-30")).toBe(false); // before start
+
+    const intervalHabit = {
+      frequencyType: "interval" as const,
+      frequencyConfig: JSON.stringify({ every: 3 }),
+      startDate: "2026-12-01",
+      endDate: null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+    expect(isScheduledOnDate(intervalHabit, "2026-12-01")).toBe(true);
+    expect(isScheduledOnDate(intervalHabit, "2026-12-02")).toBe(false);
+    expect(isScheduledOnDate(intervalHabit, "2026-12-04")).toBe(true);
+  });
+
+  it("evaluateGoalMet checks at_least, less_than, and exact operators", () => {
+    expect(evaluateGoalMet(8, 8, "at_least")).toBe(true);
+    expect(evaluateGoalMet(7, 8, "at_least")).toBe(false);
+    expect(evaluateGoalMet(2, 3, "less_than")).toBe(true);
+    expect(evaluateGoalMet(4, 3, "less_than")).toBe(false);
+    expect(evaluateGoalMet(8, 8, "exact")).toBe(true);
+    expect(evaluateGoalMet(9, 8, "exact")).toBe(false);
+  });
+
+  it("computeHabitStats preserves streak across skipped days and unscheduled days", () => {
+    const habit = {
+      frequencyType: "weekdays" as const,
+      frequencyConfig: "[1,3,5]", // Mon, Wed, Fri
+      targetPerWeek: 3,
+      startDate: "2026-12-01",
+      endDate: null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+    // 2026-12-02 Wed (done), 2026-12-04 Fri (skipped), 2026-12-07 Mon (done), 2026-12-09 Wed (done)
+    const logs = [
+      { logDate: "2026-12-02", completed: true, status: "done" as const },
+      { logDate: "2026-12-04", completed: false, status: "skipped" as const },
+      { logDate: "2026-12-07", completed: true, status: "done" as const },
+      { logDate: "2026-12-09", completed: true, status: "done" as const },
+    ];
+    const stats = computeHabitStats(habit, logs, "2026-12-09");
+    expect(stats.currentStreak).toBe(3);
+    expect(stats.bestStreak).toBe(3);
+    expect(stats.totalDone).toBe(3);
+    expect(stats.totalSkipped).toBe(1);
+    expect(stats.rate30).toBe(100);
+  });
+
+  it("formatFrequencyLabel renders readable Indonesian labels", () => {
+    expect(
+      formatFrequencyLabel({ frequencyType: "daily", frequencyConfig: null, targetPerWeek: 7 }),
+    ).toBe("Setiap hari");
+    expect(
+      formatFrequencyLabel({ frequencyType: "weekdays", frequencyConfig: "[1,3,5]", targetPerWeek: 3 }),
+    ).toBe("Sen · Rab · Jum");
+    expect(
+      formatFrequencyLabel({ frequencyType: "days_per_week", frequencyConfig: null, targetPerWeek: 4 }),
+    ).toBe("4x / minggu");
+    expect(
+      formatFrequencyLabel({ frequencyType: "interval", frequencyConfig: '{"every":2}', targetPerWeek: 3 }),
+    ).toBe("Setiap 2 hari");
   });
 });

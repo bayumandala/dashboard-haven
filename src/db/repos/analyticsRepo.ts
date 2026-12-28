@@ -6,9 +6,12 @@ import type {
   ID,
   IsoDateTime,
   LocalDate,
-  RoutineTime,
 } from "../../types/domain";
-import type { HabitLog } from "./habitsRepo";
+import {
+  listAllHabits,
+  listLogsInRange,
+  type HabitLog,
+} from "./habitsRepo";
 
 export interface AnalyticsTask {
   priority: string;
@@ -47,25 +50,6 @@ interface FocusRow {
   completed: number;
 }
 
-interface HabitRow {
-  id: ID;
-  name: string;
-  target_per_week: number;
-  routine_time: RoutineTime;
-  target_metric: number | null;
-  unit: string | null;
-  sort_order: number;
-  is_active: number;
-  created_at: IsoDateTime;
-}
-
-interface HabitLogRow {
-  habit_id: ID;
-  log_date: LocalDate;
-  completed: number;
-  metric_value: number | null;
-}
-
 interface ReviewRow {
   id: ID;
   review_date: LocalDate;
@@ -98,17 +82,8 @@ export async function listAnalyticsData(today: LocalDate): Promise<AnalyticsData
        ORDER BY started_at`,
       [startUtc, endUtc],
     ),
-    db.select<HabitRow[]>(
-      `SELECT id, name, target_per_week, routine_time, target_metric, unit, sort_order, is_active, created_at
-       FROM habits WHERE deleted_at IS NULL AND is_active = 1
-       ORDER BY sort_order, created_at`,
-    ),
-    db.select<HabitLogRow[]>(
-      `SELECT habit_id, log_date, completed, metric_value FROM habit_logs
-       WHERE deleted_at IS NULL AND log_date BETWEEN $1 AND $2
-       ORDER BY log_date, habit_id`,
-      [from, today],
-    ),
+    listAllHabits().then((all) => all.filter((h) => h.isActive)),
+    listLogsInRange(from, today),
     db.select<ReviewRow[]>(
       `SELECT id, review_date, energy_score, focus_score, daily_win, adjustment_note, closed_at
        FROM daily_reviews
@@ -132,23 +107,8 @@ export async function listAnalyticsData(today: LocalDate): Promise<AnalyticsData
       plannedMinutes: row.planned_minutes,
       completed: row.completed === 1,
     })),
-    habits: habitRows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      targetPerWeek: row.target_per_week,
-      routineTime: row.routine_time,
-      targetMetric: row.target_metric,
-      unit: row.unit,
-      sortOrder: row.sort_order,
-      isActive: row.is_active === 1,
-      createdAt: row.created_at,
-    })),
-    habitLogs: logRows.map((row) => ({
-      habitId: row.habit_id,
-      logDate: row.log_date,
-      completed: row.completed === 1,
-      metricValue: row.metric_value,
-    })),
+    habits: habitRows,
+    habitLogs: logRows,
     reviews: reviewRows.map((row) => ({
       id: row.id,
       reviewDate: row.review_date,

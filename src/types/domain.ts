@@ -7,6 +7,11 @@ export type HealthStatus = "Aman" | "Berisiko" | "Terhambat";
 export type TaskPriority = "MIT" | "Reguler" | "Inbox";
 export type Importance = "High" | "Med" | "Low";
 export type RoutineTime = "Pagi" | "Siang" | "Malam";
+export type HabitEvaluationType = "boolean" | "numeric" | "timer" | "checklist";
+export type HabitGoalOperator = "at_least" | "less_than" | "exact";
+export type HabitFrequencyType = "daily" | "weekdays" | "days_per_week" | "interval";
+export type HabitLogStatus = "pending" | "done" | "skipped" | "failed";
+export type HabitColor = "sage" | "forest" | "amber" | "sky" | "rose" | "violet";
 export type EventSource = "outlook" | "google" | "local";
 export type ResponseStatus = "confirmed" | "tentative" | "declined";
 export type EmailCategory = "Action" | "FYI" | "Schedule";
@@ -77,6 +82,18 @@ export interface CalendarEvent {
 export interface Habit {
   id: ID;
   name: string;
+  description: string | null;
+  category: string;
+  color: HabitColor;
+  icon: string;
+  evaluationType: HabitEvaluationType;
+  goalOperator: HabitGoalOperator;
+  frequencyType: HabitFrequencyType;
+  frequencyConfig: string | null;
+  startDate: LocalDate | null;
+  endDate: LocalDate | null;
+  priority: number;
+  checklistRequired: number | null;
   targetPerWeek: number;
   routineTime: RoutineTime;
   targetMetric: number | null;
@@ -87,7 +104,22 @@ export interface Habit {
 }
 export interface HabitToday extends Habit {
   completedToday: boolean;
+  statusToday: HabitLogStatus;
   metricToday: number | null;
+  noteToday: string | null;
+}
+export interface HabitSubtask {
+  id: ID;
+  habitId: ID;
+  title: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+export interface HabitSubtaskLog {
+  subtaskId: ID;
+  habitId: ID;
+  logDate: LocalDate;
+  completed: boolean;
 }
 
 export interface SkillLog {
