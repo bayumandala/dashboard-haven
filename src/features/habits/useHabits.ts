@@ -3,15 +3,25 @@ import { qk, invalidate, queryClient } from "../../app/queryClient";
 import { addDays } from "../../lib/dates";
 import { consistency30, habitStreaks } from "../../lib/habitMath";
 import {
+  addHabitSubtask,
   archiveHabit,
   createHabit,
+  deleteHabit,
+  deleteHabitSubtask,
   listAllHabits,
   listCompletedHabitLogs,
+  listHabitSubtasks,
   listHabitsToday,
+  listLogsForHabit,
   listLogsInRange,
+  listSubtaskLogsForDate,
+  resetHabitProgress,
   restoreHabit,
   setHabitMetric,
+  setHabitNote,
+  setHabitStatus,
   toggleHabit,
+  toggleHabitSubtask,
   updateHabit,
   type HabitInput,
   type HabitLog,
@@ -26,7 +36,7 @@ import {
   softDeleteSkillLog,
   type SkillLogInput,
 } from "../../db/repos/skillLogsRepo";
-import type { Habit, ID, LocalDate } from "../../types/domain";
+import type { Habit, HabitLogStatus, ID, LocalDate } from "../../types/domain";
 
 export function useHabitsToday(today: LocalDate) {
   return useQuery({
@@ -69,6 +79,35 @@ export function useAllHabits() {
   });
 }
 
+export function useHabitLogsRange(from: LocalDate, to: LocalDate) {
+  return useQuery({
+    queryKey: ["habits", "logs", from, to] as const,
+    queryFn: () => listLogsInRange(from, to),
+  });
+}
+
+export function useHabitHistory(habitId: ID | null) {
+  return useQuery({
+    queryKey: ["habits", "history", habitId] as const,
+    enabled: Boolean(habitId),
+    queryFn: () => (habitId ? listLogsForHabit(habitId) : Promise.resolve([])),
+  });
+}
+
+export function useHabitSubtasks(habitId?: ID) {
+  return useQuery({
+    queryKey: ["habits", "subtasks", habitId ?? "all"] as const,
+    queryFn: () => listHabitSubtasks(habitId),
+  });
+}
+
+export function useSubtaskLogsForDate(date: LocalDate) {
+  return useQuery({
+    queryKey: ["habits", "subtask-logs", date] as const,
+    queryFn: () => listSubtaskLogsForDate(date),
+  });
+}
+
 export function useToggleHabit() {
   return useMutation({
     mutationFn: ({ habitId, date, completed }: { habitId: ID; date: LocalDate; completed: boolean }) =>
@@ -77,10 +116,26 @@ export function useToggleHabit() {
   });
 }
 
+export function useSetHabitStatus() {
+  return useMutation({
+    mutationFn: ({ habitId, date, status }: { habitId: ID; date: LocalDate; status: HabitLogStatus }) =>
+      setHabitStatus(habitId, date, status),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
 export function useSetHabitMetric() {
   return useMutation({
     mutationFn: ({ habitId, date, value }: { habitId: ID; date: LocalDate; value: number | null }) =>
       setHabitMetric(habitId, date, value),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useSetHabitNote() {
+  return useMutation({
+    mutationFn: ({ habitId, date, note }: { habitId: ID; date: LocalDate; note: string | null }) =>
+      setHabitNote(habitId, date, note),
     onSuccess: () => invalidate.habits(),
   });
 }
@@ -109,6 +164,52 @@ export function useArchiveHabit() {
 export function useRestoreHabit() {
   return useMutation({
     mutationFn: (id: ID) => restoreHabit(id),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useResetHabitProgress() {
+  return useMutation({
+    mutationFn: (id: ID) => resetHabitProgress(id),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useDeleteHabit() {
+  return useMutation({
+    mutationFn: (id: ID) => deleteHabit(id),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useAddHabitSubtask() {
+  return useMutation({
+    mutationFn: ({ habitId, title }: { habitId: ID; title: string }) =>
+      addHabitSubtask(habitId, title),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useDeleteHabitSubtask() {
+  return useMutation({
+    mutationFn: (subtaskId: ID) => deleteHabitSubtask(subtaskId),
+    onSuccess: () => invalidate.habits(),
+  });
+}
+
+export function useToggleHabitSubtask() {
+  return useMutation({
+    mutationFn: ({
+      habitId,
+      subtaskId,
+      date,
+      completed,
+    }: {
+      habitId: ID;
+      subtaskId: ID;
+      date: LocalDate;
+      completed: boolean;
+    }) => toggleHabitSubtask(habitId, subtaskId, date, completed),
     onSuccess: () => invalidate.habits(),
   });
 }
