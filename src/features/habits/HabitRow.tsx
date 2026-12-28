@@ -1,54 +1,54 @@
-import { useState, type KeyboardEvent } from "react";
-import { Flame } from "lucide-react";
+import { CheckSquare, Clock, Flame } from "lucide-react";
 import { cn } from "../../lib/cn";
 import type { HabitToday, LocalDate } from "../../types/domain";
-import { useSetHabitMetric, useToggleHabit } from "./useHabits";
+import { useToggleHabit } from "./useHabits";
 
 export interface HabitRowProps {
   habit: HabitToday;
   today: LocalDate;
   streak?: number;
+  subtaskProgress?: { done: number; total: number };
+  onOpenQuickLog?: (habit: HabitToday) => void;
 }
 
-export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
+export function HabitRow({
+  habit,
+  today,
+  streak = 0,
+  subtaskProgress,
+  onOpenQuickLog,
+}: HabitRowProps) {
   const toggle = useToggleHabit();
-  const setMetric = useSetHabitMetric();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
 
-  const displayValue = habit.metricToday ?? habit.targetMetric;
-  const hasMetric = displayValue !== null;
-  const chipLabel = `(${displayValue}${habit.unit ? ` ${habit.unit}` : ""})`;
+  const isChecklist = habit.evaluationType === "checklist";
+  const isTimer = habit.evaluationType === "timer";
+  const isNumeric =
+    habit.evaluationType === "numeric" ||
+    (habit.evaluationType === "boolean" && habit.targetMetric !== null);
+  const needsPopup = isChecklist || isTimer || isNumeric;
 
-  function startEdit(): void {
-    setDraft(habit.metricToday !== null ? String(habit.metricToday) : "");
-    setEditing(true);
+  const isDone = habit.statusToday === "done" || habit.completedToday;
+  const isSkipped = habit.statusToday === "skipped";
+
+  let chipLabel: string | null = null;
+  if (isChecklist && subtaskProgress) {
+    chipLabel = `${subtaskProgress.done}/${subtaskProgress.total}`;
+  } else if (isTimer) {
+    const val = habit.metricToday ?? 0;
+    chipLabel = habit.targetMetric != null ? `${val}/${habit.targetMetric}m` : `${val}m`;
+  } else if (isNumeric) {
+    const val = habit.metricToday ?? 0;
+    const unit = habit.unit ? ` ${habit.unit}` : "";
+    chipLabel =
+      habit.targetMetric != null ? `${val}/${habit.targetMetric}${unit}` : `${val}${unit}`;
   }
 
-  function save(): void {
-    const trimmed = draft.trim();
-    if (trimmed === "") {
-      setMetric.mutate({ habitId: habit.id, date: today, value: null });
-      setEditing(false);
+  function handlePrimaryClick(): void {
+    if (needsPopup && onOpenQuickLog) {
+      onOpenQuickLog(habit);
       return;
     }
-    const value = Number(trimmed);
-    if (Number.isNaN(value)) {
-      setEditing(false);
-      return;
-    }
-    setMetric.mutate({ habitId: habit.id, date: today, value });
-    setEditing(false);
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      save();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      setEditing(false);
-    }
+    toggle.mutate({ habitId: habit.id, date: today, completed: !isDone });
   }
 
   const isFire = streak > 7;
@@ -58,27 +58,29 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
     <div
       className={cn(
         "flex min-h-8 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 transition-colors",
-        habit.completedToday
+        isDone
           ? "bg-sage-soft/50 text-forest"
-          : "hover:bg-sand/50",
+          : isSkipped
+            ? "bg-sand/40 text-forest-muted"
+            : "hover:bg-sand/50",
       )}
     >
       <button
         type="button"
-        aria-pressed={habit.completedToday}
-        data-checked={habit.completedToday}
-        aria-label={`Tandai selesai: ${habit.name}`}
-        disabled={toggle.isPending || setMetric.isPending}
-        onClick={() =>
-          toggle.mutate({ habitId: habit.id, date: today, completed: !habit.completedToday })
+        aria-pressed={isDone}
+        data-checked={isDone}
+        aria-label={
+          needsPopup ? `Catat progres: ${habit.name}` : `Tandai selesai: ${habit.name}`
         }
+        disabled={toggle.isPending}
+        onClick={handlePrimaryClick}
         className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:opacity-50"
       >
         <span
           title={habit.name}
           className={cn(
             "min-w-0 truncate text-sm",
-            habit.completedToday ? "font-medium text-forest" : "text-forest",
+            isSkipped ? "line-through text-forest-muted" : isDone ? "font-medium text-forest" : "text-forest",
           )}
         >
           {habit.name}
@@ -88,9 +90,7 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
           viewBox="0 0 24 24"
           className={cn(
             "size-[14px] shrink-0 transition-colors",
-            habit.completedToday
-              ? "text-[var(--color-sage-strong)]"
-              : "text-forest-muted/40",
+            isDone ? "text-[var(--color-sage-strong)]" : "text-forest-muted/40",
           )}
           fill="none"
           stroke="currentColor"
@@ -101,29 +101,25 @@ export function HabitRow({ habit, today, streak = 0 }: HabitRowProps) {
           <path className="task-check-path" d="M20 6 9 17l-5-5" />
         </svg>
       </button>
-      {editing ? (
-        <input
-          type="number"
-          step="0.1"
-          min="0"
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label={`Metrik ${habit.name}`}
-          className="h-8 w-16 shrink-0 rounded-[var(--radius-control)] border border-[var(--color-control-border)] bg-cream px-2 text-sm text-forest"
-        />
-      ) : hasMetric ? (
+
+      {chipLabel && (
         <button
           type="button"
-          onClick={startEdit}
-          disabled={setMetric.isPending}
-          aria-label={`Ubah metrik ${habit.name}: ${chipLabel}`}
-          className="inline-flex h-7 shrink-0 items-center rounded-full bg-sand/70 px-2 text-xs text-forest hover:bg-sand disabled:opacity-50"
+          onClick={() => onOpenQuickLog?.(habit)}
+          aria-label={`Isi progres ${habit.name}: ${chipLabel}`}
+          className={cn(
+            "inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium tabular-nums transition-colors",
+            isDone
+              ? "bg-sage/60 text-forest hover:bg-sage"
+              : "bg-sand/75 text-forest hover:bg-sand",
+          )}
         >
-          {chipLabel}
+          {isChecklist && <CheckSquare size={11} aria-hidden />}
+          {isTimer && <Clock size={11} aria-hidden />}
+          <span>{chipLabel}</span>
         </button>
-      ) : null}
+      )}
+
       {/* lg:-mr-3 meniadakan px-2 baris + pr-1 list agar pill streak rata kanan di bawah badge persen header. */}
       <span
         title={`Streak ${streak} hari`}
